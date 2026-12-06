@@ -1174,4 +1174,237 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get comingSoonFeature8Desc =>
       'ローカルアーカイブの書き出しと復元、ファイル整合性の向上、ストレージ管理、データ消失防止機能を提供します。';
+
+  @override
+  String get supporterPackBadge => 'サポーターパック';
+
+  @override
+  String get supporterCoreMessage => '物語を応援しよう。もっとたくさんの思い出を。';
+
+  @override
+  String get supporterHeroHeadline => '物語を応援しよう。\nもっとたくさんの思い出を。';
+
+  @override
+  String get supporterHeroSubtitle => '広告のない穏やかな空間で、新しく追加されるすべてのクリエイティブ機能に90日間先行アクセスできます。';
+
+  @override
+  String get supporterIdentityTagline => 'すべての猫に物語があります。オフラインファーストなMeowoirsの成長を応援してください。';
+
+  @override
+  String get supporterStatusActive => 'サポーター有効';
+
+  @override
+  String get supporterBenefit1Title => '完全な広告なし体験';
+
+  @override
+  String get supporterBenefit1Desc => 'サポーターパックが有効な間、バナー広告や全画面広告は一切表示されません。';
+
+  @override
+  String get supporterBenefit2Title => '思い出コラージュへの即時アクセス';
+
+  @override
+  String get supporterBenefit2Desc => '90日間の先行アクセス期間中、9種類のレイアウトで写真コラージュを作成・保存できます。';
+
+  @override
+  String get supporterBenefit3Title => '新機能への90日間先行アクセス';
+
+  @override
+  String get supporterBenefit3Desc => '新しく登場するすべての機能を、一般公開の90日前からいち早く利用できます。';
+
+  @override
+  String get supporterBenefit4Title => '大切な思い出は消えません';
+
+  @override
+  String get supporterBenefit4Desc => 'サブスクリプションが終了しても、登録した猫や思い出、写真、保存済みコラージュが削除されることはありません。';
+
+  @override
+  String get supporterBenefit5Title => '猫の物語づくりを直接サポート';
+
+  @override
+  String get supporterBenefit5Desc => '基本機能を無料で保ちながら、新しいオフライン思い出機能の開発を支援できます。';
+
+  @override
+  String get supporterEarlyAccessTitle => '90日間先行アクセスの仕組み';
+
+  @override
+  String get supporterEarlyAccessTagline => 'サポーターはリリース時に90日間の先行アクセスが可能です。';
+
+  @override
+  String get supporterEarlyAccessPoint1 => '0日目：新機能はサポーターパックメンバーに即座に公開されます。';
+
+  @override
+  String get supporterEarlyAccessPoint2 => '1〜89日目：サポーターは全機能を利用でき、無料ユーザーには無料解放までのカウントダウンが表示されます。';
+
+  @override
+  String get supporterEarlyAccessPoint3 => '90日目以降：機能はすべてのMeowoirsユーザーに永久に無料解放されます。';
+
+  @override
+  String get supporterChoosePlanTitle => 'サポータープランを選択';
+
+  @override
+  String get supporterPlanMonthly => '月額サポーター';
+
+  @override
+  String get supporterPlanThreeMonths => '3ヶ月サポーター';
+
+  @override
+  String get supporterPlanSixMonths => '6ヶ月サポーター';
+
+  @override
+  String get supporterBillingMonthly => '毎月請求 • 自動更新';
+
+  @override
+  String get supporterBillingThreeMonths => '3ヶ月ごとに請求 • 自動更新';
+
+  @override
+  String get supporterBillingSixMonths => '6ヶ月ごとに請求 • 自動更新';
+
+  @override
+  String get supporterFreeTrialBadge => '3日間無料トライアル';
+
+  @override
+  String get supporterRenewalNotice => '現在の期間が終了する24時間前までにGoogle Playで解約しない限り、サブスクリプションは自動更新されます。';
+
+  @override
+  String get supporterPrimaryCta => 'サポーターになる';
+
+  @override
+  String get supporterRestorePurchases => '購入を復元';
+
+  @override
+  String get supporterManageSubscription => '定期購入を管理';
+
+  @override
+  String get supporterPurchaseSuccess => 'サポーターパックへようこそ！すべての特典が有効になりました。';
+
+  @override
+  String get supporterPurchaseCancelled => '購入がキャンセルされました。';
+
+  @override
+  String get supporterStoreUnavailable => '現在この端末ではGoogle Play請求サービスを利用できません。';
+
+  @override
+  String get supporterNetworkError => '購入確認中にネットワークエラーが発生しました。接続を確認してください。';
+
+  @override
+  String get supporterRestoreSuccess => 'サポーターパックのメンバーシップを復元しました。';
+
+  @override
+  String get supporterRestoreEmpty => '有効なサポーターパックの定期購入が見つかりませんでした。';
+
+  @override
+  String get supporterTransparencyNotice => '90日間の先行アクセス期間が終了すると、新機能はすべての方に無料で解放されます。期限切れで保存済みデータが消えることはありません。';
+
+  @override
+  String get badgeSupporterEarlyAccess => 'サポーター先行アクセス';
+
+  @override
+  String get badgeAvailableNow => '利用可能';
+
+  @override
+  String get badgeComingSoon => '近日公開';
+
+  @override
+  String earlyAccessCountdownDays(int days) {
+    return 'あと$days日ですべての方に無料解放';
+  }
+
+  @override
+  String earlyAccessCountdownHours(int hours) {
+    return 'あと$hours時間ですべての方に無料解放';
+  }
+
+  @override
+  String earlyAccessFreeUnlockDate(String date) {
+    return '無料解放日: $date';
+  }
+
+  @override
+  String get earlyAccessUnlockWithSupporter => 'サポーターパックで解放';
+
+  @override
+  String get collageMarketingSubtitle => 'お気に入りの猫の写真を、温かみのある思い出コラージュに。';
+
+  @override
+  String get collageCreateCta => 'コラージュを作成';
+
+  @override
+  String get collageTemplateClassicGrid => 'クラシックグリッド';
+
+  @override
+  String get collageTemplateTwoPhoto => '2枚ストーリー';
+
+  @override
+  String get collageTemplateThreePhoto => '3枚モザイク';
+
+  @override
+  String get collageTemplateFourPhoto => '4枚グリッド';
+
+  @override
+  String get collageTemplateFivePhoto => '5枚ギャラリー';
+
+  @override
+  String get collageTemplateSixPhoto => '6枚アーカイブ';
+
+  @override
+  String get collageTemplateVerticalStory => '縦型ストーリー';
+
+  @override
+  String get collageTemplatePolaroid => 'ポラロイド風';
+
+  @override
+  String get collageTemplateMemoryBoard => 'メモリーボード';
+
+  @override
+  String collagePhotoCountError(int min, int max) {
+    return 'このレイアウトには$min〜$max枚の写真を選択してください。';
+  }
+
+  @override
+  String get collagePhotosSectionTitle => '選択した写真';
+
+  @override
+  String get collageAddPhotosCta => '写真を追加';
+
+  @override
+  String get collageTemplatesSectionTitle => 'レイアウトテンプレート';
+
+  @override
+  String get collageIncludeTextToggle => '任意のテキストと日付を追加';
+
+  @override
+  String get collageQuoteFavoriteMoments => 'お気に入りの瞬間';
+
+  @override
+  String get collageQuoteLittlePaws => '小さな肉球、大きな思い出';
+
+  @override
+  String get collageQuoteStoryWorthKeeping => '残しておきたい物語';
+
+  @override
+  String get collageCustomCaptionLabel => '任意のキャプション';
+
+  @override
+  String get collageDateLabel => '任意の日付テキスト';
+
+  @override
+  String get collageIncludeBrandingToggle => 'Meowoirsの控えめな署名を入れる';
+
+  @override
+  String get collageSaveCta => 'コラージュを保存';
+
+  @override
+  String get collageExportShareCta => 'PNGを書き出す';
+
+  @override
+  String get collageSaveSuccess => 'コラージュを端末のアーカイブに保存しました。';
+
+  @override
+  String get collageExportSuccess => '高解像度コラージュを書き出しました。';
+
+  @override
+  String get collageExportFailed => 'コラージュ画像を生成できませんでした。もう一度お試しください。';
+
+  @override
+  String get collageSavedArchiveTitle => '保存済みコラージュ';
 }

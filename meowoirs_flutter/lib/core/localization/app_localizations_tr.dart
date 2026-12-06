@@ -1182,4 +1182,237 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get comingSoonFeature8Desc =>
       'Yerel arşiv dışa aktarma ve geri yükleme seçeneklerini keşfedin; dosya bütünlüğünü, depolama yönetimini ve veri kaybına karşı korumayı güçlendirin.';
+
+  @override
+  String get supporterPackBadge => 'DESTEKÇİ PAKETİ';
+
+  @override
+  String get supporterCoreMessage => 'Hikâyeleri destekle. Daha fazla anının kilidini aç.';
+
+  @override
+  String get supporterHeroHeadline => 'Hikâyeleri destekle.\nDaha fazla anının kilidini aç.';
+
+  @override
+  String get supporterHeroSubtitle => 'Tamamen reklamsız bir anı alanının keyfini çıkarın ve kedileriniz için geliştirdiğimiz her yeni özelliğe 90 gün erken erişin.';
+
+  @override
+  String get supporterIdentityTagline => 'Her kedinin bir hikâyesi var. Meowoirs\'in çevrimdışı ve özenli kalmasına destek olun.';
+
+  @override
+  String get supporterStatusActive => 'Aktif Destekçi';
+
+  @override
+  String get supporterBenefit1Title => 'Tamamen Reklamsız Deneyim';
+
+  @override
+  String get supporterBenefit1Desc => 'Destekçi Paketiniz aktif olduğu sürece Meowoirs\'te hiçbir banner veya geçiş reklamı gösterilmez.';
+
+  @override
+  String get supporterBenefit2Title => 'Anı Kolajına Anında Erişim';
+
+  @override
+  String get supporterBenefit2Desc => '90 günlük erken erişim süresince 9 özel şablonla çoklu fotoğraf kolajları oluşturun ve kaydedin.';
+
+  @override
+  String get supporterBenefit3Title => 'Yeni Özelliklere 90 Gün Erken Erişim';
+
+  @override
+  String get supporterBenefit3Desc => 'Yeni yayınlanan her yaratıcı araca herkesten 90 gün önce erişin.';
+
+  @override
+  String get supporterBenefit4Title => 'Anılarınız Her Zaman Korunur';
+
+  @override
+  String get supporterBenefit4Desc => 'Aboneliğiniz sona erse bile kedileriniz, anılarınız, fotoğraflarınız ve kayıtlı kolajlarınız asla silinmez.';
+
+  @override
+  String get supporterBenefit5Title => 'Bağımsız Kedi Hikâyeciliğini Destekleyin';
+
+  @override
+  String get supporterBenefit5Desc => 'Temel özellikleri herkes için erişilebilir tutarken yeni çevrimdışı anı araçlarının geliştirilmesine katkıda bulunun.';
+
+  @override
+  String get supporterEarlyAccessTitle => '90 Günlük Erken Erişim Nasıl Çalışır?';
+
+  @override
+  String get supporterEarlyAccessTagline => 'Destekçiler lansmanda 90 gün erken erişim kazanır.';
+
+  @override
+  String get supporterEarlyAccessPoint1 => '0. Gün: Yeni özellikler Destekçi Paketi üyeleri için anında açılır.';
+
+  @override
+  String get supporterEarlyAccessPoint2 => '1–89. Günler: Destekçiler tam erişimin keyfini çıkarırken ücretsiz kullanıcılar geri sayımı görür.';
+
+  @override
+  String get supporterEarlyAccessPoint3 => '90. Gün ve Sonrası: Özellik kalıcı olarak tüm Meowoirs kullanıcıları için ücretsiz açılır.';
+
+  @override
+  String get supporterChoosePlanTitle => 'Destekçi Planınızı Seçin';
+
+  @override
+  String get supporterPlanMonthly => 'Aylık Destekçi';
+
+  @override
+  String get supporterPlanThreeMonths => '3 Aylık Destekçi';
+
+  @override
+  String get supporterPlanSixMonths => '6 Aylık Destekçi';
+
+  @override
+  String get supporterBillingMonthly => 'Aylık faturalandırılır • Otomatik yenilenir';
+
+  @override
+  String get supporterBillingThreeMonths => '3 ayda bir faturalandırılır • Otomatik yenilenir';
+
+  @override
+  String get supporterBillingSixMonths => '6 ayda bir faturalandırılır • Otomatik yenilenir';
+
+  @override
+  String get supporterFreeTrialBadge => '3 Günlük Ücretsiz Deneme';
+
+  @override
+  String get supporterRenewalNotice => 'Abonelikler, mevcut dönemin bitiminden en az 24 saat önce Google Play üzerinden iptal edilmediği sürece otomatik olarak yenilenir.';
+
+  @override
+  String get supporterPrimaryCta => 'Destekçi Ol';
+
+  @override
+  String get supporterRestorePurchases => 'Satın Alımları Geri Yükle';
+
+  @override
+  String get supporterManageSubscription => 'Aboneliği Yönet';
+
+  @override
+  String get supporterPurchaseSuccess => 'Destekçi Paketine hoş geldiniz! Tüm ayrıcalıklarınız açıldı.';
+
+  @override
+  String get supporterPurchaseCancelled => 'Satın alma işlemi iptal edildi.';
+
+  @override
+  String get supporterStoreUnavailable => 'Google Play Faturalandırma şu anda bu cihazda kullanılamıyor.';
+
+  @override
+  String get supporterNetworkError => 'Satın alma doğrulanırken ağ hatası oluştu. Lütfen bağlantınızı kontrol edin.';
+
+  @override
+  String get supporterRestoreSuccess => 'Destekçi Paketi üyeliğiniz başarıyla geri yüklendi.';
+
+  @override
+  String get supporterRestoreEmpty => 'Bu hesap için aktif bir Destekçi Paketi aboneliği bulunamadı.';
+
+  @override
+  String get supporterTransparencyNotice => 'Her yeni özellik 90 günlük erken erişim süresinin ardından herkes için ücretsiz olur. Üyeliğiniz sona erse bile kayıtlı içerikleriniz asla silinmez.';
+
+  @override
+  String get badgeSupporterEarlyAccess => 'DESTEKÇİ ERKEN ERİŞİM';
+
+  @override
+  String get badgeAvailableNow => 'ŞİMDİ KULLANILABİLİR';
+
+  @override
+  String get badgeComingSoon => 'YAKINDA';
+
+  @override
+  String earlyAccessCountdownDays(int days) {
+    return '$days gün sonra herkes için ücretsiz';
+  }
+
+  @override
+  String earlyAccessCountdownHours(int hours) {
+    return '$hours saat sonra herkes için ücretsiz';
+  }
+
+  @override
+  String earlyAccessFreeUnlockDate(String date) {
+    return 'Ücretsiz açılış tarihi: $date';
+  }
+
+  @override
+  String get earlyAccessUnlockWithSupporter => 'Destekçi Paketi ile Aç';
+
+  @override
+  String get collageMarketingSubtitle => 'En sevdiğiniz kedi fotoğraflarını sıcak ve hatıra dolu kolajlara dönüştürün.';
+
+  @override
+  String get collageCreateCta => 'Kolaj Oluştur';
+
+  @override
+  String get collageTemplateClassicGrid => 'Klasik Izgara';
+
+  @override
+  String get collageTemplateTwoPhoto => 'İki Fotoğraflı Hikâye';
+
+  @override
+  String get collageTemplateThreePhoto => 'Üç Fotoğraflı Mozaik';
+
+  @override
+  String get collageTemplateFourPhoto => 'Dörtlü Izgara';
+
+  @override
+  String get collageTemplateFivePhoto => 'Beşli Galeri';
+
+  @override
+  String get collageTemplateSixPhoto => 'Altılı Arşiv';
+
+  @override
+  String get collageTemplateVerticalStory => 'Dikey Hikâye';
+
+  @override
+  String get collageTemplatePolaroid => 'Polaroid Hatıra';
+
+  @override
+  String get collageTemplateMemoryBoard => 'Anı Panosu';
+
+  @override
+  String collagePhotoCountError(int min, int max) {
+    return 'Lütfen bu şablon için $min ile $max arasında fotoğraf seçin.';
+  }
+
+  @override
+  String get collagePhotosSectionTitle => 'Seçilen Fotoğraflar';
+
+  @override
+  String get collageAddPhotosCta => 'Fotoğraf Ekle';
+
+  @override
+  String get collageTemplatesSectionTitle => 'Yerleşim Şablonu';
+
+  @override
+  String get collageIncludeTextToggle => 'İsteğe Bağlı Metin ve Tarih Ekle';
+
+  @override
+  String get collageQuoteFavoriteMoments => 'En sevdiğimiz anlar';
+
+  @override
+  String get collageQuoteLittlePaws => 'Küçük patiler, büyük anılar';
+
+  @override
+  String get collageQuoteStoryWorthKeeping => 'Saklamaya değer bir hikâye';
+
+  @override
+  String get collageCustomCaptionLabel => 'İsteğe Bağlı Başlık';
+
+  @override
+  String get collageDateLabel => 'İsteğe Bağlı Tarih Metni';
+
+  @override
+  String get collageIncludeBrandingToggle => 'Zarif Meowoirs imzasını ekle';
+
+  @override
+  String get collageSaveCta => 'Kolajı Kaydet';
+
+  @override
+  String get collageExportShareCta => 'PNG Dışa Aktar';
+
+  @override
+  String get collageSaveSuccess => 'Kolaj yerel arşivinize kaydedildi.';
+
+  @override
+  String get collageExportSuccess => 'Yüksek çözünürlüklü kolaj dışa aktarıldı.';
+
+  @override
+  String get collageExportFailed => 'Kolaj görseli oluşturulamadı. Lütfen tekrar deneyin.';
+
+  @override
+  String get collageSavedArchiveTitle => 'Kayıtlı Kolajlar';
 }

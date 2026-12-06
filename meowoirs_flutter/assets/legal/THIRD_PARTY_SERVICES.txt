@@ -6,13 +6,17 @@ Country: Türkiye
 Official Contact: limanexsoftware@outlook.com
 Official Website: https://limanexstudio.com
 Public Policy URL: https://limanexstudio.com/privacy/meowoirs
+Version: 1.3
+Effective Date: December 9, 2026 (2026-12-09)
+Last Updated: December 9, 2026 (2026-12-09)
 
 1. STRICT SEPARATION OF JOURNAL CONTENT
-Your personal notes, cat names, photos, and moods are NEVER transmitted to or processed by third-party services.
+Your personal notes, cat names, photos, collages, and moods are NEVER transmitted to or processed by third-party services.
 
 2. INTEGRATED SDKS
-- Google Mobile Ads (AdMob): Displays non-intrusive banner and interstitial advertisements.
+- Google Mobile Ads (AdMob): Displays non-intrusive banner and interstitial advertisements for free-tier users.
 - Google User Messaging Platform (UMP): Certified consent management complying with IAB Europe TCF v2.2.
+- Google Play Billing & RevenueCat: Optional Supporter Pack subscription billing and entitlement verification.
 - Firebase Crashlytics: Anonymous technical diagnostic logging (stack traces, device OS/model) for stability and bug fixes.
 
 For complete details, please refer to the primary Meowoirs Privacy Policy:

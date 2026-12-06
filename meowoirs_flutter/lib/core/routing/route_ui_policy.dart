@@ -39,6 +39,8 @@ class RouteUiPolicy {
         location == '/settings' ||
         location == '/other_apps' ||
         location == '/coming_soon' ||
+        location.startsWith('/collage') ||
+        location.startsWith('/supporter') ||
         location.startsWith('/cats/add') ||
         location.startsWith('/add_cat') ||
         location.startsWith('/memories/add') ||

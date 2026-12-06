@@ -21,13 +21,16 @@ class AppConfig {
       'https://limanexstudio.com/apps/vitacase';
 
   /// Current version of the legal terms and privacy policy.
-  static const String currentLegalVersion = '1';
+  static const String currentLegalVersion = '1.3';
+
+  /// Official release / legal effective date (ISO-8601).
+  static const String releaseEffectiveDateIso = '2026-12-09';
 
   /// Application version name.
-  static const String versionName = '0.1.4';
+  static const String versionName = '0.2.0';
 
-  /// Application build number.
-  static const int versionCode = 6;
+  /// Application build number (must be strictly greater than previously released code 6).
+  static const int versionCode = 7;
 
   /// Debug panel enabled flag. Strictly guarded behind kDebugMode in caller sites.
   static const bool meowoirsDebugPanelEnabled = true;

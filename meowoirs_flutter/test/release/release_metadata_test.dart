@@ -7,7 +7,7 @@ import 'package:meowoirs/services/ads/ad_config.dart';
 /// Release-preparation guards: version metadata consistency and
 /// AdMob manifest configuration (App ID vs. ad unit IDs, no auto-init provider).
 void main() {
-  group('Release 0.1.4 metadata & AdMob manifest guards', () {
+  group('Release 0.2.0 metadata & AdMob manifest guards', () {
     test('pubspec version matches AppConfig versionName/versionCode', () {
       final pubspec = File('pubspec.yaml').readAsStringSync();
       final match =
@@ -18,10 +18,12 @@ void main() {
       expect(int.parse(match.group(2)!), AppConfig.versionCode);
     });
 
-    test('version code is greater than every previously used code (1-5)', () {
-      expect(AppConfig.versionName, '0.1.4');
-      expect(AppConfig.versionCode, 6);
-      expect(AppConfig.versionCode, greaterThan(5));
+    test('version code is greater than every previously used code (1-6) and legal version is 1.3', () {
+      expect(AppConfig.versionName, '0.2.0');
+      expect(AppConfig.versionCode, 7);
+      expect(AppConfig.versionCode, greaterThan(6));
+      expect(AppConfig.currentLegalVersion, '1.3');
+      expect(AppConfig.releaseEffectiveDateIso, '2026-12-09');
     });
 
     test('source AndroidManifest uses App ID (~), not an ad unit ID (/)', () {

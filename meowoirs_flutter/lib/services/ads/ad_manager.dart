@@ -82,6 +82,7 @@ class AdManager {
 
   // Banner State & Lifecycle
   BannerAd? _activeBannerAd;
+  Object? _activeBannerOwner;
   Timer? _retryTimer;
   int _bannerRetryAttempt = 0;
   int? _lastBannerErrorCode;
@@ -90,6 +91,9 @@ class AdManager {
   int _lastBannerLoadedTime = 0;
   bool _bannerRequested = false;
   bool _bannerNetworkRequestSent = false;
+
+  // Supporter Pack (`premium`) entitlement ad-free state
+  bool _isSupporterEntitlementActive = false;
 
   static const List<int> _bannerRetryDelays = [5000, 15000, 30000, 60000];
   static const List<int> _defaultInitRetryDelays = [5000, 15000, 30000];
@@ -107,6 +111,9 @@ class AdManager {
       ValueNotifier<AdInitializationState>(AdInitializationState.notStarted);
 
   final ValueNotifier<bool> isInitializedNotifier = ValueNotifier<bool>(false);
+
+  final ValueNotifier<bool> supporterEntitlementNotifier =
+      ValueNotifier<bool>(false);
 
   /// Emits an incrementing counter whenever any diagnostic state changes so
   /// DebugCenterScreen can display live state without stale cached values.
@@ -136,6 +143,10 @@ class AdManager {
   String? get lastInitializationError => _lastInitializationError;
   int get initRetryAttempt => _initRetryAttempt;
 
+  bool get isSupporterEntitlementActive => _isSupporterEntitlementActive;
+  bool get isEligibleToRequestAds =>
+      _canRequestAds && !_isSupporterEntitlementActive;
+
   bool get canRequestAds => _canRequestAds;
   bool get canRequestAdsValue => _canRequestAds;
   ConsentStatus get umpConsentStatus => _umpConsentStatus;
@@ -144,6 +155,7 @@ class AdManager {
   String? get lastConsentError => _lastConsentError;
 
   BannerAd? get activeBannerAd => _activeBannerAd;
+  Object? get activeBannerOwner => _activeBannerOwner;
   BannerState get bannerState => bannerStateNotifier.value;
   bool get bannerRequested => _bannerRequested;
   bool get bannerNetworkRequestSent => _bannerNetworkRequestSent;
@@ -185,9 +197,12 @@ class AdManager {
   }
 
   /// Safe route check for interstitial presentation: only top-level browsing screens,
-  /// strictly excluding form inputs, creation flows, settings, and onboarding.
+  /// strictly excluding form inputs, creation flows, settings, onboarding, collage, and paywall.
   static bool isSafeRouteForInterstitial(String? route) {
     if (route == null) return false;
+    if (route.startsWith('/collage') || route.startsWith('/supporter')) {
+      return false;
+    }
     if (route == '/' ||
         route == '/home' ||
         route == '/cats' ||
@@ -197,6 +212,52 @@ class AdManager {
       return true;
     }
     return false;
+  }
+
+  /// Updates whether the user holds an active Supporter Pack (`premium`) entitlement.
+  ///
+  /// - When [isActive] is `true`: immediately destroys any active banner and
+  ///   interstitial ads, cancels retry timers, and prevents future ad requests.
+  /// - When [isActive] transitions from `true` to `false` (subscription expired):
+  ///   restores free-user advertising eligibility strictly gated by UMP `_canRequestAds`.
+  void setSupporterEntitlementActive(bool isActive) {
+    final wasActive = _isSupporterEntitlementActive;
+    _isSupporterEntitlementActive = isActive;
+    supporterEntitlementNotifier.value = isActive;
+
+    if (isActive) {
+      destroyBanner();
+      destroyInterstitial();
+    } else if (wasActive && !isActive) {
+      _notifyDiagnosticsChanged();
+      if (_canRequestAds && _isMobileAdsInitialized) {
+        _triggerPostInitAdLoads();
+      }
+    } else {
+      _notifyDiagnosticsChanged();
+    }
+  }
+
+  /// Claims 1:1 widget ownership of the current [activeBannerAd] so that
+  /// multiple [AdWidget] instances can never mount the same [BannerAd].
+  bool claimBannerOwner(Object owner) {
+    if (_activeBannerOwner == null || identical(_activeBannerOwner, owner)) {
+      _activeBannerOwner = owner;
+      return true;
+    }
+    return false;
+  }
+
+  /// Releases 1:1 widget ownership when a [MeowoirsBannerAd] state unmounts.
+  void releaseBannerOwner(Object owner) {
+    if (identical(_activeBannerOwner, owner)) {
+      _activeBannerOwner = null;
+    }
+  }
+
+  /// Returns true if [owner] is permitted to mount the current [activeBannerAd].
+  bool isBannerOwnedBy(Object owner) {
+    return _activeBannerOwner == null || identical(_activeBannerOwner, owner);
   }
 
   void setLaunchCounterManager(LaunchCounterManager manager) {
@@ -233,6 +294,7 @@ class AdManager {
 
   /// Refreshes cached UMP consent status, privacy options requirement status,
   /// and `canRequestAds` from the UMP SDK for live diagnostics.
+  /// If consent is revoked (`_canRequestAds == false`), active ads are torn down.
   Future<void> refreshConsentDiagnostics() async {
     if (!_isSupportedMobilePlatform) return;
     try {
@@ -250,19 +312,20 @@ class AdManager {
     } catch (e) {
       debugPrint('AdManager: Failed to read UMP canRequestAds: $e');
     }
+    if (!_canRequestAds) {
+      destroyBanner();
+      destroyInterstitial();
+    }
     _notifyDiagnosticsChanged();
   }
 
   /// Initializes the Google Mobile Ads SDK idempotently once per app lifecycle.
-  ///
-  /// - Proceeds whenever UMP reports `canRequestAds == true`, regardless of
-  ///   whether `umpConsentStatus` is `obtained`, `notRequired`, or `unknown`.
-  /// - Never forces `canRequestAds = true` and never bypasses UMP consent.
-  /// - Deduplicates concurrent initialization calls via `_initializationFuture`.
-  /// - Captures technical errors and schedules controlled exponential-backoff
-  ///   retries if initialization fails.
   Future<void> initialize() async {
     if (!_isSupportedMobilePlatform) return;
+    if (_isSupporterEntitlementActive) {
+      debugPrint('AdManager: initialize() skipped for active Supporter.');
+      return;
+    }
 
     // Already initialized: ensure any pending ad requests are triggered.
     if (_isMobileAdsInitialized) {
@@ -282,8 +345,6 @@ class AdManager {
     _initializationFuture = completer.future;
 
     try {
-      // Verify UMP permission if _canRequestAds is not yet true.
-      // Never force _canRequestAds = true and never bypass UMP.
       if (!_canRequestAds) {
         try {
           _canRequestAds = await _fetchCanRequestAds();
@@ -337,6 +398,7 @@ class AdManager {
   }
 
   void _triggerPostInitAdLoads() {
+    if (_isSupporterEntitlementActive) return;
     if (!_canRequestAds || !_isMobileAdsInitialized) return;
     if (_bannerRequested) {
       preloadBanner();
@@ -345,6 +407,7 @@ class AdManager {
   }
 
   void _scheduleInitializationRetry() {
+    if (_isSupporterEntitlementActive) return;
     if (_isMobileAdsInitialized || !_canRequestAds) return;
     if (_initRetryAttempt >= _initRetryDelays.length) return;
 
@@ -352,7 +415,9 @@ class AdManager {
     _notifyDiagnosticsChanged();
     _initRetryTimer?.cancel();
     _initRetryTimer = Timer(Duration(milliseconds: delayMs), () {
-      if (!_isMobileAdsInitialized && _canRequestAds) {
+      if (!_isMobileAdsInitialized &&
+          _canRequestAds &&
+          !_isSupporterEntitlementActive) {
         initialize();
       }
     });
@@ -365,16 +430,12 @@ class AdManager {
   }
 
   /// Gathers consent using Google's User Messaging Platform (UMP).
-  /// If consent is required (e.g., EEA/UK), loads and presents the consent form.
-  /// Whenever UMP reports `canRequestAds == true` (including when UMP status is
-  /// `unknown` or `notRequired`), proceeds with Mobile Ads SDK initialization.
   Future<void> requestConsentAndInitialize({VoidCallback? onComplete}) async {
     if (!_isSupportedMobilePlatform) {
       onComplete?.call();
       return;
     }
 
-    // Deduplicate concurrent consent+init requests before any async gap.
     if (_isConsentGatheringInProgress && _consentFuture != null) {
       await _consentFuture;
       onComplete?.call();
@@ -390,16 +451,15 @@ class AdManager {
       _setInitializationState(AdInitializationState.waitingForConsent);
     }
 
-    // Check if UMP already permits requesting ads from a previous session
-    // so SDK initialization is not blocked while UMP refreshes in parallel,
-    // without bypassing UMP or forcing consent.
     try {
       final initialCanRequest = await _fetchCanRequestAds();
       _canRequestAds = initialCanRequest;
       _umpConsentStatus = await _fetchConsentStatus();
       _privacyOptionsStatus = await _fetchPrivacyOptionsStatus();
       _notifyDiagnosticsChanged();
-      if (initialCanRequest && !_isMobileAdsInitialized) {
+      if (initialCanRequest &&
+          !_isMobileAdsInitialized &&
+          !_isSupporterEntitlementActive) {
         unawaited(initialize());
       }
     } catch (e) {
@@ -427,7 +487,7 @@ class AdManager {
 
         await refreshConsentDiagnostics();
 
-        if (_canRequestAds) {
+        if (_canRequestAds && !_isSupporterEntitlementActive) {
           await initialize();
         } else {
           if (!_isMobileAdsInitialized) {
@@ -515,7 +575,9 @@ class AdManager {
       if (status == PrivacyOptionsRequirementStatus.required) {
         ConsentForm.showPrivacyOptionsForm((formError) async {
           await refreshConsentDiagnostics();
-          if (_canRequestAds && !_isMobileAdsInitialized) {
+          if (_canRequestAds &&
+              !_isMobileAdsInitialized &&
+              !_isSupporterEntitlementActive) {
             await initialize();
           }
           onComplete(true, formError?.message);
@@ -529,13 +591,17 @@ class AdManager {
   }
 
   /// Preloads a banner ad with automatic retry and lifecycle safety.
-  ///
-  /// Marks `_bannerRequested = true` when the UI requests a banner, but only
-  /// sends an actual ad network load request (`_bannerNetworkRequestSent = true`)
-  /// after UMP permits ads (`_canRequestAds == true`) and Mobile Ads SDK
-  /// initialization has succeeded (`_isMobileAdsInitialized == true`).
+  /// Strictly returns without making any network request if the user is an
+  /// active Supporter or if UMP `canRequestAds` is false.
   void preloadBanner() {
     if (!_isSupportedMobilePlatform) return;
+    if (_isSupporterEntitlementActive) {
+      _bannerRequested = false;
+      _bannerNetworkRequestSent = false;
+      bannerStateNotifier.value = BannerState.idle;
+      _notifyDiagnosticsChanged();
+      return;
+    }
 
     _bannerRequested = true;
     _notifyDiagnosticsChanged();
@@ -574,9 +640,10 @@ class AdManager {
       return;
     }
 
-    // Always dispose previous banner instance before creating a new one to prevent leaks
+    // Always dispose previous banner instance and clear 1:1 owner before creating a new one
     final oldAd = _activeBannerAd;
     _activeBannerAd = null;
+    _activeBannerOwner = null;
     oldAd?.dispose();
 
     _activeBannerAd = BannerAd(
@@ -585,7 +652,12 @@ class AdManager {
       request: const AdRequest(),
       listener: BannerAdListener(
         onAdLoaded: (ad) {
+          if (_isSupporterEntitlementActive || !_canRequestAds) {
+            ad.dispose();
+            return;
+          }
           _activeBannerAd = ad as BannerAd;
+          _activeBannerOwner = null;
           _bannerRetryAttempt = 0;
           _retryTimer?.cancel();
           _retryTimer = null;
@@ -598,6 +670,7 @@ class AdManager {
         onAdFailedToLoad: (ad, error) {
           ad.dispose();
           _activeBannerAd = null;
+          _activeBannerOwner = null;
           _lastBannerErrorCode = error.code;
           _lastBannerErrorMessage = error.message;
           _lastBannerFailureTime = DateTime.now().millisecondsSinceEpoch;
@@ -607,8 +680,9 @@ class AdManager {
             'AdManager: Banner failed to load: [${error.code}] ${error.message}',
           );
 
-          // Controlled exponential backoff retry matching Kotlin AdManager.kt
-          if (_bannerRetryAttempt < _bannerRetryDelays.length) {
+          if (!_isSupporterEntitlementActive &&
+              _canRequestAds &&
+              _bannerRetryAttempt < _bannerRetryDelays.length) {
             final delayMs = _bannerRetryDelays[_bannerRetryAttempt++];
             _notifyDiagnosticsChanged();
             _retryTimer?.cancel();
@@ -623,12 +697,13 @@ class AdManager {
     _activeBannerAd!.load();
   }
 
-  /// Destroys active banner ad and resets retry timer.
+  /// Destroys active banner ad, clears 1:1 widget owner, and resets retry timer.
   void destroyBanner() {
     _retryTimer?.cancel();
     _retryTimer = null;
     final oldAd = _activeBannerAd;
     _activeBannerAd = null;
+    _activeBannerOwner = null;
     oldAd?.dispose();
     _bannerRequested = false;
     _bannerNetworkRequestSent = false;
@@ -636,9 +711,25 @@ class AdManager {
     _notifyDiagnosticsChanged();
   }
 
+  /// Destroys active interstitial ad and cancels retry timer.
+  void destroyInterstitial() {
+    _interstitialRetryTimer?.cancel();
+    _interstitialRetryTimer = null;
+    final oldInterstitial = _interstitialAd;
+    _interstitialAd = null;
+    oldInterstitial?.dispose();
+    _isLoadingInterstitial = false;
+    _isInterstitialShowPending = false;
+    _interstitialState = InterstitialLoadState.notLoaded;
+    _notifyDiagnosticsChanged();
+  }
+
   /// Preloads an interstitial ad in memory for the 5-7 launch cycle.
+  /// Strictly returns without making any network request if the user is an
+  /// active Supporter or if UMP `canRequestAds` is false.
   void preloadInterstitial() {
     if (!_isSupportedMobilePlatform) return;
+    if (_isSupporterEntitlementActive) return;
     if (!_canRequestAds || !_isMobileAdsInitialized) return;
     if (_interstitialAd != null ||
         _isLoadingInterstitial ||
@@ -660,6 +751,13 @@ class AdManager {
       request: const AdRequest(),
       adLoadCallback: InterstitialAdLoadCallback(
         onAdLoaded: (ad) {
+          if (_isSupporterEntitlementActive || !_canRequestAds) {
+            ad.dispose();
+            _isLoadingInterstitial = false;
+            _interstitialState = InterstitialLoadState.notLoaded;
+            _notifyDiagnosticsChanged();
+            return;
+          }
           _interstitialAd = ad;
           _isLoadingInterstitial = false;
           _interstitialRetryAttempt = 0;
@@ -697,7 +795,9 @@ class AdManager {
           _notifyDiagnosticsChanged();
           debugPrint('AdManager: Interstitial failed to load: $error');
 
-          if (_interstitialRetryAttempt < _bannerRetryDelays.length) {
+          if (!_isSupporterEntitlementActive &&
+              _canRequestAds &&
+              _interstitialRetryAttempt < _bannerRetryDelays.length) {
             final delayMs = _bannerRetryDelays[_interstitialRetryAttempt++];
             _notifyDiagnosticsChanged();
             _interstitialRetryTimer?.cancel();
@@ -714,8 +814,10 @@ class AdManager {
   }
 
   /// Checks if interstitial is eligible on launch, waits 1200ms delay (matching Kotlin reference),
-  /// and presents the ad.
+  /// and presents the ad. Never shows for active Supporters.
   void checkAndShowLaunchInterstitial() {
+    if (_isSupporterEntitlementActive) return;
+    if (!_canRequestAds) return;
     if (_launchCounterManager == null) return;
     if (_isInterstitialShowPending) return;
 
@@ -723,6 +825,10 @@ class AdManager {
       if (_interstitialAd != null) {
         _isInterstitialShowPending = true;
         Future.delayed(const Duration(milliseconds: 1200), () {
+          if (_isSupporterEntitlementActive || !_canRequestAds) {
+            _isInterstitialShowPending = false;
+            return;
+          }
           final ad = _interstitialAd;
           if (ad != null) {
             ad.show();
@@ -736,7 +842,7 @@ class AdManager {
     }
   }
 
-  /// Helper to create and load a standard BannerAd.
+  /// Helper to create and load a standard 1:1 BannerAd instance.
   BannerAd createBannerAd({
     required VoidCallback onLoaded,
     required void Function(LoadAdError error) onFailed,
@@ -805,7 +911,7 @@ class AdManager {
     int? errorCode,
     String? errorMessage,
   }) {
-    if (success) {
+    if (success && !_isSupporterEntitlementActive && _canRequestAds) {
       _bannerRetryAttempt = 0;
       _retryTimer?.cancel();
       _retryTimer = null;
@@ -813,7 +919,7 @@ class AdManager {
       _lastBannerErrorMessage = null;
       _lastBannerLoadedTime = DateTime.now().millisecondsSinceEpoch;
       bannerStateNotifier.value = BannerState.loaded;
-    } else {
+    } else if (!success) {
       _lastBannerErrorCode = errorCode ?? -1;
       _lastBannerErrorMessage = errorMessage ?? 'Test banner load failure';
       _lastBannerFailureTime = DateTime.now().millisecondsSinceEpoch;
@@ -830,11 +936,11 @@ class AdManager {
     String? errorMessage,
   }) {
     _isLoadingInterstitial = false;
-    if (success) {
+    if (success && !_isSupporterEntitlementActive && _canRequestAds) {
       _interstitialState = InterstitialLoadState.loaded;
       _lastInterstitialErrorCode = null;
       _lastInterstitialErrorMessage = null;
-    } else {
+    } else if (!success) {
       _interstitialState = InterstitialLoadState.failed;
       _lastInterstitialErrorCode = errorCode ?? -1;
       _lastInterstitialErrorMessage =
@@ -854,8 +960,12 @@ class AdManager {
     _interstitialRetryTimer = null;
     _activeBannerAd?.dispose();
     _activeBannerAd = null;
+    _activeBannerOwner = null;
     _interstitialAd?.dispose();
     _interstitialAd = null;
+
+    _isSupporterEntitlementActive = false;
+    supporterEntitlementNotifier.value = false;
 
     _isMobileAdsInitialized = false;
     _initializationState = AdInitializationState.notStarted;

@@ -6,9 +6,12 @@ Country: Türkiye
 Official Contact: limanexsoftware@outlook.com
 Official Website: https://limanexstudio.com
 Public Policy URL: https://limanexstudio.com/privacy/meowoirs
+Version: 1.3
+Effective Date: December 9, 2026 (2026-12-09)
+Last Updated: December 9, 2026 (2026-12-09)
 
-1. ADVERTISING IN MEOWOIRS
-Meowoirs is a free application supported by digital advertising from Google AdMob. AdMob does not receive your cat records or personal journal entries.
+1. ADVERTISING & SUPPORTER PACK IN MEOWOIRS
+Meowoirs is supported by digital advertising from Google AdMob for free-tier users. Active Supporter Pack members enjoy a completely ad-free experience. AdMob never receives your cat records, collages, or personal journal entries.
 
 2. PRIVACY CHOICES & UMP
 You may review, update, or revoke consent for personalized advertising at any time using the in-app Privacy Options (via Settings or the Privacy Policy dialog), or by resetting/deleting your Advertising ID in Android system settings.

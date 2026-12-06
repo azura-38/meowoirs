@@ -6,9 +6,9 @@ Official Contact: limanexsoftware@outlook.com
 Website: https://limanexstudio.com
 Public URL: https://limanexstudio.com/privacy/meowoirs
 
-Version: 1.1
-Effective Date: September 7, 2026
-Last Updated: September 20, 2026
+Version: 1.3
+Effective Date: December 9, 2026 (2026-12-09)
+Last Updated: December 9, 2026 (2026-12-09)
 
 ================================================================================
 1. INTRODUCTION & SCOPE
@@ -33,14 +33,14 @@ Official Website: https://limanexstudio.com
 - "Application" or "Meowoirs" means the Meowoirs Android mobile software application.
 - "User", "you", or "your" means any individual accessing or using the Application.
 - "Device" means the physical Android device on which Meowoirs is installed.
-- "User Content" means all cat profiles, names, notes, journal entries, mood selections, and photos inputted or selected by the User.
-- "Local Storage" means the embedded SQLite database (managed via Drift/Room) and local preferences residing within the private application sandbox on your Device.
-- "Third-Party Service" means external software development kits integrated for advertising and stability, specifically Google Mobile Ads (AdMob), Google User Messaging Platform (UMP), and Firebase Crashlytics.
+- "User Content" means all cat profiles, names, notes, journal entries, mood selections, photos, and saved collages inputted, created, or selected by the User.
+- "Local Storage" means the embedded SQLite database (managed via Drift/Room), local preferences, and the app-owned collage directory residing within the private application sandbox on your Device.
+- "Third-Party Service" means external software development kits integrated for advertising, subscription entitlement validation, and stability, specifically Google Mobile Ads (AdMob), Google User Messaging Platform (UMP), Google Play Billing, RevenueCat, and Firebase Crashlytics.
 
 ================================================================================
 4. WHAT MEOWOIRS STORES LOCALLY ON YOUR DEVICE
 ================================================================================
-Meowoirs operates on a local-first architecture. All user-created journal entries, cat information, and preferences are stored exclusively on your physical Android Device in local SQLite database files and local preferences:
+Meowoirs operates on a local-first architecture. All user-created journal entries, cat information, collages, and preferences are stored exclusively on your physical Android Device in local SQLite database files, local preferences, and the application sandbox:
 
 1. Cat Profiles:
    - Cat name
@@ -57,13 +57,18 @@ Meowoirs operates on a local-first architecture. All user-created journal entrie
    - User mood reflection selection (e.g., Happy, Peaceful, Nostalgic, Joyful, Calm, Touched)
    - Creation timestamp
 
-3. Profile & Display Preferences:
+3. Memory Collages:
+   - Collage layout template selection, local photo references, optional caption/date/branding preferences, and rendered collage PNG files saved inside the app-owned "collages/" directory on your Device.
+   - Deleting a saved collage removes only the app-owned collage file and local collage record; original photos in your device gallery remain untouched.
+
+4. Profile, Display & Membership Preferences:
    - User nickname
    - Selected avatar identifier
    - Favorite cat identifier
    - Theme mode preference (System, Light, Dark)
    - Interface language code
    - Onboarding completion flag and accepted legal version
+   - Locally cached Supporter Pack entitlement status
 
 ================================================================================
 5. WHAT WE DO NOT COLLECT OR STORE REMOTELY
@@ -72,19 +77,19 @@ LIMANEX does NOT operate a cloud backend server or remote database for your jour
 - User accounts, logins, usernames, or passwords
 - Real personal names, email addresses, or phone numbers
 - Cloud synchronization across multiple devices
-- Automated remote cloud backups of journal entries
+- Automated remote cloud backups of journal entries or collages
 - Contact lists or address book records
 - Audio recordings or microphone input
 - Precise or coarse GPS hardware location data
 - Camera sensor access (Photo Picker is used instead)
 - Veterinary or clinical medical health records
 
-Your journal entries, notes, photos, and reflections exist solely on the Device where they were entered.
+Your journal entries, notes, photos, collages, and reflections exist solely on the Device where they were entered.
 
 ================================================================================
 6. PHOTO PRIVACY & PHOTO PICKER
 ================================================================================
-Meowoirs uses Android's native system Photo Picker whenever you attach an image to a cat profile or memory:
+Meowoirs uses Android's native system Photo Picker whenever you attach an image to a cat profile, memory, or collage:
 - The Application does NOT request broad storage or media permissions (such as READ_EXTERNAL_STORAGE, WRITE_EXTERNAL_STORAGE, READ_MEDIA_IMAGES, or READ_MEDIA_VIDEO).
 - The Application does NOT request CAMERA hardware permission.
 - The Application does NOT scan or continuously access your photo library.
@@ -94,7 +99,7 @@ Meowoirs uses Android's native system Photo Picker whenever you attach an image 
 7. DATA DELETION & RETENTION ARCHITECTURE
 ================================================================================
 7.1. In-App Deletion:
-When you delete a memory or cat profile using the in-app delete buttons, the corresponding record is immediately removed from the local SQLite database on your Device.
+When you delete a memory, cat profile, or collage using the in-app delete buttons, the corresponding record is immediately removed from the local storage on your Device. Deleting a saved collage never deletes your original device gallery photos.
 
 7.2. Cat Deletion Behavior:
 In accordance with Meowoirs' current database design:
@@ -102,15 +107,18 @@ In accordance with Meowoirs' current database design:
 - Deleting a cat does NOT delete associated memory entries; journal memories remain preserved in your memories collection so your personal journal history is not unintentionally wiped out.
 - If the deleted cat was set as your Favorite Cat, that preference is automatically cleared.
 
-7.3. Permanent Loss & Absence of Cloud Recovery:
+7.3. Subscription Expiration Preserves Content:
+If an optional Supporter Pack subscription expires or is cancelled, all previously created cats, memories, photos, and saved collages remain preserved on your Device. Subscription expiration never deletes user content.
+
+7.4. Permanent Loss & Absence of Cloud Recovery:
 DELETED CONTENT MAY BE PERMANENTLY LOST. Because LIMANEX does not operate a remote server or maintain cloud backups of your journal content, LIMANEX has no technical ability to restore, recover, or reconstruct deleted entries. Customer support cannot recover deleted records.
 
-7.4. Clearing App Data, Uninstalling & OS Backup:
+7.5. Clearing App Data, Uninstalling & OS Backup:
 Meowoirs does not operate its own cloud backup or synchronization service. Clearing application data or uninstalling the application may remove locally stored Meowoirs data.
 - Clearing App Storage: If you navigate to Android Settings -> Apps -> Meowoirs -> Storage and select "Clear Data", the operating system erases local app storage.
 - Uninstalling: Removing Meowoirs prompts the operating system to delete the application's private internal storage sandbox.
 - Android System Backup: Device-level backup and restoration behavior is governed exclusively by the operating system and manufacturer configurations, not operated or guaranteed by LIMANEX.
-- User Backup Responsibility: You are solely responsible for maintaining independent external backups of any irreplaceable photos, notes, or memories.
+- User Backup Responsibility: You are solely responsible for maintaining independent external backups of any irreplaceable photos, notes, collages, or memories.
 
 ================================================================================
 8. THIRD-PARTY SERVICES & SUB-PROCESSORS
@@ -118,9 +126,9 @@ Meowoirs does not operate its own cloud backup or synchronization service. Clear
 Meowoirs maintains a strict separation between your local journal entries and third-party technical processing:
 
 A. Google Mobile Ads (AdMob):
-   - Displays banner and occasional interstitial advertisements to support the free application.
+   - Displays banner and occasional interstitial advertisements for free-tier users. Active Supporter Pack members receive an ad-free experience.
    - May process technical data including Google Advertising ID (GAID), IP address, general device information, and ad interaction metrics in accordance with Google's privacy policies.
-   - AdMob does NOT receive your journal notes, cat names, memories, or photos.
+   - AdMob does NOT receive your journal notes, cat names, memories, collages, or photos.
    - Production AdMob Identifiers:
      App ID: ca-app-pub-5877011177866406~4355156867
      Banner ID: ca-app-pub-5877011177866406/2930394553
@@ -130,28 +138,35 @@ B. Google User Messaging Platform (UMP):
    - Manages consent for personalized/non-personalized advertising where required by regional regulations (e.g., EEA, UK, Switzerland) under IAB Europe TCF v2.2.
    - You can review or update consent choices anytime in-app via the Privacy Options action or system settings.
 
-C. Firebase Crashlytics:
+C. Google Play Billing & RevenueCat:
+   - Processes optional Supporter Pack subscriptions, purchase validation, trial eligibility, and purchase restoration.
+   - Payment credentials are processed exclusively by Google Play; LIMANEX and RevenueCat do not receive your credit card or payment account numbers.
+   - RevenueCat processes anonymous app user identifiers and Google Play purchase receipts to verify active subscription entitlements ("premium" / Supporter Pack) and does NOT receive your journal notes, cat profiles, memories, or photos.
+
+D. Firebase Crashlytics:
    - Processes non-personal technical diagnostics (crash stack traces, OS version, device model, app version) to help diagnose software bugs.
    - Meowoirs does NOT log or transmit journal text, cat names, mood reflections, photo URIs, or personal notes to Crashlytics.
 
 Summary of Services:
-Third-Party Service     Provider     Primary Function          Journal Data Access
--------------------     --------     ----------------          -------------------
-Firebase Crashlytics    Google LLC   Crash diagnostic logging  NO ACCESS
-Google UMP SDK          Google LLC   Consent dialog management NO ACCESS
-Google AdMob            Google LLC   Ad display & mediation    NO ACCESS
+Third-Party Service     Provider        Primary Function                  Journal Data Access
+-------------------     --------        ----------------                  -------------------
+Firebase Crashlytics    Google LLC      Crash diagnostic logging          NO ACCESS
+Google UMP SDK          Google LLC      Consent dialog management         NO ACCESS
+Google AdMob            Google LLC      Ad display & mediation            NO ACCESS
+Google Play Billing     Google LLC      Subscription payment processing   NO ACCESS
+RevenueCat SDK          RevenueCat Inc. Subscription entitlement status   NO ACCESS
 
 External Privacy Policies:
 - Google Privacy Policy: https://policies.google.com/privacy
 - Google Ads Technologies: https://policies.google.com/technologies/ads
+- RevenueCat Privacy Policy: https://www.revenuecat.com/privacy
 
 ================================================================================
-9. ADVERTISING, CONSENT & PRIVACY CONTROLS
+9. ADVERTISING, SUBSCRIPTIONS, CONSENT & PRIVACY CONTROLS
 ================================================================================
-9.1. Ad Formats:
-- Banner Advertisements: Displayed in non-intrusive positions to avoid obstructing journaling tasks.
-- Interstitial Advertisements: Occasional full-screen ads during natural transitions. Interstitials are never shown during active text entry, photo picking, or critical confirm dialogues.
-- No Subscriptions: Meowoirs does not offer paid subscriptions, microtransactions, or rewarded video ads.
+9.1. Ad Formats & Supporter Pack:
+- Free Tier with Ads: Banner and occasional interstitial advertisements are shown to free-tier users after UMP consent handling completes. Interstitials are never shown during active text entry, photo picking, collage creation, or paywall flows.
+- Optional Supporter Pack: Users may optionally subscribe to the Supporter Pack via Google Play to enjoy an ad-free experience and 90-day early access to newly launched features (such as Memory Collage) before those features unlock for all users.
 
 9.2. Managing Your Privacy Choices:
 - In-App Privacy Options (UMP): Reopen the official Google UMP consent dialogue via the privacy options button in this viewer or in Settings.

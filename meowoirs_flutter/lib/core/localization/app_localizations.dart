@@ -2219,6 +2219,231 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Explore local archive export and restore options, improve file integrity, storage management, and protection against data loss.'**
   String get comingSoonFeature8Desc;
+
+  /// No description provided for @supporterPackBadge.
+  String get supporterPackBadge;
+
+  /// No description provided for @supporterCoreMessage.
+  String get supporterCoreMessage;
+
+  /// No description provided for @supporterHeroHeadline.
+  String get supporterHeroHeadline;
+
+  /// No description provided for @supporterHeroSubtitle.
+  String get supporterHeroSubtitle;
+
+  /// No description provided for @supporterIdentityTagline.
+  String get supporterIdentityTagline;
+
+  /// No description provided for @supporterStatusActive.
+  String get supporterStatusActive;
+
+  /// No description provided for @supporterBenefit1Title.
+  String get supporterBenefit1Title;
+
+  /// No description provided for @supporterBenefit1Desc.
+  String get supporterBenefit1Desc;
+
+  /// No description provided for @supporterBenefit2Title.
+  String get supporterBenefit2Title;
+
+  /// No description provided for @supporterBenefit2Desc.
+  String get supporterBenefit2Desc;
+
+  /// No description provided for @supporterBenefit3Title.
+  String get supporterBenefit3Title;
+
+  /// No description provided for @supporterBenefit3Desc.
+  String get supporterBenefit3Desc;
+
+  /// No description provided for @supporterBenefit4Title.
+  String get supporterBenefit4Title;
+
+  /// No description provided for @supporterBenefit4Desc.
+  String get supporterBenefit4Desc;
+
+  /// No description provided for @supporterBenefit5Title.
+  String get supporterBenefit5Title;
+
+  /// No description provided for @supporterBenefit5Desc.
+  String get supporterBenefit5Desc;
+
+  /// No description provided for @supporterEarlyAccessTitle.
+  String get supporterEarlyAccessTitle;
+
+  /// No description provided for @supporterEarlyAccessTagline.
+  String get supporterEarlyAccessTagline;
+
+  /// No description provided for @supporterEarlyAccessPoint1.
+  String get supporterEarlyAccessPoint1;
+
+  /// No description provided for @supporterEarlyAccessPoint2.
+  String get supporterEarlyAccessPoint2;
+
+  /// No description provided for @supporterEarlyAccessPoint3.
+  String get supporterEarlyAccessPoint3;
+
+  /// No description provided for @supporterChoosePlanTitle.
+  String get supporterChoosePlanTitle;
+
+  /// No description provided for @supporterPlanMonthly.
+  String get supporterPlanMonthly;
+
+  /// No description provided for @supporterPlanThreeMonths.
+  String get supporterPlanThreeMonths;
+
+  /// No description provided for @supporterPlanSixMonths.
+  String get supporterPlanSixMonths;
+
+  /// No description provided for @supporterBillingMonthly.
+  String get supporterBillingMonthly;
+
+  /// No description provided for @supporterBillingThreeMonths.
+  String get supporterBillingThreeMonths;
+
+  /// No description provided for @supporterBillingSixMonths.
+  String get supporterBillingSixMonths;
+
+  /// No description provided for @supporterFreeTrialBadge.
+  String get supporterFreeTrialBadge;
+
+  /// No description provided for @supporterRenewalNotice.
+  String get supporterRenewalNotice;
+
+  /// No description provided for @supporterPrimaryCta.
+  String get supporterPrimaryCta;
+
+  /// No description provided for @supporterRestorePurchases.
+  String get supporterRestorePurchases;
+
+  /// No description provided for @supporterManageSubscription.
+  String get supporterManageSubscription;
+
+  /// No description provided for @supporterPurchaseSuccess.
+  String get supporterPurchaseSuccess;
+
+  /// No description provided for @supporterPurchaseCancelled.
+  String get supporterPurchaseCancelled;
+
+  /// No description provided for @supporterStoreUnavailable.
+  String get supporterStoreUnavailable;
+
+  /// No description provided for @supporterNetworkError.
+  String get supporterNetworkError;
+
+  /// No description provided for @supporterRestoreSuccess.
+  String get supporterRestoreSuccess;
+
+  /// No description provided for @supporterRestoreEmpty.
+  String get supporterRestoreEmpty;
+
+  /// No description provided for @supporterTransparencyNotice.
+  String get supporterTransparencyNotice;
+
+  /// No description provided for @badgeSupporterEarlyAccess.
+  String get badgeSupporterEarlyAccess;
+
+  /// No description provided for @badgeAvailableNow.
+  String get badgeAvailableNow;
+
+  /// No description provided for @badgeComingSoon.
+  String get badgeComingSoon;
+
+  /// No description provided for @earlyAccessCountdownDays.
+  String earlyAccessCountdownDays(int days);
+
+  /// No description provided for @earlyAccessCountdownHours.
+  String earlyAccessCountdownHours(int hours);
+
+  /// No description provided for @earlyAccessFreeUnlockDate.
+  String earlyAccessFreeUnlockDate(String date);
+
+  /// No description provided for @earlyAccessUnlockWithSupporter.
+  String get earlyAccessUnlockWithSupporter;
+
+  /// No description provided for @collageMarketingSubtitle.
+  String get collageMarketingSubtitle;
+
+  /// No description provided for @collageCreateCta.
+  String get collageCreateCta;
+
+  /// No description provided for @collageTemplateClassicGrid.
+  String get collageTemplateClassicGrid;
+
+  /// No description provided for @collageTemplateTwoPhoto.
+  String get collageTemplateTwoPhoto;
+
+  /// No description provided for @collageTemplateThreePhoto.
+  String get collageTemplateThreePhoto;
+
+  /// No description provided for @collageTemplateFourPhoto.
+  String get collageTemplateFourPhoto;
+
+  /// No description provided for @collageTemplateFivePhoto.
+  String get collageTemplateFivePhoto;
+
+  /// No description provided for @collageTemplateSixPhoto.
+  String get collageTemplateSixPhoto;
+
+  /// No description provided for @collageTemplateVerticalStory.
+  String get collageTemplateVerticalStory;
+
+  /// No description provided for @collageTemplatePolaroid.
+  String get collageTemplatePolaroid;
+
+  /// No description provided for @collageTemplateMemoryBoard.
+  String get collageTemplateMemoryBoard;
+
+  /// No description provided for @collagePhotoCountError.
+  String collagePhotoCountError(int min, int max);
+
+  /// No description provided for @collagePhotosSectionTitle.
+  String get collagePhotosSectionTitle;
+
+  /// No description provided for @collageAddPhotosCta.
+  String get collageAddPhotosCta;
+
+  /// No description provided for @collageTemplatesSectionTitle.
+  String get collageTemplatesSectionTitle;
+
+  /// No description provided for @collageIncludeTextToggle.
+  String get collageIncludeTextToggle;
+
+  /// No description provided for @collageQuoteFavoriteMoments.
+  String get collageQuoteFavoriteMoments;
+
+  /// No description provided for @collageQuoteLittlePaws.
+  String get collageQuoteLittlePaws;
+
+  /// No description provided for @collageQuoteStoryWorthKeeping.
+  String get collageQuoteStoryWorthKeeping;
+
+  /// No description provided for @collageCustomCaptionLabel.
+  String get collageCustomCaptionLabel;
+
+  /// No description provided for @collageDateLabel.
+  String get collageDateLabel;
+
+  /// No description provided for @collageIncludeBrandingToggle.
+  String get collageIncludeBrandingToggle;
+
+  /// No description provided for @collageSaveCta.
+  String get collageSaveCta;
+
+  /// No description provided for @collageExportShareCta.
+  String get collageExportShareCta;
+
+  /// No description provided for @collageSaveSuccess.
+  String get collageSaveSuccess;
+
+  /// No description provided for @collageExportSuccess.
+  String get collageExportSuccess;
+
+  /// No description provided for @collageExportFailed.
+  String get collageExportFailed;
+
+  /// No description provided for @collageSavedArchiveTitle.
+  String get collageSavedArchiveTitle;
 }
 
 class _AppLocalizationsDelegate

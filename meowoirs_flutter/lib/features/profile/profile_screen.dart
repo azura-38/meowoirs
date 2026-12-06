@@ -8,10 +8,17 @@ import '../../core/theme/meowoirs_theme.dart';
 import '../../data/models/cat.dart';
 import '../../data/models/user_profile.dart';
 import '../../data/providers/database_provider.dart';
+import '../../domain/early_access/early_access_engine.dart';
+import '../../domain/early_access/feature_access_metadata.dart';
+import '../../domain/early_access/feature_registry.dart';
 import '../../domain/story/story_metrics.dart';
 import '../../domain/story/story_metrics_calculator.dart';
+import '../../services/subscription/supporter_membership_models.dart';
+import '../../services/subscription/supporter_membership_service.dart';
 import '../../widgets/meowoirs_card.dart';
 import '../../widgets/subtle_motion.dart';
+import '../collage/collage_screen.dart';
+import '../supporter/supporter_paywall_screen.dart';
 import 'coming_soon_screen.dart';
 import 'limanex_apps_showcase_screen.dart';
 import 'profile_avatars.dart';
@@ -27,6 +34,8 @@ class ProfileScreen extends ConsumerStatefulWidget {
     required this.onNavigateToCatDetail,
     this.onNavigateToOtherApps,
     this.onNavigateToComingSoon,
+    this.onNavigateToSupporterPack,
+    this.onNavigateToCollage,
   });
 
   final VoidCallback onNavigateToSettings;
@@ -35,6 +44,8 @@ class ProfileScreen extends ConsumerStatefulWidget {
   final ValueChanged<String> onNavigateToCatDetail;
   final VoidCallback? onNavigateToOtherApps;
   final VoidCallback? onNavigateToComingSoon;
+  final VoidCallback? onNavigateToSupporterPack;
+  final VoidCallback? onNavigateToCollage;
 
   @override
   ConsumerState<ProfileScreen> createState() => _ProfileScreenState();
@@ -79,6 +90,38 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       Navigator.of(context).push(
         MaterialPageRoute(
           builder: (routeContext) => ComingSoonScreen(
+            onBack: () => Navigator.of(routeContext).pop(),
+          ),
+        ),
+      );
+    });
+  }
+
+  void _handleNavigateToSupporterPack() {
+    _runGuardedNavigation(() {
+      if (widget.onNavigateToSupporterPack != null) {
+        widget.onNavigateToSupporterPack!();
+        return;
+      }
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (routeContext) => SupporterPaywallScreen(
+            onBack: () => Navigator.of(routeContext).pop(),
+          ),
+        ),
+      );
+    });
+  }
+
+  void _handleNavigateToCollage() {
+    _runGuardedNavigation(() {
+      if (widget.onNavigateToCollage != null) {
+        widget.onNavigateToCollage!();
+        return;
+      }
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (routeContext) => CollageScreen(
             onBack: () => Navigator.of(routeContext).pop(),
           ),
         ),
@@ -193,6 +236,20 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               _ComingSoonEntryCard(
                 key: const Key('profile_coming_soon_button'),
                 onTap: _handleNavigateToComingSoon,
+              ),
+              SizedBox(height: spacing.medium),
+
+              // 7. Supporter Pack Membership Card
+              _SupporterPackEntryCard(
+                key: const Key('profile_supporter_pack_button'),
+                onTap: _handleNavigateToSupporterPack,
+              ),
+              SizedBox(height: spacing.medium),
+
+              // 8. Memory Collage Feature Card (90-Day Early Access)
+              _CollageEntryCard(
+                key: const Key('profile_collage_button'),
+                onTap: _handleNavigateToCollage,
               ),
             ],
           ),
@@ -902,6 +959,279 @@ class _ComingSoonEntryCard extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _SupporterPackEntryCard extends StatelessWidget {
+  const _SupporterPackEntryCard({
+    super.key,
+    required this.onTap,
+  });
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final spacing = context.meowoirsSpacing;
+    final shapes = context.meowoirsShapes;
+    final l10n = AppLocalizations.of(context);
+
+    return StreamBuilder<SupporterMembershipState>(
+      stream: SupporterMembershipService.instance.stateStream,
+      initialData: SupporterMembershipService.instance.state,
+      builder: (context, snapshot) {
+        final isActive = snapshot.data?.isSupporterActive ?? false;
+
+        return Semantics(
+          button: true,
+          label: '${l10n.supporterPackBadge}. ${l10n.supporterCoreMessage}',
+          child: Container(
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [
+                  Color(0xFF231C18),
+                  Color(0xFF2E241E),
+                ],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: shapes.largeRadius,
+              border: Border.all(
+                color: const Color(0xFFE0A94E).withValues(alpha: 0.45),
+              ),
+            ),
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                onTap: onTap,
+                borderRadius: shapes.largeRadius,
+                child: Padding(
+                  padding: EdgeInsets.all(spacing.medium),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(
+                          color:
+                              const Color(0xFFE0A94E).withValues(alpha: 0.16),
+                          borderRadius: shapes.mediumRadius,
+                        ),
+                        child: const Icon(
+                          Icons.workspace_premium_rounded,
+                          size: 24,
+                          color: Color(0xFFE0A94E),
+                        ),
+                      ),
+                      SizedBox(width: spacing.medium),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    l10n.supporterPackBadge,
+                                    style: const TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: 0.9,
+                                      color: Color(0xFFE0A94E),
+                                    ),
+                                  ),
+                                ),
+                                if (isActive) ...[
+                                  const SizedBox(width: 8),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 6,
+                                      vertical: 2,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFF81B29A)
+                                          .withValues(alpha: 0.2),
+                                      borderRadius: BorderRadius.circular(4),
+                                    ),
+                                    child: Text(
+                                      l10n.supporterStatusActive,
+                                      style: const TextStyle(
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w700,
+                                        color: Color(0xFF81B29A),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              l10n.supporterCoreMessage,
+                              style: const TextStyle(
+                                fontSize: 13,
+                                color: Color(0xFFF6EFE8),
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      SizedBox(width: spacing.small),
+                      const Icon(
+                        Icons.arrow_forward_ios,
+                        size: 16,
+                        color: Color(0xFFE0A94E),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _CollageEntryCard extends StatelessWidget {
+  const _CollageEntryCard({
+    super.key,
+    required this.onTap,
+  });
+
+  final VoidCallback onTap;
+  static const EarlyAccessEngine _engine = EarlyAccessEngine();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.meowoirsColors;
+    final spacing = context.meowoirsSpacing;
+    final shapes = context.meowoirsShapes;
+    final l10n = AppLocalizations.of(context);
+
+    return StreamBuilder<SupporterMembershipState>(
+      stream: SupporterMembershipService.instance.stateStream,
+      initialData: SupporterMembershipService.instance.state,
+      builder: (context, snapshot) {
+        final isSupporter = snapshot.data?.isSupporterActive ?? false;
+        final evaluation = _engine.evaluate(
+          feature: MeowoirsFeatureRegistry.collageFeature,
+          hasSupporterEntitlement: isSupporter,
+        );
+
+        final isEarlyAccessLocked = evaluation.visibilityStatus ==
+            FeatureVisibilityStatus.supporterEarlyAccess;
+
+        return Semantics(
+          button: true,
+          label: '${l10n.comingSoonFeature1Title}. ${l10n.collageMarketingSubtitle}',
+          child: MeowoirsCard(
+            shape: shapes.largeShape,
+            backgroundColor: colors.cardBackground,
+            borderColor: colors.orange.withValues(alpha: 0.35),
+            padding: EdgeInsets.symmetric(
+              horizontal: spacing.medium,
+              vertical: spacing.small,
+            ),
+            child: InkWell(
+              onTap: onTap,
+              borderRadius: shapes.largeRadius,
+              child: Padding(
+                padding: EdgeInsets.symmetric(vertical: spacing.small),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: colors.accentOrangeContainer,
+                        borderRadius: shapes.mediumRadius,
+                      ),
+                      child: Icon(
+                        Icons.auto_awesome_mosaic_rounded,
+                        size: 24,
+                        color: colors.orange,
+                      ),
+                    ),
+                    SizedBox(width: spacing.medium),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 4,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              Text(
+                                l10n.comingSoonFeature1Title,
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .bodyLarge
+                                    ?.copyWith(
+                                      fontWeight: FontWeight.w600,
+                                      color: colors.textPrimary,
+                                    ),
+                              ),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                  vertical: 2,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: isEarlyAccessLocked
+                                      ? colors.accentOrangeContainer
+                                      : colors.accentSageContainer,
+                                  borderRadius: BorderRadius.circular(4),
+                                ),
+                                child: Text(
+                                  isEarlyAccessLocked
+                                      ? l10n.badgeSupporterEarlyAccess
+                                      : l10n.badgeAvailableNow,
+                                  style: TextStyle(
+                                    fontSize: 9.5,
+                                    fontWeight: FontWeight.w800,
+                                    color: isEarlyAccessLocked
+                                        ? colors.orange
+                                        : colors.sage,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            isEarlyAccessLocked
+                                ? l10n.earlyAccessCountdownDays(
+                                    evaluation.remainingDays,
+                                  )
+                                : l10n.collageMarketingSubtitle,
+                            style: Theme.of(context)
+                                .textTheme
+                                .bodySmall
+                                ?.copyWith(
+                                  color: colors.textSecondary,
+                                ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    SizedBox(width: spacing.small),
+                    Icon(
+                      Icons.arrow_forward_ios,
+                      size: 16,
+                      color: colors.orange,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }

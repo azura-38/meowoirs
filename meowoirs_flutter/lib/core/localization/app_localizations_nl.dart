@@ -1198,4 +1198,237 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String get comingSoonFeature8Desc =>
       'Lokale export- en herstelopties voor je archief, verbeterde bestandsintegriteit, opslagbeheer en bescherming tegen gegevensverlies.';
+
+  @override
+  String get supporterPackBadge => 'SUPPORTER PAKKET';
+
+  @override
+  String get supporterCoreMessage => 'Steun de verhalen. Ontgrendel meer herinneringen.';
+
+  @override
+  String get supporterHeroHeadline => 'Steun de verhalen.\nOntgrendel meer herinneringen.';
+
+  @override
+  String get supporterHeroSubtitle => 'Geniet van een volledig advertentievrije ervaring en krijg 90 dagen vroege toegang tot elke nieuwe creatieve functie.';
+
+  @override
+  String get supporterIdentityTagline => 'Elke kat heeft een verhaal. Help Meowoirs offline-first en onafhankelijk te houden.';
+
+  @override
+  String get supporterStatusActive => 'Actieve Supporter';
+
+  @override
+  String get supporterBenefit1Title => 'Volledig advertentievrije ervaring';
+
+  @override
+  String get supporterBenefit1Desc => 'Geen banner- of interstitial-advertenties zolang je Supporter Pakket actief is.';
+
+  @override
+  String get supporterBenefit2Title => 'Directe toegang tot Herinneringscollage';
+
+  @override
+  String get supporterBenefit2Desc => 'Maak en bewaar fotocollages met 9 sjablonen tijdens de vroege toegang van 90 dagen.';
+
+  @override
+  String get supporterBenefit3Title => '90 dagen vroege toegang tot nieuwe functies';
+
+  @override
+  String get supporterBenefit3Desc => 'Gebruik elke nieuwe creatieve tool 90 dagen voordat deze voor iedereen gratis wordt.';
+
+  @override
+  String get supporterBenefit4Title => 'Je herinneringen blijven altijd bewaard';
+
+  @override
+  String get supporterBenefit4Desc => 'Als je abonnement afloopt, worden je katten, herinneringen, foto\'s en collages nooit verwijderd.';
+
+  @override
+  String get supporterBenefit5Title => 'Steun onafhankelijke kattenverhalen';
+
+  @override
+  String get supporterBenefit5Desc => 'Help nieuwe offline tools mogelijk te maken terwijl de basis gratis blijft.';
+
+  @override
+  String get supporterEarlyAccessTitle => 'Hoe 90 dagen vroege toegang werkt';
+
+  @override
+  String get supporterEarlyAccessTagline => 'Supporters krijgen bij lancering 90 dagen vroege toegang.';
+
+  @override
+  String get supporterEarlyAccessPoint1 => 'Dag 0: Nieuwe functies zijn direct beschikbaar voor Supporter Pakket-leden.';
+
+  @override
+  String get supporterEarlyAccessPoint2 => 'Dag 1–89: Volledige toegang voor Supporters terwijl gratis gebruikers de aftelling zien.';
+
+  @override
+  String get supporterEarlyAccessPoint3 => 'Dag 90+: De functie wordt permanent gratis voor alle gebruikers.';
+
+  @override
+  String get supporterChoosePlanTitle => 'Kies je Supporter-plan';
+
+  @override
+  String get supporterPlanMonthly => 'Maandelijkse Supporter';
+
+  @override
+  String get supporterPlanThreeMonths => '3-Maanden Supporter';
+
+  @override
+  String get supporterPlanSixMonths => '6-Maanden Supporter';
+
+  @override
+  String get supporterBillingMonthly => 'Maandelijks gefactureerd • Automatisch verlengd';
+
+  @override
+  String get supporterBillingThreeMonths => 'Elke 3 maanden • Automatisch verlengd';
+
+  @override
+  String get supporterBillingSixMonths => 'Elke 6 maanden • Automatisch verlengd';
+
+  @override
+  String get supporterFreeTrialBadge => '3 dagen gratis proberen';
+
+  @override
+  String get supporterRenewalNotice => 'Abonnementen worden automatisch verlengd tenzij ze minimaal 24 uur voor het einde van de periode in Google Play worden opgezegd.';
+
+  @override
+  String get supporterPrimaryCta => 'Word Supporter';
+
+  @override
+  String get supporterRestorePurchases => 'Aankopen herstellen';
+
+  @override
+  String get supporterManageSubscription => 'Abonnement beheren';
+
+  @override
+  String get supporterPurchaseSuccess => 'Welkom bij het Supporter Pakket! Alle voordelen zijn nu ontgrendeld.';
+
+  @override
+  String get supporterPurchaseCancelled => 'Aankoop is geannuleerd.';
+
+  @override
+  String get supporterStoreUnavailable => 'Google Play Billing is momenteel niet beschikbaar op dit apparaat.';
+
+  @override
+  String get supporterNetworkError => 'Netwerkfout bij het verifiëren van de aankoop. Controleer je verbinding.';
+
+  @override
+  String get supporterRestoreSuccess => 'Je Supporter Pakket-lidmaatschap is hersteld.';
+
+  @override
+  String get supporterRestoreEmpty => 'Geen actief Supporter Pakket-abonnement gevonden.';
+
+  @override
+  String get supporterTransparencyNotice => 'Na 90 dagen vroege toegang wordt elke functie gratis voor iedereen. Je opgeslagen inhoud wordt nooit verwijderd.';
+
+  @override
+  String get badgeSupporterEarlyAccess => 'SUPPORTER VROEGE TOEGANG';
+
+  @override
+  String get badgeAvailableNow => 'NU BESCHIKBAAR';
+
+  @override
+  String get badgeComingSoon => 'BINNENKORT';
+
+  @override
+  String earlyAccessCountdownDays(int days) {
+    return 'Over $days dagen gratis voor iedereen';
+  }
+
+  @override
+  String earlyAccessCountdownHours(int hours) {
+    return 'Over $hours uur gratis voor iedereen';
+  }
+
+  @override
+  String earlyAccessFreeUnlockDate(String date) {
+    return 'Datum gratis vrijgave: $date';
+  }
+
+  @override
+  String get earlyAccessUnlockWithSupporter => 'Ontgrendel met Supporter Pakket';
+
+  @override
+  String get collageMarketingSubtitle => 'Verander je favoriete kattenfoto\'s in warme herinneringscollages.';
+
+  @override
+  String get collageCreateCta => 'Collage maken';
+
+  @override
+  String get collageTemplateClassicGrid => 'Klassiek raster';
+
+  @override
+  String get collageTemplateTwoPhoto => 'Verhaal met 2 foto\'s';
+
+  @override
+  String get collageTemplateThreePhoto => 'Mozaïek met 3 foto\'s';
+
+  @override
+  String get collageTemplateFourPhoto => 'Raster met 4 foto\'s';
+
+  @override
+  String get collageTemplateFivePhoto => 'Galerij met 5 foto\'s';
+
+  @override
+  String get collageTemplateSixPhoto => 'Archief met 6 foto\'s';
+
+  @override
+  String get collageTemplateVerticalStory => 'Verticaal verhaal';
+
+  @override
+  String get collageTemplatePolaroid => 'Polaroid-herinnering';
+
+  @override
+  String get collageTemplateMemoryBoard => 'Herinneringsbord';
+
+  @override
+  String collagePhotoCountError(int min, int max) {
+    return 'Selecteer tussen $min en $max foto\'s voor deze lay-out.';
+  }
+
+  @override
+  String get collagePhotosSectionTitle => 'Geselecteerde foto\'s';
+
+  @override
+  String get collageAddPhotosCta => 'Foto\'s toevoegen';
+
+  @override
+  String get collageTemplatesSectionTitle => 'Lay-outsjabloon';
+
+  @override
+  String get collageIncludeTextToggle => 'Optionele tekst & datum toevoegen';
+
+  @override
+  String get collageQuoteFavoriteMoments => 'Onze favoriete momenten';
+
+  @override
+  String get collageQuoteLittlePaws => 'Kleine pootjes, grote herinneringen';
+
+  @override
+  String get collageQuoteStoryWorthKeeping => 'Een verhaal om te bewaren';
+
+  @override
+  String get collageCustomCaptionLabel => 'Optioneel eigen bijschrift';
+
+  @override
+  String get collageDateLabel => 'Optionele datum';
+
+  @override
+  String get collageIncludeBrandingToggle => 'Subtiele Meowoirs-signatuur toevoegen';
+
+  @override
+  String get collageSaveCta => 'Collage opslaan';
+
+  @override
+  String get collageExportShareCta => 'PNG exporteren';
+
+  @override
+  String get collageSaveSuccess => 'Collage opgeslagen in je lokale archief.';
+
+  @override
+  String get collageExportSuccess => 'Hoge-resolutie collage geëxporteerd.';
+
+  @override
+  String get collageExportFailed => 'Kon collage niet maken. Probeer het opnieuw.';
+
+  @override
+  String get collageSavedArchiveTitle => 'Opgeslagen collages';
 }

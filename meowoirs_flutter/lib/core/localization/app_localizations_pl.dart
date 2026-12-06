@@ -1197,4 +1197,237 @@ class AppLocalizationsPl extends AppLocalizations {
   @override
   String get comingSoonFeature8Desc =>
       'Lokalne opcje eksportu i przywracania archiwum, lepsza integralność plików, zarządzanie pamięcią i ochrona przed utratą danych.';
+
+  @override
+  String get supporterPackBadge => 'PAKIET SUPPORTERA';
+
+  @override
+  String get supporterCoreMessage => 'Wspieraj historie. Odblokuj więcej wspomnień.';
+
+  @override
+  String get supporterHeroHeadline => 'Wspieraj historie.\nOdblokuj więcej wspomnień.';
+
+  @override
+  String get supporterHeroSubtitle => 'Korzystaj z aplikacji całkowicie bez reklam i zyskaj 90 dni wczesnego dostępu do każdej nowej funkcji kreatywnej.';
+
+  @override
+  String get supporterIdentityTagline => 'Każdy kot ma swoją historię. Pomóż rozwijać Meowoirs w trybie offline-first.';
+
+  @override
+  String get supporterStatusActive => 'Aktywny Supporter';
+
+  @override
+  String get supporterBenefit1Title => 'Całkowity brak reklam';
+
+  @override
+  String get supporterBenefit1Desc => 'Brak banerów i reklam pełnoekranowych przez cały czas trwania Pakietu Supportera.';
+
+  @override
+  String get supporterBenefit2Title => 'Natychmiastowy dostęp do Kolażu Wspomnień';
+
+  @override
+  String get supporterBenefit2Desc => 'Twórz i zapisuj kolaże z 9 szablonami w trakcie 90-dniowego wczesnego dostępu.';
+
+  @override
+  String get supporterBenefit3Title => '90 dni wczesnego dostępu do nowości';
+
+  @override
+  String get supporterBenefit3Desc => 'Korzystaj z każdego nowego narzędzia 90 dni zanim stanie się darmowe dla wszystkich.';
+
+  @override
+  String get supporterBenefit4Title => 'Twoje wspomnienia są zawsze bezpieczne';
+
+  @override
+  String get supporterBenefit4Desc => 'Po wygaśnięciu subskrypcji Twoje koty, wspomnienia, zdjęcia i zapisane kolaże nigdy nie są usuwane.';
+
+  @override
+  String get supporterBenefit5Title => 'Wspieraj niezależne kocie opowieści';
+
+  @override
+  String get supporterBenefit5Desc => 'Wspieraj rozwój nowych narzędzi lokalnych, zachowując dostępność podstawowych funkcji.';
+
+  @override
+  String get supporterEarlyAccessTitle => 'Jak działa 90-dniowy wczesny dostęp';
+
+  @override
+  String get supporterEarlyAccessTagline => 'Supporterzy otrzymują 90 dni wczesnego dostępu w dniu premiery.';
+
+  @override
+  String get supporterEarlyAccessPoint1 => 'Dzień 0: Nowe funkcje są od razu dostępne dla posiadaczy Pakietu Supportera.';
+
+  @override
+  String get supporterEarlyAccessPoint2 => 'Dni 1–89: Pełny dostęp dla Supporterów oraz licznik odblokowania dla pozostałych użytkowników.';
+
+  @override
+  String get supporterEarlyAccessPoint3 => 'Dzień 90+: Funkcja zostaje na stałe odblokowana za darmo dla wszystkich.';
+
+  @override
+  String get supporterChoosePlanTitle => 'Wybierz swój plan Supportera';
+
+  @override
+  String get supporterPlanMonthly => 'Supporter Miesięczny';
+
+  @override
+  String get supporterPlanThreeMonths => 'Supporter 3 Miesiące';
+
+  @override
+  String get supporterPlanSixMonths => 'Supporter 6 Miesięcy';
+
+  @override
+  String get supporterBillingMonthly => 'Rozliczane co miesiąc • Automatyczne odnawianie';
+
+  @override
+  String get supporterBillingThreeMonths => 'Co 3 miesiące • Automatyczne odnawianie';
+
+  @override
+  String get supporterBillingSixMonths => 'Co 6 miesięcy • Automatyczne odnawianie';
+
+  @override
+  String get supporterFreeTrialBadge => '3-dniowy darmowy okres próbny';
+
+  @override
+  String get supporterRenewalNotice => 'Subskrypcje odnawiają się automatycznie, chyba że zostaną anulowane co najmniej 24 godziny przed końcem okresu w Google Play.';
+
+  @override
+  String get supporterPrimaryCta => 'Zostań Supporterem';
+
+  @override
+  String get supporterRestorePurchases => 'Przywróć zakupy';
+
+  @override
+  String get supporterManageSubscription => 'Zarządzaj subskrypcją';
+
+  @override
+  String get supporterPurchaseSuccess => 'Witamy w Pakiecie Supportera! Wszystkie korzyści są już aktywne.';
+
+  @override
+  String get supporterPurchaseCancelled => 'Zakup został anulowany.';
+
+  @override
+  String get supporterStoreUnavailable => 'Usługa Google Play Billing jest obecnie niedostępna na tym urządzeniu.';
+
+  @override
+  String get supporterNetworkError => 'Błąd sieci podczas weryfikacji zakupu. Sprawdź połączenie.';
+
+  @override
+  String get supporterRestoreSuccess => 'Twoje członkostwo w Pakiecie Supportera zostało przywrócone.';
+
+  @override
+  String get supporterRestoreEmpty => 'Nie znaleziono aktywnej subskrypcji Pakietu Supportera.';
+
+  @override
+  String get supporterTransparencyNotice => 'Po 90 dniach wczesnego dostępu każda funkcja staje się darmowa dla wszystkich. Zapisane treści nigdy nie są usuwane.';
+
+  @override
+  String get badgeSupporterEarlyAccess => 'WCZESNY DOSTĘP SUPPORTERA';
+
+  @override
+  String get badgeAvailableNow => 'DOSTĘPNE TERAZ';
+
+  @override
+  String get badgeComingSoon => 'WKRÓTCE';
+
+  @override
+  String earlyAccessCountdownDays(int days) {
+    return 'Za darmo dla wszystkich za $days dni';
+  }
+
+  @override
+  String earlyAccessCountdownHours(int hours) {
+    return 'Za darmo dla wszystkich za $hours godz.';
+  }
+
+  @override
+  String earlyAccessFreeUnlockDate(String date) {
+    return 'Data darmowego odblokowania: $date';
+  }
+
+  @override
+  String get earlyAccessUnlockWithSupporter => 'Odblokuj z Pakietem Supportera';
+
+  @override
+  String get collageMarketingSubtitle => 'Zamień ulubione zdjęcia kotów w ciepłe, pamiątkowe kolaże wspomnień.';
+
+  @override
+  String get collageCreateCta => 'Utwórz kolaż';
+
+  @override
+  String get collageTemplateClassicGrid => 'Klasyczna siatka';
+
+  @override
+  String get collageTemplateTwoPhoto => 'Historia z 2 zdjęć';
+
+  @override
+  String get collageTemplateThreePhoto => 'Mozaika z 3 zdjęć';
+
+  @override
+  String get collageTemplateFourPhoto => 'Siatka z 4 zdjęć';
+
+  @override
+  String get collageTemplateFivePhoto => 'Galeria z 5 zdjęć';
+
+  @override
+  String get collageTemplateSixPhoto => 'Archiwum z 6 zdjęć';
+
+  @override
+  String get collageTemplateVerticalStory => 'Pionowa historia';
+
+  @override
+  String get collageTemplatePolaroid => 'Pamiątka Polaroid';
+
+  @override
+  String get collageTemplateMemoryBoard => 'Tablica wspomnień';
+
+  @override
+  String collagePhotoCountError(int min, int max) {
+    return 'Wybierz od $min do $max zdjęć dla tego szablonu.';
+  }
+
+  @override
+  String get collagePhotosSectionTitle => 'Wybrane zdjęcia';
+
+  @override
+  String get collageAddPhotosCta => 'Dodaj zdjęcia';
+
+  @override
+  String get collageTemplatesSectionTitle => 'Szablon układu';
+
+  @override
+  String get collageIncludeTextToggle => 'Dodaj opcjonalny tekst i datę';
+
+  @override
+  String get collageQuoteFavoriteMoments => 'Nasze ulubione chwile';
+
+  @override
+  String get collageQuoteLittlePaws => 'Małe łapki, wielkie wspomnienia';
+
+  @override
+  String get collageQuoteStoryWorthKeeping => 'Historia warta zachowania';
+
+  @override
+  String get collageCustomCaptionLabel => 'Opcjonalny własny podpis';
+
+  @override
+  String get collageDateLabel => 'Opcjonalna data';
+
+  @override
+  String get collageIncludeBrandingToggle => 'Dodaj subtelny podpis Meowoirs';
+
+  @override
+  String get collageSaveCta => 'Zapisz kolaż';
+
+  @override
+  String get collageExportShareCta => 'Eksportuj PNG';
+
+  @override
+  String get collageSaveSuccess => 'Kolaż zapisany w lokalnym archiwum.';
+
+  @override
+  String get collageExportSuccess => 'Wyeksportowano kolaż w wysokiej rozdzielczości.';
+
+  @override
+  String get collageExportFailed => 'Nie udało się utworzyć kolażu. Spróbuj ponownie.';
+
+  @override
+  String get collageSavedArchiveTitle => 'Zapisane kolaże';
 }

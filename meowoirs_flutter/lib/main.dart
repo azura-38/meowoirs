@@ -12,9 +12,11 @@ import 'data/database/meowoirs_database.dart';
 import 'data/providers/database_provider.dart';
 import 'data/repositories/drift_meowoirs_repository.dart';
 import 'data/repositories/preferences_repository.dart';
+import 'features/collage/repositories/collage_repository.dart';
 import 'services/ads/ad_manager.dart';
 import 'services/ads/launch_counter_manager.dart';
 import 'services/crashlytics/crashlytics_service.dart';
+import 'services/subscription/supporter_membership_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -25,6 +27,10 @@ Future<void> main() async {
   // Initialize shared preferences
   final prefs = await SharedPreferences.getInstance();
   final preferencesRepo = PreferencesRepository(prefs);
+  final collageRepository = CollageRepository(prefs);
+
+  // Initialize Supporter Pack / RevenueCat entitlement service
+  await SupporterMembershipService.instance.initialize(prefs);
 
   // Auto-detect system locale on very first launch (Phase 18.1 Issue 1)
   if (preferencesRepo.getLanguageCode().isEmpty) {
@@ -53,6 +59,7 @@ Future<void> main() async {
         databaseProvider.overrideWithValue(db),
         preferencesRepositoryProvider.overrideWithValue(preferencesRepo),
         repositoryProvider.overrideWithValue(repository),
+        collageRepositoryProvider.overrideWithValue(collageRepository),
       ],
       child: const MeowoirsApp(),
     ),

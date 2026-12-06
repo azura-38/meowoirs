@@ -7,6 +7,7 @@ import '../../data/providers/database_provider.dart';
 import '../../features/cats/add_cat_screen.dart';
 import '../../features/cats/cat_detail_screen.dart';
 import '../../features/cats/cats_screen.dart';
+import '../../features/collage/collage_screen.dart';
 import '../../features/home/home_screen.dart';
 import '../../features/memories/add_memory_screen.dart';
 import '../../features/memories/memories_screen.dart';
@@ -17,6 +18,7 @@ import '../../features/profile/coming_soon_screen.dart';
 import '../../features/profile/limanex_apps_showcase_screen.dart';
 import '../../features/profile/profile_screen.dart';
 import '../../features/settings/settings_screen.dart';
+import '../../features/supporter/supporter_paywall_screen.dart';
 import '../../widgets/main_scaffold.dart';
 
 /// Helper to refresh GoRouter whenever a stream emits.
@@ -129,6 +131,8 @@ final routerProvider = Provider<GoRouter>((ref) {
                       context.push('/cats/$catId'),
                   onNavigateToOtherApps: () => context.push('/other_apps'),
                   onNavigateToComingSoon: () => context.push('/coming_soon'),
+                  onNavigateToSupporterPack: () => context.push('/supporter'),
+                  onNavigateToCollage: () => context.push('/collage'),
                 ),
               ),
             ],
@@ -218,6 +222,20 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/coming_soon',
         builder: (context, state) => ComingSoonScreen(
+          onBack: () => context.pop(),
+          onNavigateToCollage: () => context.push('/collage'),
+          onNavigateToSupporterPack: () => context.push('/supporter'),
+        ),
+      ),
+      GoRoute(
+        path: '/collage',
+        builder: (context, state) => CollageScreen(
+          onBack: () => context.pop(),
+        ),
+      ),
+      GoRoute(
+        path: '/supporter',
+        builder: (context, state) => SupporterPaywallScreen(
           onBack: () => context.pop(),
         ),
       ),

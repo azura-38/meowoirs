@@ -1195,4 +1195,237 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get comingSoonFeature8Desc =>
       'Explore local archive export and restore options, improve file integrity, storage management, and protection against data loss.';
+
+  @override
+  String get supporterPackBadge => 'SUPPORTER PACK';
+
+  @override
+  String get supporterCoreMessage => 'Support the stories. Unlock more memories.';
+
+  @override
+  String get supporterHeroHeadline => 'Support the stories.\nUnlock more memories.';
+
+  @override
+  String get supporterHeroSubtitle => 'Enjoy a completely ad-free sanctuary and get 90-day early access to every new creative feature we craft for your cats.';
+
+  @override
+  String get supporterIdentityTagline => 'Every cat has a story. Help keep Meowoirs thoughtful, offline-first, and growing.';
+
+  @override
+  String get supporterStatusActive => 'Active Supporter';
+
+  @override
+  String get supporterBenefit1Title => 'Completely Ad-Free Experience';
+
+  @override
+  String get supporterBenefit1Desc => 'Zero banner or interstitial ads anywhere in Meowoirs while your Supporter Pack is active.';
+
+  @override
+  String get supporterBenefit2Title => 'Immediate Access to Memory Collage';
+
+  @override
+  String get supporterBenefit2Desc => 'Create and save multi-photo collages across 9 editorial layouts during its 90-day early-access period.';
+
+  @override
+  String get supporterBenefit3Title => '90-Day Early Access to All New Features';
+
+  @override
+  String get supporterBenefit3Desc => 'Unlock every newly launched creative tool 90 days before it opens to everyone.';
+
+  @override
+  String get supporterBenefit4Title => 'Your Memories Are Always Preserved';
+
+  @override
+  String get supporterBenefit4Desc => 'If your subscription ends, your cats, memories, photos, and saved collages are never deleted.';
+
+  @override
+  String get supporterBenefit5Title => 'Support Independent Cat Storytelling';
+
+  @override
+  String get supporterBenefit5Desc => 'Directly fund new offline-first memory tools while keeping core features accessible.';
+
+  @override
+  String get supporterEarlyAccessTitle => 'How 90-Day Early Access Works';
+
+  @override
+  String get supporterEarlyAccessTagline => 'Supporters get 90-day early access at launch.';
+
+  @override
+  String get supporterEarlyAccessPoint1 => 'Day 0: New features launch immediately for Supporter Pack members.';
+
+  @override
+  String get supporterEarlyAccessPoint2 => 'Days 1–89: Supporters enjoy full access while free users see a live unlock countdown.';
+
+  @override
+  String get supporterEarlyAccessPoint3 => 'Day 90+: The feature unlocks permanently and becomes free for all Meowoirs users.';
+
+  @override
+  String get supporterChoosePlanTitle => 'Choose Your Supporter Plan';
+
+  @override
+  String get supporterPlanMonthly => 'Monthly Supporter';
+
+  @override
+  String get supporterPlanThreeMonths => '3-Month Supporter';
+
+  @override
+  String get supporterPlanSixMonths => '6-Month Supporter';
+
+  @override
+  String get supporterBillingMonthly => 'Billed monthly • Auto-renews';
+
+  @override
+  String get supporterBillingThreeMonths => 'Billed every 3 months • Auto-renews';
+
+  @override
+  String get supporterBillingSixMonths => 'Billed every 6 months • Auto-renews';
+
+  @override
+  String get supporterFreeTrialBadge => '3-Day Free Trial';
+
+  @override
+  String get supporterRenewalNotice => 'Subscriptions renew automatically unless canceled at least 24 hours before the end of the current period in Google Play.';
+
+  @override
+  String get supporterPrimaryCta => 'Become a Supporter';
+
+  @override
+  String get supporterRestorePurchases => 'Restore Purchases';
+
+  @override
+  String get supporterManageSubscription => 'Manage Subscription';
+
+  @override
+  String get supporterPurchaseSuccess => 'Welcome to the Supporter Pack! All benefits are now unlocked.';
+
+  @override
+  String get supporterPurchaseCancelled => 'Purchase was canceled.';
+
+  @override
+  String get supporterStoreUnavailable => 'Google Play Billing is unavailable on this device right now.';
+
+  @override
+  String get supporterNetworkError => 'Network error while verifying purchase. Please check your connection.';
+
+  @override
+  String get supporterRestoreSuccess => 'Your Supporter Pack membership has been restored.';
+
+  @override
+  String get supporterRestoreEmpty => 'No active Supporter Pack subscription was found for this account.';
+
+  @override
+  String get supporterTransparencyNotice => 'After each feature\'s 90-day early-access window, it becomes free for everyone. Your saved content is never deleted if a membership expires.';
+
+  @override
+  String get badgeSupporterEarlyAccess => 'SUPPORTER EARLY ACCESS';
+
+  @override
+  String get badgeAvailableNow => 'AVAILABLE NOW';
+
+  @override
+  String get badgeComingSoon => 'COMING SOON';
+
+  @override
+  String earlyAccessCountdownDays(int days) {
+    return 'Free for everyone in $days days';
+  }
+
+  @override
+  String earlyAccessCountdownHours(int hours) {
+    return 'Free for everyone in $hours hours';
+  }
+
+  @override
+  String earlyAccessFreeUnlockDate(String date) {
+    return 'Free unlock date: $date';
+  }
+
+  @override
+  String get earlyAccessUnlockWithSupporter => 'Unlock with Supporter Pack';
+
+  @override
+  String get collageMarketingSubtitle => 'Turn your favorite cat photos into warm, keepsake memory collages.';
+
+  @override
+  String get collageCreateCta => 'Create Collage';
+
+  @override
+  String get collageTemplateClassicGrid => 'Classic Grid';
+
+  @override
+  String get collageTemplateTwoPhoto => 'Two-Photo Story';
+
+  @override
+  String get collageTemplateThreePhoto => 'Three-Photo Mosaic';
+
+  @override
+  String get collageTemplateFourPhoto => 'Four-Photo Grid';
+
+  @override
+  String get collageTemplateFivePhoto => 'Five-Photo Gallery';
+
+  @override
+  String get collageTemplateSixPhoto => 'Six-Photo Archive';
+
+  @override
+  String get collageTemplateVerticalStory => 'Vertical Story';
+
+  @override
+  String get collageTemplatePolaroid => 'Polaroid Keepsake';
+
+  @override
+  String get collageTemplateMemoryBoard => 'Memory Board';
+
+  @override
+  String collagePhotoCountError(int min, int max) {
+    return 'Please select between $min and $max photos for this layout.';
+  }
+
+  @override
+  String get collagePhotosSectionTitle => 'Selected Photos';
+
+  @override
+  String get collageAddPhotosCta => 'Add Photos';
+
+  @override
+  String get collageTemplatesSectionTitle => 'Layout Template';
+
+  @override
+  String get collageIncludeTextToggle => 'Include Optional Text & Date';
+
+  @override
+  String get collageQuoteFavoriteMoments => 'Our favorite moments';
+
+  @override
+  String get collageQuoteLittlePaws => 'Little paws, big memories';
+
+  @override
+  String get collageQuoteStoryWorthKeeping => 'A story worth keeping';
+
+  @override
+  String get collageCustomCaptionLabel => 'Optional Custom Caption';
+
+  @override
+  String get collageDateLabel => 'Optional Date Text';
+
+  @override
+  String get collageIncludeBrandingToggle => 'Include subtle Meowoirs signature';
+
+  @override
+  String get collageSaveCta => 'Save Collage';
+
+  @override
+  String get collageExportShareCta => 'Export PNG';
+
+  @override
+  String get collageSaveSuccess => 'Collage saved to your local archive.';
+
+  @override
+  String get collageExportSuccess => 'High-resolution collage exported.';
+
+  @override
+  String get collageExportFailed => 'Could not render collage image. Please try again.';
+
+  @override
+  String get collageSavedArchiveTitle => 'Saved Collages';
 }

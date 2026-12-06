@@ -6,9 +6,9 @@ Official Contact: limanexsoftware@outlook.com
 Official Website: https://limanexstudio.com
 Public Terms URL: https://limanexstudio.com/terms/meowoirs
 
-Version: 1.1
-Effective Date: September 7, 2026
-Last Updated: September 20, 2026
+Version: 1.3
+Effective Date: December 9, 2026 (2026-12-09)
+Last Updated: December 9, 2026 (2026-12-09)
 
 ================================================================================
 1. NATURE OF THE APPLICATION & INFORMATIONAL PURPOSE

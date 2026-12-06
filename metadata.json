@@ -1,0 +1,6 @@
+{
+  "name": "Meowoirs — Supporter Pack & Memory Collage",
+  "description": "Every cat has a story. Offline-first personal cat memory journal with Supporter Pack membership, 90-day early-access engine, and Memory Collage creator.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
