@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/localization/app_localizations.dart';
 import '../../core/theme/meowoirs_theme.dart';
 import '../../data/providers/database_provider.dart';
 import '../legal/legal_document_viewer.dart';
@@ -13,10 +14,7 @@ import 'widgets/onboarding_pagination.dart';
 
 /// Full 4-page Onboarding experience matching OnboardingScreen.kt.
 class OnboardingScreen extends ConsumerWidget {
-  const OnboardingScreen({
-    super.key,
-    required this.onOnboardingFinished,
-  });
+  const OnboardingScreen({super.key, required this.onOnboardingFinished});
 
   final VoidCallback onOnboardingFinished;
 
@@ -25,18 +23,52 @@ class OnboardingScreen extends ConsumerWidget {
     final uiState = ref.watch(onboardingProvider);
     final notifier = ref.read(onboardingProvider.notifier);
     final colors = context.meowoirsColors;
-    final currentLanguage = ref.watch(languageCodeStreamProvider).value ??
+    final l10n = AppLocalizations.of(context);
+    final currentLanguage =
+        ref.watch(languageCodeStreamProvider).value ??
         ref.watch(preferencesRepositoryProvider).getLanguageCode();
+    final showKvkkNotice = ref.watch(kvkkNoticeVisibleProvider);
 
-    // Listen for completion
+    // Listen for persistence error & verified completion
     ref.listen(onboardingProvider, (previous, next) {
-      if (next.isCompleted) {
-        onOnboardingFinished();
+      if (next.hasPersistenceError &&
+          !(previous?.hasPersistenceError ?? false)) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              key: const Key('onboarding_legal_persist_error_snackbar'),
+              content: Text(l10n.errorGenericOperation),
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+      } else if (next.hasDiagnosticsPersistenceError &&
+          !(previous?.hasDiagnosticsPersistenceError ?? false)) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              key: const Key('onboarding_diagnostics_persist_error_snackbar'),
+              content: Text(
+                '${l10n.settingsDiagnosticsSectionTitle}: ${l10n.errorGenericOperation}',
+              ),
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+      }
+
+      if (next.isCompleted && !(previous?.isCompleted ?? false)) {
+        final prefs = ref.read(preferencesRepositoryProvider);
+        final reqVer = ref.read(requiredLegalVersionProvider);
+        if (prefs.hasAcceptedRequiredLegalVersion(reqVer) &&
+            prefs.isOnboardingCompleted()) {
+          onOnboardingFinished();
+        }
       }
     });
 
     return PopScope(
-      canPop: uiState.currentStep == 1,
+      canPop: false,
       onPopInvokedWithResult: (didPop, result) {
         if (!didPop && uiState.currentStep > 1) {
           notifier.previousStep();
@@ -63,13 +95,16 @@ class OnboardingScreen extends ConsumerWidget {
                     return FadeTransition(
                       opacity: animation,
                       child: SlideTransition(
-                        position: Tween<Offset>(
-                          begin: const Offset(0.05, 0),
-                          end: Offset.zero,
-                        ).animate(CurvedAnimation(
-                          parent: animation,
-                          curve: Curves.fastOutSlowIn,
-                        )),
+                        position:
+                            Tween<Offset>(
+                              begin: const Offset(0.05, 0),
+                              end: Offset.zero,
+                            ).animate(
+                              CurvedAnimation(
+                                parent: animation,
+                                curve: Curves.fastOutSlowIn,
+                              ),
+                            ),
                         child: child,
                       ),
                     );
@@ -78,27 +113,29 @@ class OnboardingScreen extends ConsumerWidget {
                     key: ValueKey<int>(uiState.currentStep),
                     child: switch (uiState.currentStep) {
                       1 => OnboardingPage1(
-                          onContinue: () => notifier.nextStep(),
-                        ),
+                        onContinue: () => notifier.nextStep(),
+                      ),
                       2 => OnboardingPage2(
-                          onContinue: () => notifier.nextStep(),
-                        ),
+                        onContinue: () => notifier.nextStep(),
+                      ),
                       3 => OnboardingPage3(
-                          onContinue: () => notifier.nextStep(),
-                        ),
+                        onContinue: () => notifier.nextStep(),
+                      ),
                       4 => OnboardingPage4(
-                          uiState: uiState,
-                          onPrivacyToggle: (val) =>
-                              notifier.setPrivacyAccepted(val),
-                          onTermsToggle: (val) =>
-                              notifier.setTermsAccepted(val),
-                          onCombinedLegalToggle: (val) =>
-                              notifier.setCombinedLegalAccepted(val),
-                          onOpenDocument: (doc) {
-                            LegalDocumentViewerDialog.show(context, doc);
-                          },
-                          onStart: () => notifier.completeOnboarding(),
-                        ),
+                        uiState: uiState,
+                        showKvkkNotice: showKvkkNotice,
+                        onPrivacyToggle: (val) =>
+                            notifier.setPrivacyAccepted(val),
+                        onTermsToggle: (val) => notifier.setTermsAccepted(val),
+                        onCombinedLegalToggle: (val) =>
+                            notifier.setCombinedLegalAccepted(val),
+                        onDiagnosticsToggle: (val) =>
+                            notifier.setDiagnosticsConsentEnabled(val),
+                        onOpenDocument: (doc) {
+                          LegalDocumentViewerDialog.show(context, doc);
+                        },
+                        onStart: () => notifier.completeOnboarding(),
+                      ),
                       _ => const SizedBox.shrink(),
                     },
                   ),

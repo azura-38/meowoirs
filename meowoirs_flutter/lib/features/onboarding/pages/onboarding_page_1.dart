@@ -181,13 +181,17 @@ class OnboardingPage1 extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  introText,
-                  style: TextStyle(
-                    fontWeight: FontWeight.w600,
-                    fontSize: 11,
-                    letterSpacing: 1.5,
-                    color: colors.orange,
+                Flexible(
+                  child: Text(
+                    introText,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 11,
+                      letterSpacing: 1.5,
+                      color: colors.orange,
+                    ),
                   ),
                 ),
                 const SizedBox(width: 6),
@@ -197,13 +201,17 @@ class OnboardingPage1 extends StatelessWidget {
                   color: colors.orange.withValues(alpha: 0.4),
                 ),
                 const SizedBox(width: 6),
-                Text(
-                  introSubText,
-                  style: TextStyle(
-                    fontWeight: FontWeight.w600,
-                    fontSize: 11,
-                    letterSpacing: 1.5,
-                    color: colors.orange,
+                Flexible(
+                  child: Text(
+                    introSubText,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 11,
+                      letterSpacing: 1.5,
+                      color: colors.orange,
+                    ),
                   ),
                 ),
               ],
@@ -284,13 +292,17 @@ class OnboardingPage1 extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Text(
-                footer1,
-                style: TextStyle(
-                  fontWeight: FontWeight.w500,
-                  fontSize: 11,
-                  letterSpacing: 2,
-                  color: colors.textTertiary,
+              Flexible(
+                child: Text(
+                  footer1,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w500,
+                    fontSize: 11,
+                    letterSpacing: 2,
+                    color: colors.textTertiary,
+                  ),
                 ),
               ),
               Text(
@@ -300,13 +312,17 @@ class OnboardingPage1 extends StatelessWidget {
                   color: colors.textTertiary,
                 ),
               ),
-              Text(
-                footer2,
-                style: TextStyle(
-                  fontWeight: FontWeight.w500,
-                  fontSize: 11,
-                  letterSpacing: 2,
-                  color: colors.textTertiary,
+              Flexible(
+                child: Text(
+                  footer2,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w500,
+                    fontSize: 11,
+                    letterSpacing: 2,
+                    color: colors.textTertiary,
+                  ),
                 ),
               ),
             ],

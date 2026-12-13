@@ -1,19 +1,53 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Scoped storage: Android 10+ (API 29+) saves to MediaStore without storage permissions.
+         Only Android 8-9 (API 26-28) needs legacy write permission for gallery saves. -->
+    <uses-permission
+        android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        android:maxSdkVersion="28" />
     <application
         android:label="Meowoirs"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:allowBackup="false"
+        android:fullBackupContent="false"
+        android:dataExtractionRules="@xml/data_extraction_rules">
+        <!-- Disable Firebase automatic data collection & Crashlytics until Legal Version 1.4 consent is verified -->
+        <meta-data
+            android:name="firebase_data_collection_default_enabled"
+            android:value="false" />
+        <meta-data
+            android:name="firebase_crashlytics_collection_enabled"
+            android:value="false" />
+
+        <!-- Disable automatic FirebaseInitProvider so Firebase initializes strictly after Legal Version 1.4 consent -->
+        <provider
+            android:name="com.google.firebase.provider.FirebaseInitProvider"
+            android:authorities="${applicationId}.firebaseinitprovider"
+            tools:node="remove" />
+
         <!-- Google AdMob Application ID -->
         <meta-data
             android:name="com.google.android.gms.ads.APPLICATION_ID"
-            android:value="ca-app-pub-5877011177866406~4355156867" />
+            android:value="${admobAppId}" />
 
         <!-- Disable automatic MobileAdsInitProvider to prevent startup validation crash -->
         <provider
             android:name="com.google.android.gms.ads.MobileAdsInitProvider"
             android:authorities="${applicationId}.mobileadsinitprovider"
             tools:node="remove" />
+
+        <!-- Scoped FileProvider strictly for temporary collage share files in cacheDir -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.collage_share_provider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/collage_share_paths" />
+        </provider>
         <activity
             android:name=".MainActivity"
             android:exported="true"

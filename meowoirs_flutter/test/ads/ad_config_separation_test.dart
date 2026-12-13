@@ -33,6 +33,8 @@ void main() {
     test('Google test ad unit constants match official test IDs', () {
       expect(AdConfig.testBannerId, expectedTestBannerId);
       expect(AdConfig.testInterstitialId, expectedTestInterstitialId);
+      expect(AdConfig.androidTestAppId,
+          'ca-app-pub-3940256099942544~3347511713');
     });
 
     // Requirement 15: 1 & 2
@@ -117,6 +119,18 @@ void main() {
       expect(releaseResolved.interstitialAdUnitId, expectedProductionInterstitialId);
       expect(releaseResolved.isTestAds, isFalse);
       expect(releaseResolved.environmentName, 'PRODUCTION');
+
+      final internalResolved = AdConfig.resolve(
+        isRelease: true,
+        isProfile: false,
+        isInternalTest: true,
+        isIOS: false,
+      );
+      expect(internalResolved.bannerAdUnitId, expectedTestBannerId);
+      expect(internalResolved.interstitialAdUnitId, expectedTestInterstitialId);
+      expect(internalResolved.appId, AdConfig.androidTestAppId);
+      expect(internalResolved.isTestAds, isTrue);
+      expect(internalResolved.environmentName, 'INTERNAL_TEST');
     });
 
     test('Runtime current in test environment operates as DEBUG TEST mode', () {

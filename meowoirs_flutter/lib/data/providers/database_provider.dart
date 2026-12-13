@@ -1,28 +1,38 @@
 import 'package:collection/collection.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/config/app_config.dart';
 import '../../domain/story/story_metrics.dart';
 import '../../domain/story/story_metrics_calculator.dart';
+import '../../features/legal/kvkk_visibility_policy.dart';
 import '../database/daos/cat_dao.dart';
+import '../database/daos/collage_dao.dart';
 import '../database/daos/memory_dao.dart';
 import '../database/meowoirs_database.dart';
 import '../models/cat.dart';
+import '../models/legal_consent_record.dart';
 import '../models/memory.dart';
 import '../models/theme_mode.dart';
 import '../models/user_profile.dart';
 import '../repositories/meowoirs_repository.dart';
 import '../repositories/preferences_repository.dart';
 
+export '../models/legal_consent_record.dart';
 export '../models/theme_mode.dart';
 
 /// Database instance provider.
 final databaseProvider = Provider<MeowoirsDatabase>((ref) {
-  throw UnimplementedError('databaseProvider must be overridden in ProviderScope');
+  throw UnimplementedError(
+    'databaseProvider must be overridden in ProviderScope',
+  );
 });
 
 /// Preferences repository provider.
 final preferencesRepositoryProvider = Provider<PreferencesRepository>((ref) {
-  throw UnimplementedError('preferencesRepositoryProvider must be overridden in ProviderScope');
+  throw UnimplementedError(
+    'preferencesRepositoryProvider must be overridden in ProviderScope',
+  );
 });
 
 /// Cat DAO provider.
@@ -37,9 +47,17 @@ final memoryDaoProvider = Provider<MemoryDao>((ref) {
   return db.memoryDao;
 });
 
+/// Collage DAO provider.
+final collageDaoProvider = Provider<CollageDao>((ref) {
+  final db = ref.watch(databaseProvider);
+  return db.collageDao;
+});
+
 /// Primary repository provider.
 final repositoryProvider = Provider<MeowoirsRepository>((ref) {
-  throw UnimplementedError('repositoryProvider must be overridden in ProviderScope');
+  throw UnimplementedError(
+    'repositoryProvider must be overridden in ProviderScope',
+  );
 });
 
 // ─── Stream Providers ─────────────────────────────────────────
@@ -63,29 +81,34 @@ final allMemoriesStreamProvider = StreamProvider<List<Memory>>((ref) {
 });
 
 /// Stream of memories for a specific cat.
-final catMemoriesStreamProvider =
-    StreamProvider.family<List<Memory>, String>((ref, catId) {
+final catMemoriesStreamProvider = StreamProvider.family<List<Memory>, String>((
+  ref,
+  catId,
+) {
   final repo = ref.watch(repositoryProvider);
   return repo.getMemoriesForCat(catId);
 });
 
 /// Stream of single cat by ID.
-final catByIdStreamProvider =
-    StreamProvider.family<Cat?, String>((ref, catId) {
+final catByIdStreamProvider = StreamProvider.family<Cat?, String>((ref, catId) {
   final repo = ref.watch(repositoryProvider);
   return repo.getCatById(catId);
 });
 
 /// Stream of single memory by ID.
-final memoryByIdStreamProvider =
-    StreamProvider.family<Memory?, String>((ref, memoryId) {
+final memoryByIdStreamProvider = StreamProvider.family<Memory?, String>((
+  ref,
+  memoryId,
+) {
   final repo = ref.watch(repositoryProvider);
   return repo.getMemoryById(memoryId);
 });
 
 /// Stream of memory count for a specific cat.
-final memoryCountForCatProvider =
-    StreamProvider.family<int, String>((ref, catId) {
+final memoryCountForCatProvider = StreamProvider.family<int, String>((
+  ref,
+  catId,
+) {
   final repo = ref.watch(repositoryProvider);
   return repo.getMemoryCountForCat(catId);
 });
@@ -130,11 +153,46 @@ final onboardingCompletedStreamProvider = StreamProvider<bool>((ref) async* {
   yield* prefs.onboardingCompletedStream;
 });
 
+/// Active required legal version. Can be overridden in tests to verify re-consent prompts.
+final requiredLegalVersionProvider = Provider<String>((ref) {
+  return AppConfig.currentLegalVersion;
+});
+
+/// Controls UI visibility of the dedicated Turkish KVKK disclosure entry
+/// point based on non-IP device/distribution signals (does not determine
+/// statutory legal applicability under Law No. 6698).
+final kvkkNoticeVisibleProvider = Provider<bool>((ref) {
+  final appLang = ref.watch(languageCodeStreamProvider).value;
+  final deviceLocales = WidgetsBinding.instance.platformDispatcher.locales;
+  final tzName = DateTime.now().timeZoneName;
+  return KvkkVisibilityPolicy.shouldShowKvkkNotice(
+    deviceLocales: deviceLocales,
+    appLanguageCode: appLang,
+    timeZoneName: tzName,
+  );
+});
+
 /// Stream of accepted legal version.
 final acceptedLegalVersionStreamProvider = StreamProvider<String>((ref) async* {
   final prefs = ref.watch(preferencesRepositoryProvider);
   yield prefs.getAcceptedLegalVersion();
   yield* prefs.acceptedLegalVersionStream;
+});
+
+/// Stream of structured versioned legal consent record.
+final legalConsentRecordStreamProvider = StreamProvider<LegalConsentRecord>((
+  ref,
+) async* {
+  final prefs = ref.watch(preferencesRepositoryProvider);
+  yield prefs.getLegalConsentRecord();
+  yield* prefs.legalConsentRecordStream;
+});
+
+/// Stream of optional diagnostics / crash reporting consent (defaults to false).
+final diagnosticsConsentStreamProvider = StreamProvider<bool>((ref) async* {
+  final prefs = ref.watch(preferencesRepositoryProvider);
+  yield prefs.isDiagnosticsConsentEnabled();
+  yield* prefs.diagnosticsConsentEnabledStream;
 });
 
 /// Resolves the favorite Cat domain model based on favoriteCatId in profile.

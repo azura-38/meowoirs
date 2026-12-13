@@ -1184,235 +1184,533 @@ class AppLocalizationsTr extends AppLocalizations {
       'Yerel arşiv dışa aktarma ve geri yükleme seçeneklerini keşfedin; dosya bütünlüğünü, depolama yönetimini ve veri kaybına karşı korumayı güçlendirin.';
 
   @override
-  String get supporterPackBadge => 'DESTEKÇİ PAKETİ';
+  String get legalConsentPrivacyCheckbox =>
+      'Gizlilik Politikasını okudum ve kabul ediyorum.';
 
   @override
-  String get supporterCoreMessage => 'Hikâyeleri destekle. Daha fazla anının kilidini aç.';
+  String get legalConsentExitApp => 'Uygulamadan Çık';
 
   @override
-  String get supporterHeroHeadline => 'Hikâyeleri destekle.\nDaha fazla anının kilidini aç.';
-
-  @override
-  String get supporterHeroSubtitle => 'Tamamen reklamsız bir anı alanının keyfini çıkarın ve kedileriniz için geliştirdiğimiz her yeni özelliğe 90 gün erken erişin.';
-
-  @override
-  String get supporterIdentityTagline => 'Her kedinin bir hikâyesi var. Meowoirs\'in çevrimdışı ve özenli kalmasına destek olun.';
-
-  @override
-  String get supporterStatusActive => 'Aktif Destekçi';
-
-  @override
-  String get supporterBenefit1Title => 'Tamamen Reklamsız Deneyim';
-
-  @override
-  String get supporterBenefit1Desc => 'Destekçi Paketiniz aktif olduğu sürece Meowoirs\'te hiçbir banner veya geçiş reklamı gösterilmez.';
-
-  @override
-  String get supporterBenefit2Title => 'Anı Kolajına Anında Erişim';
-
-  @override
-  String get supporterBenefit2Desc => '90 günlük erken erişim süresince 9 özel şablonla çoklu fotoğraf kolajları oluşturun ve kaydedin.';
-
-  @override
-  String get supporterBenefit3Title => 'Yeni Özelliklere 90 Gün Erken Erişim';
-
-  @override
-  String get supporterBenefit3Desc => 'Yeni yayınlanan her yaratıcı araca herkesten 90 gün önce erişin.';
-
-  @override
-  String get supporterBenefit4Title => 'Anılarınız Her Zaman Korunur';
-
-  @override
-  String get supporterBenefit4Desc => 'Aboneliğiniz sona erse bile kedileriniz, anılarınız, fotoğraflarınız ve kayıtlı kolajlarınız asla silinmez.';
-
-  @override
-  String get supporterBenefit5Title => 'Bağımsız Kedi Hikâyeciliğini Destekleyin';
-
-  @override
-  String get supporterBenefit5Desc => 'Temel özellikleri herkes için erişilebilir tutarken yeni çevrimdışı anı araçlarının geliştirilmesine katkıda bulunun.';
-
-  @override
-  String get supporterEarlyAccessTitle => '90 Günlük Erken Erişim Nasıl Çalışır?';
-
-  @override
-  String get supporterEarlyAccessTagline => 'Destekçiler lansmanda 90 gün erken erişim kazanır.';
-
-  @override
-  String get supporterEarlyAccessPoint1 => '0. Gün: Yeni özellikler Destekçi Paketi üyeleri için anında açılır.';
-
-  @override
-  String get supporterEarlyAccessPoint2 => '1–89. Günler: Destekçiler tam erişimin keyfini çıkarırken ücretsiz kullanıcılar geri sayımı görür.';
-
-  @override
-  String get supporterEarlyAccessPoint3 => '90. Gün ve Sonrası: Özellik kalıcı olarak tüm Meowoirs kullanıcıları için ücretsiz açılır.';
-
-  @override
-  String get supporterChoosePlanTitle => 'Destekçi Planınızı Seçin';
-
-  @override
-  String get supporterPlanMonthly => 'Aylık Destekçi';
-
-  @override
-  String get supporterPlanThreeMonths => '3 Aylık Destekçi';
-
-  @override
-  String get supporterPlanSixMonths => '6 Aylık Destekçi';
-
-  @override
-  String get supporterBillingMonthly => 'Aylık faturalandırılır • Otomatik yenilenir';
-
-  @override
-  String get supporterBillingThreeMonths => '3 ayda bir faturalandırılır • Otomatik yenilenir';
-
-  @override
-  String get supporterBillingSixMonths => '6 ayda bir faturalandırılır • Otomatik yenilenir';
-
-  @override
-  String get supporterFreeTrialBadge => '3 Günlük Ücretsiz Deneme';
-
-  @override
-  String get supporterRenewalNotice => 'Abonelikler, mevcut dönemin bitiminden en az 24 saat önce Google Play üzerinden iptal edilmediği sürece otomatik olarak yenilenir.';
-
-  @override
-  String get supporterPrimaryCta => 'Destekçi Ol';
-
-  @override
-  String get supporterRestorePurchases => 'Satın Alımları Geri Yükle';
-
-  @override
-  String get supporterManageSubscription => 'Aboneliği Yönet';
-
-  @override
-  String get supporterPurchaseSuccess => 'Destekçi Paketine hoş geldiniz! Tüm ayrıcalıklarınız açıldı.';
-
-  @override
-  String get supporterPurchaseCancelled => 'Satın alma işlemi iptal edildi.';
-
-  @override
-  String get supporterStoreUnavailable => 'Google Play Faturalandırma şu anda bu cihazda kullanılamıyor.';
-
-  @override
-  String get supporterNetworkError => 'Satın alma doğrulanırken ağ hatası oluştu. Lütfen bağlantınızı kontrol edin.';
-
-  @override
-  String get supporterRestoreSuccess => 'Destekçi Paketi üyeliğiniz başarıyla geri yüklendi.';
-
-  @override
-  String get supporterRestoreEmpty => 'Bu hesap için aktif bir Destekçi Paketi aboneliği bulunamadı.';
-
-  @override
-  String get supporterTransparencyNotice => 'Her yeni özellik 90 günlük erken erişim süresinin ardından herkes için ücretsiz olur. Üyeliğiniz sona erse bile kayıtlı içerikleriniz asla silinmez.';
-
-  @override
-  String get badgeSupporterEarlyAccess => 'DESTEKÇİ ERKEN ERİŞİM';
-
-  @override
-  String get badgeAvailableNow => 'ŞİMDİ KULLANILABİLİR';
-
-  @override
-  String get badgeComingSoon => 'YAKINDA';
-
-  @override
-  String earlyAccessCountdownDays(int days) {
-    return '$days gün sonra herkes için ücretsiz';
+  String legalConsentVersionBadge(String version, String date) {
+    return 'Yasal Sürüm $version · Yürürlük: $date';
   }
 
   @override
-  String earlyAccessCountdownHours(int hours) {
-    return '$hours saat sonra herkes için ücretsiz';
+  String get legalConsentGateDescription =>
+      'Gizlilik Politikamızı ve Kullanım Koşullarımızı güncelledik. Meowoirs\'i kullanmaya devam etmek için lütfen güncellenen belgeleri inceleyip kabul edin.';
+
+  @override
+  String get legalConsentGateTitle =>
+      'Güncellenmiş Gizlilik Politikası ve Koşullar';
+
+  @override
+  String get legalConsentReadDocumentHint => 'Okumak için dokunun';
+
+  @override
+  String get legalConsentDeclinedNotice =>
+      'Meowoirs uygulamasına erişmek için her iki belgeyi de kabul etmeniz gerekir.';
+
+  @override
+  String get legalConsentReviewSectionTitle =>
+      'Güncellenen Belgeleri İnceleyin';
+
+  @override
+  String get legalConsentAcceptContinue => 'Kabul Et ve Devam Et';
+
+  @override
+  String get legalConsentTermsCheckbox =>
+      'Kullanım Koşullarını okudum ve kabul ediyorum.';
+
+  @override
+  String get legalTitleKvkkNotice => 'KVKK Aydınlatma Metni';
+
+  @override
+  String get legalTitleGdprNotice => 'GDPR Gizlilik Bildirimi (AB / AEA / BK)';
+
+  @override
+  String legalConsentVersionBadgePending(String version, String status) {
+    return 'Yasal Sürüm $version · Yürürlük tarihi: $status';
   }
 
   @override
-  String earlyAccessFreeUnlockDate(String date) {
-    return 'Ücretsiz açılış tarihi: $date';
+  String get premiumActiveReturnCta => 'Meowoirs\'e Dön';
+
+  @override
+  String get premiumActiveSubtitle =>
+      'Meowoirs\'i desteklediğiniz için teşekkürler. Premium avantajlarınız bu cihazda açık.';
+
+  @override
+  String get premiumActiveTitle => 'Meowoirs Premium Aktif!';
+
+  @override
+  String get premiumBadge => 'MEOWOIRS PREMIUM';
+
+  @override
+  String get premiumBenefitAdFreeDesc =>
+      'Premium aboneliğiniz aktif olduğu sürece banner veya geçiş reklamı görmeden Meowoirs kullanın.';
+
+  @override
+  String get premiumBenefitAdFreeTitle => 'Reklamsız Deneyim';
+
+  @override
+  String get premiumBenefitCollageDesc =>
+      'Yakında eklenecek Anı Kolajı özelliği yayınlandığında ek bekleme olmadan hemen erişin.';
+
+  @override
+  String get premiumBenefitCollageTitle => 'Anı Kolajı (Yakında)';
+
+  @override
+  String get premiumBenefitImmediateDesc =>
+      'Mevcut ve eklenecek Premium yeteneklere yayınlandıkları anda erişin.';
+
+  @override
+  String get premiumBenefitImmediateTitle => 'Anında Premium Erişimi';
+
+  @override
+  String get premiumBenefitsTitle => 'Premium ile Açılanlar';
+
+  @override
+  String get premiumBillingMonthly => 'Aylık faturalandırılır';
+
+  @override
+  String get premiumBillingSixMonths => '6 ayda bir faturalandırılır';
+
+  @override
+  String get premiumBillingThreeMonths => '3 ayda bir faturalandırılır';
+
+  @override
+  String get premiumChoosePlanTitle => 'Planınızı Seçin';
+
+  @override
+  String premiumCtaStartTrial(int days) {
+    return '$days Gün Ücretsiz Dene';
   }
 
   @override
-  String get earlyAccessUnlockWithSupporter => 'Destekçi Paketi ile Aç';
+  String premiumCtaSubscribe(String price) {
+    return 'Devam Et • $price';
+  }
 
   @override
-  String get collageMarketingSubtitle => 'En sevdiğiniz kedi fotoğraflarını sıcak ve hatıra dolu kolajlara dönüştürün.';
+  String get premiumCtaSubscribeFallback => 'Abone Ol';
 
   @override
-  String get collageCreateCta => 'Kolaj Oluştur';
+  String get premiumEntrySubtitle =>
+      'Reklamsız deneyim ve gelecek Premium özellikler';
+
+  @override
+  String get premiumHeroPill => 'Her kedi sakin bir anı defterini hak eder';
+
+  @override
+  String get premiumHeroSubtitle =>
+      'Reklamsız bir günlük deneyimi ve Premium özelliklere anında erişim için Meowoirs\'i destekleyin.';
+
+  @override
+  String get premiumHeroTitle => 'Hikâyelerinizi Kesintisiz Saklayın';
+
+  @override
+  String get premiumManageSubscription => 'Aboneliği Yönet';
+
+  @override
+  String get premiumOfferingsLoading =>
+      'Abonelik planları mağazadan yükleniyor...';
+
+  @override
+  String get premiumOfferingsUnavailable =>
+      'Mağaza abonelik planlarına şu anda bu cihazda ulaşılamıyor.';
+
+  @override
+  String get premiumPlanMonthly => 'Aylık';
+
+  @override
+  String get premiumPlanSixMonths => '6 Aylık';
+
+  @override
+  String get premiumPlanThreeMonths => '3 Aylık';
+
+  @override
+  String get premiumPurchaseAlreadyOwned =>
+      'Zaten aktif bir aboneliğiniz bulunuyor. Durumunuz yenilendi.';
+
+  @override
+  String get premiumPurchaseCancelled =>
+      'Satın alma iptal edildi. Herhangi bir ücret alınmadı.';
+
+  @override
+  String get premiumPurchaseFailed =>
+      'Satın alma işlemi şu anda tamamlanamadı. Lütfen tekrar deneyin.';
+
+  @override
+  String get premiumPurchaseInProgress =>
+      'Devam eden başka bir satın alma veya geri yükleme işlemi var.';
+
+  @override
+  String get premiumPurchaseNetworkError =>
+      'Mağazaya bağlanırken ağ hatası oluştu. Bağlantınızı kontrol edip tekrar deneyin.';
+
+  @override
+  String get premiumPurchasePending =>
+      'Satın alma işleminiz mağaza onayı bekliyor. Onaylandığında Premium otomatik olarak etkinleşir.';
+
+  @override
+  String get premiumPurchaseSuccess =>
+      'Meowoirs Premium\'a hoş geldiniz! Aboneliğiniz etkinleştirildi.';
+
+  @override
+  String get premiumRenewalNotice =>
+      'Abonelikler, yenilenmeden önce mağaza kurallarına göre uygulama mağazası hesap ayarlarınızdan iptal edilmedikçe otomatik olarak yenilenir.';
+
+  @override
+  String get premiumRestoreEmpty =>
+      'Bu mağaza hesabı için aktif bir Premium abonelik bulunamadı.';
+
+  @override
+  String get premiumRestoreFailed =>
+      'Satın almalar şu anda geri yüklenemedi. Lütfen tekrar deneyin.';
+
+  @override
+  String get premiumRestorePurchases => 'Satın Almaları Geri Yükle';
+
+  @override
+  String get premiumRestoreSuccess =>
+      'Meowoirs Premium aboneliğiniz başarıyla geri yüklendi.';
+
+  @override
+  String get premiumTransparencyNotice =>
+      'Kedileriniz, anılarınız, notlarınız ve fotoğraflarınız her zaman yalnızca cihazınızda saklanır. Aboneliği sonlandırmak kayıtlı verilerinizi asla silmez.';
+
+  @override
+  String premiumTrialBadge(int days) {
+    return '$days Gün Ücretsiz Deneme';
+  }
+
+  @override
+  String premiumTrialBillingDetail(int days, String price) {
+    return 'Uygun kullanıcılar için $days günlük ücretsiz deneme içerir; önceden iptal edilmezse dönem sonunda $price olarak devam eder.';
+  }
+
+  @override
+  String get premiumActiveThanks =>
+      'Meowoirs Support Pack ile bize destek olduğunuz için teşekkür ederiz! ❤️';
+
+  @override
+  String get premiumActiveDescription =>
+      'Kedilerinizin hikâyelerini saklamamıza destek olduğunuz için teşekkür ederiz. Premium avantajlarınız artık sizinle.';
+
+  @override
+  String get premiumActiveBenefitsTitle => 'Premium Avantajlarınız';
+
+  @override
+  String get premiumActiveBenefitAdFree => 'Reklamsız deneyim';
+
+  @override
+  String get premiumActiveBenefitInstantAccess =>
+      'Premium özelliklere anında erişim';
+
+  @override
+  String get premiumActiveBenefitNewFeatures =>
+      'Yeni Premium özelliklere yayınlandıklarında erişim';
+
+  @override
+  String get premiumMembershipTitle => 'Üyelik Bilgileri';
+
+  @override
+  String get premiumDetailPlan => 'Abonelik planı';
+
+  @override
+  String get premiumDetailStatus => 'Abonelik durumu';
+
+  @override
+  String get premiumDetailNextRenewal => 'Sonraki yenileme tarihi';
+
+  @override
+  String get premiumDetailAccessUntil => 'Erişim bitiş tarihi';
+
+  @override
+  String get premiumDetailRenewalPrice => 'Yenileme fiyatı';
+
+  @override
+  String get premiumStatusActiveRenewing => 'Aktif · Otomatik yenileniyor';
+
+  @override
+  String get premiumStatusTrial => 'Ücretsiz deneme · Otomatik yenileniyor';
+
+  @override
+  String get premiumStatusCancelled =>
+      'İptal edildi · Bitiş tarihine kadar aktif';
+
+  @override
+  String get premiumStatusNonRenewing => 'Aktif · Otomatik yenilenmeyecek';
+
+  @override
+  String get premiumStatusBillingIssue =>
+      'Ödeme sorunu · Ödeme yönteminizi kontrol edin';
+
+  @override
+  String get premiumDetailsPartial =>
+      'Bazı abonelik bilgileri şu anda mağazadan alınamadı. Güncel bilgiler için Aboneliği Yönet\'e dokunun.';
+
+  @override
+  String get premiumAutoRenewNoticeGooglePlay =>
+      'Aboneliğiniz, iptal edilmediği sürece her fatura döneminde otomatik olarak yenilenir. Ödeme Google Play hesabınız üzerinden tahsil edilir. Aboneliğinizi istediğiniz zaman Google Play ayarlarınızdan yönetebilir veya iptal edebilirsiniz.';
+
+  @override
+  String premiumTrialDisclosure(int days, String price, String period) {
+    return '$days günlük ücretsiz deneme: Deneme süresince ücret alınmaz. İlk ücret ($price), deneme süresi sona erdiğinde mağaza hesabınızdan tahsil edilir. Abonelik iptal edilmediği sürece $period $price olarak yenilenir.';
+  }
+
+  @override
+  String get premiumRenewalPeriodMonthly => 'her ay';
+
+  @override
+  String get premiumRenewalPeriodThreeMonths => 'her 3 ayda bir';
+
+  @override
+  String get premiumRenewalPeriodSixMonths => 'her 6 ayda bir';
+
+  @override
+  String get diagnosticsConsentCheckbox =>
+      'Uygulamanın kararlılığını geliştirmemize yardımcı olmak için isteğe bağlı teknik hata ve çökme raporlarının gönderilmesine izin veriyorum. Bu tercih isteğe bağlıdır ve istediğim zaman değiştirilebilir.';
+
+  @override
+  String get settingsDiagnosticsSectionTitle => 'Tanılama ve Çökme Raporları';
+
+  @override
+  String get settingsDiagnosticsToggleTitle =>
+      'İsteğe Bağlı Teknik Hata ve Çökme Raporları';
+
+  @override
+  String get settingsDiagnosticsToggleDescription =>
+      'Uygulamanın kararlılığını geliştirmek için yalnızca teknik çökme ve hata raporları gönderilir; kedileriniz, anılarınız ve fotoğraflarınız asla paylaşılmaz. İstediğiniz zaman kapatabilirsiniz.';
+
+  @override
+  String get collageTitle => 'Kolaj';
+
+  @override
+  String get collageCreate => 'Kolaj oluştur';
+
+  @override
+  String get collageMyCollages => 'Kolajlarım';
+
+  @override
+  String get collageChooseTemplate => 'Şablon seç';
+
+  @override
+  String get collageChoosePhotos => 'Fotoğraf seç';
+
+  @override
+  String get collageSelectFromMemories => 'Anılardan seç';
+
+  @override
+  String get collageSelectedPhotos => 'Seçilen fotoğraflar';
+
+  @override
+  String get collageReplacePhoto => 'Fotoğrafı değiştir';
+
+  @override
+  String get collageRemovePhoto => 'Fotoğrafı kaldır';
+
+  @override
+  String get collageReorderPhotos => 'Fotoğrafları sırala';
+
+  @override
+  String get collagePreview => 'Önizleme';
+
+  @override
+  String get collageSave => 'Kolajı kaydet';
+
+  @override
+  String get collageExportPng => 'PNG dışa aktar';
+
+  @override
+  String get collageShare => 'Kolajı paylaş';
+
+  @override
+  String get collageSaveToGallery => 'Galeriye kaydet';
+
+  @override
+  String get collageDelete => 'Kolajı sil';
+
+  @override
+  String get collageEmptyArchive => 'Boş arşiv';
+
+  @override
+  String get collagePremiumEarlyAccess => 'Premium erken erişim';
+
+  @override
+  String get collageComingSoon => 'Yakında';
+
+  @override
+  String get collagePermissionDenied => 'İzin reddedildi';
+
+  @override
+  String get collageExportFailed => 'Dışa aktarma başarısız';
+
+  @override
+  String get collageSharingFailed => 'Paylaşım başarısız';
+
+  @override
+  String get collageGallerySaveFailed => 'Galeriye kaydetme başarısız';
+
+  @override
+  String get collageRetry => 'Tekrar dene';
+
+  @override
+  String get collageUnsavedChanges => 'Kaydedilmemiş değişiklikler';
+
+  @override
+  String get collageDiscardChanges => 'Değişiklikleri at';
+
+  @override
+  String get collageEmptyArchiveSubtitle =>
+      'Kaydettiğiniz kedi anı kolajları burada görünecektir.';
+
+  @override
+  String get collageDeleteConfirmTitle => 'Kolaj silinsin mi?';
+
+  @override
+  String get collageDeleteConfirmMessage =>
+      'Bu işlem kaydedilmiş kolajı Meowoirs\'tan kaldırır. Orijinal galeri fotoğraflarınız ve kedi anılarınız silinmez.';
+
+  @override
+  String get collageUnsavedChangesMessage =>
+      'Kaydedilmemiş kolaj değişiklikleriniz var. Değişiklikler atılsın mı?';
+
+  @override
+  String get collageKeepEditing => 'Düzenlemeye devam et';
+
+  @override
+  String get collageSavedSuccess => 'Kolaj kaydedildi';
+
+  @override
+  String get collageExportSuccess => 'PNG dışa aktarıldı';
+
+  @override
+  String get collageGallerySaveSuccess => 'Galeriye kaydedildi';
+
+  @override
+  String get collageShareSuccess => 'Paylaşıma hazır';
+
+  @override
+  String get collageComingSoonDescription =>
+      'Anı Kolajı yakında geliyor. Kedi anılarınız ve fotoğraflarınız cihazınızda güvende kalır.';
+
+  @override
+  String get collageEarlyAccessDescription =>
+      'Meowoirs Premium ile Anı Kolajı\'nı şimdi açın veya ücretsiz erişimin açılmasını bekleyin.';
+
+  @override
+  String collageFreeUnlockInDays(int days) {
+    return '$days gün içinde herkes için ücretsiz';
+  }
+
+  @override
+  String collageFreeUnlockInHours(int hours) {
+    return '$hours saat içinde herkes için ücretsiz';
+  }
+
+  @override
+  String get collageUnlockWithPremium => 'Premium ile Aç';
+
+  @override
+  String get collageEntitlementLoading => 'Abonelik durumu kontrol ediliyor...';
+
+  @override
+  String get collageEntitlementError =>
+      'Abonelik durumu şu anda doğrulanamadı. Kayıtlı kolajlarınız güvende kalmaya devam eder.';
+
+  @override
+  String get collageReadOnlyArchiveNotice =>
+      'Erken erişim şu anda kilitli. Mevcut kolajlarınızı görüntülemeye, paylaşmaya ve galeriye kaydetmeye devam edebilirsiniz.';
+
+  @override
+  String collagePhotoCountStatus(int count, int max) {
+    return '$count / $max fotoğraf';
+  }
+
+  @override
+  String collagePhotoCountRequirement(int min, int max) {
+    return 'Bu şablon için $min ile $max arasında fotoğraf seçin.';
+  }
+
+  @override
+  String collageTemplateOverflowNotice(int count) {
+    return 'Seçilen $count fotoğraf bu şablona sığmıyor ve seçiminizde korunuyor.';
+  }
+
+  @override
+  String get collageFromDeviceGallery => 'Cihaz galerisi';
+
+  @override
+  String get collageNoMemoryPhotos =>
+      'Henüz seçilebilir kedi anısı fotoğrafı yok.';
+
+  @override
+  String get collageBrokenPhotoNotice =>
+      'Bazı fotoğraf dosyaları artık bu cihazda bulunamıyor.';
+
+  @override
+  String get collageSlotTapHint =>
+      'Değiştirmek veya kaldırmak için bir fotoğraf alanına dokunun.';
+
+  @override
+  String get collageMoveLeft => 'Öne taşı';
+
+  @override
+  String get collageMoveRight => 'Sona taşı';
+
+  @override
+  String get collageOpen => 'Aç';
+
+  @override
+  String get collageEdit => 'Düzenle';
+
+  @override
+  String get collageConfirm => 'Onayla';
+
+  @override
+  String get collageCancel => 'İptal';
 
   @override
   String get collageTemplateClassicGrid => 'Klasik Izgara';
 
   @override
-  String get collageTemplateTwoPhoto => 'İki Fotoğraflı Hikâye';
+  String get collageTemplateTwoPhoto => '2 Fotoğraf';
 
   @override
-  String get collageTemplateThreePhoto => 'Üç Fotoğraflı Mozaik';
+  String get collageTemplateThreePhoto => '3 Fotoğraf';
 
   @override
-  String get collageTemplateFourPhoto => 'Dörtlü Izgara';
+  String get collageTemplateFourPhotoGrid => '4\'lü Izgara';
 
   @override
-  String get collageTemplateFivePhoto => 'Beşli Galeri';
+  String get collageTemplateFivePhoto => '5 Fotoğraf';
 
   @override
-  String get collageTemplateSixPhoto => 'Altılı Arşiv';
+  String get collageTemplateSixPhoto => '6 Fotoğraf';
 
   @override
   String get collageTemplateVerticalStory => 'Dikey Hikâye';
 
   @override
-  String get collageTemplatePolaroid => 'Polaroid Hatıra';
+  String get collageTemplatePolaroid => 'Polaroid';
 
   @override
   String get collageTemplateMemoryBoard => 'Anı Panosu';
 
   @override
-  String collagePhotoCountError(int min, int max) {
-    return 'Lütfen bu şablon için $min ile $max arasında fotoğraf seçin.';
+  String get profileCollageTitle => 'Memory Collage';
+
+  @override
+  String get profileCollageSubtitle =>
+      'Fotoğraflarından özel kolajlar oluştur.';
+
+  @override
+  String get profileCollageLaunchPending =>
+      '90 günlük erken erişim süresi yayın tarihinde başlayacak.';
+
+  @override
+  String profileCollageCountdown(int days, int hours, int minutes) {
+    return 'Herkes için ücretsiz olmasına ${days}g ${hours}s ${minutes}dk';
   }
-
-  @override
-  String get collagePhotosSectionTitle => 'Seçilen Fotoğraflar';
-
-  @override
-  String get collageAddPhotosCta => 'Fotoğraf Ekle';
-
-  @override
-  String get collageTemplatesSectionTitle => 'Yerleşim Şablonu';
-
-  @override
-  String get collageIncludeTextToggle => 'İsteğe Bağlı Metin ve Tarih Ekle';
-
-  @override
-  String get collageQuoteFavoriteMoments => 'En sevdiğimiz anlar';
-
-  @override
-  String get collageQuoteLittlePaws => 'Küçük patiler, büyük anılar';
-
-  @override
-  String get collageQuoteStoryWorthKeeping => 'Saklamaya değer bir hikâye';
-
-  @override
-  String get collageCustomCaptionLabel => 'İsteğe Bağlı Başlık';
-
-  @override
-  String get collageDateLabel => 'İsteğe Bağlı Tarih Metni';
-
-  @override
-  String get collageIncludeBrandingToggle => 'Zarif Meowoirs imzasını ekle';
-
-  @override
-  String get collageSaveCta => 'Kolajı Kaydet';
-
-  @override
-  String get collageExportShareCta => 'PNG Dışa Aktar';
-
-  @override
-  String get collageSaveSuccess => 'Kolaj yerel arşivinize kaydedildi.';
-
-  @override
-  String get collageExportSuccess => 'Yüksek çözünürlüklü kolaj dışa aktarıldı.';
-
-  @override
-  String get collageExportFailed => 'Kolaj görseli oluşturulamadı. Lütfen tekrar deneyin.';
-
-  @override
-  String get collageSavedArchiveTitle => 'Kayıtlı Kolajlar';
 }

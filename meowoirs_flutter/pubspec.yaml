@@ -1,7 +1,7 @@
 name: meowoirs
 description: "Every cat has a story. Personal memory book for cats."
 publish_to: 'none'
-version: 0.2.0+7
+version: 0.1.8+13
 
 environment:
   sdk: ^3.11.0
@@ -14,7 +14,6 @@ dependencies:
 
   # State Management
   flutter_riverpod: ^2.6.1
-  riverpod_annotation: ^2.6.1
 
   # Routing
   go_router: ^14.8.1
@@ -31,12 +30,11 @@ dependencies:
   intl: ^0.20.2
   collection: ^1.19.1
 
-  # Google Fonts
-  google_fonts: ^6.2.1
-
   # Image handling
   image_picker: ^1.1.2
-  cached_network_image: ^3.4.1
+
+  # Gallery Export (Phase 3.1.3)
+  gal: ^2.3.2
 
   # External launcher
   url_launcher: ^6.3.1
@@ -44,15 +42,14 @@ dependencies:
   # Ads & Consent (Phase 15 — declared now)
   google_mobile_ads: ^5.3.0
 
-  # Subscriptions & Billing (Supporter Pack / RevenueCat)
-  purchases_flutter: ^8.6.0
-
   # Firebase (Phase 16 — declared now)
   firebase_core: ^3.12.1
   firebase_crashlytics: ^4.3.3
 
-  # Icons
-  cupertino_icons: ^1.0.8
+  # RevenueCat - In-App Purchases & Subscriptions
+  purchases_flutter: ^9.9.0
+
+  # Device info
   device_info_plus: ^13.2.0
 
 dev_dependencies:
@@ -61,7 +58,6 @@ dev_dependencies:
   flutter_lints: ^5.0.0
   build_runner: ^2.4.14
   drift_dev: ^2.25.0
-  riverpod_generator: ^2.6.3
   flutter_launcher_icons: ^0.14.4
 
 flutter_launcher_icons:
@@ -81,10 +77,14 @@ flutter:
     - assets/images/
     - assets/images/moods/
     - assets/images/avatars/
-    - assets/avatars/
     - assets/onboarding/
-    - assets/legal/
-    - assets/fonts/
+    - assets/legal/PRIVACY_POLICY.txt
+    - assets/legal/TERMS_OF_SERVICE.txt
+    - assets/legal/GDPR_PRIVACY_NOTICE.txt
+    - assets/legal/DATA_DELETION_POLICY.txt
+    - assets/legal/THIRD_PARTY_SERVICES.txt
+    - assets/legal/ADVERTISING_AND_CONSENT.txt
+    - assets/legal/LEGAL_DISCLAIMER.txt
+    - assets/legal/KVKK_AYDINLATMA_METNI_TR.txt
 
-  # Fonts will be loaded via google_fonts package with bundled fallback
-  # Plus Jakarta Sans is the primary typeface
+  # Uses local offline-first sans-serif typography via MeowoirsTypography

@@ -46,13 +46,8 @@ Widget createDirectSettingsWidget({
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       home: MediaQuery(
-        data: MediaQueryData(
-          size: viewportSize,
-          textScaler: textScaler,
-        ),
-        child: SettingsScreen(
-          onBack: onBack ?? () {},
-        ),
+        data: MediaQueryData(size: viewportSize, textScaler: textScaler),
+        child: SettingsScreen(onBack: onBack ?? () {}),
       ),
     ),
   );
@@ -103,7 +98,10 @@ void main() {
   setUp(() async {
     SharedPreferences.setMockInitialValues({
       'onboarding_completed': true,
-      'accepted_legal_version': '1',
+      'accepted_legal_version': '1.2',
+      'accepted_privacy_policy_version': '1.2',
+      'accepted_terms_version': '1.2',
+      'accepted_legal_at': '2026-12-09T00:00:00.000Z',
       'nickname': 'Pamuk Dostu',
       'avatar_id': 'avatar_calico',
       'favorite_cat_id': 'cat_1',
@@ -137,8 +135,12 @@ void main() {
 
   group('PHASE 16 — SETTINGS SCREEN & PREFERENCES COMPREHENSIVE SUITE', () {
     // 1. Settings renders successfully
-    testWidgets('1. Settings renders successfully with top bar title', (tester) async {
-      await tester.pumpWidget(createDirectSettingsWidget(tester: tester, container: container));
+    testWidgets('1. Settings renders successfully with top bar title', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        createDirectSettingsWidget(tester: tester, container: container),
+      );
       await tester.pump(const Duration(milliseconds: 300));
 
       expect(find.byType(SettingsScreen), findsOneWidget);
@@ -147,7 +149,9 @@ void main() {
 
     // 2. All 5 sections render
     testWidgets('2. All 5 settings sections render cleanly', (tester) async {
-      await tester.pumpWidget(createDirectSettingsWidget(tester: tester, container: container));
+      await tester.pumpWidget(
+        createDirectSettingsWidget(tester: tester, container: container),
+      );
       await tester.pump(const Duration(milliseconds: 300));
 
       expect(find.text('Görünüm'), findsOneWidget);
@@ -158,8 +162,12 @@ void main() {
     });
 
     // 3. Theme current value
-    testWidgets('3. Theme action row displays current theme value (Sistem)', (tester) async {
-      await tester.pumpWidget(createDirectSettingsWidget(tester: tester, container: container));
+    testWidgets('3. Theme action row displays current theme value (Sistem)', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        createDirectSettingsWidget(tester: tester, container: container),
+      );
       await tester.pump(const Duration(milliseconds: 300));
 
       expect(find.text('Tema'), findsOneWidget);
@@ -167,8 +175,12 @@ void main() {
     });
 
     // 4. Tapping theme row opens Theme selection dialog
-    testWidgets('4. Tapping theme row opens Theme selection dialog', (tester) async {
-      await tester.pumpWidget(createDirectSettingsWidget(tester: tester, container: container));
+    testWidgets('4. Tapping theme row opens Theme selection dialog', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        createDirectSettingsWidget(tester: tester, container: container),
+      );
       await tester.pump(const Duration(milliseconds: 300));
 
       await tester.tap(find.text('Tema'));
@@ -181,8 +193,12 @@ void main() {
     });
 
     // 5. Selecting Light theme
-    testWidgets('5. Selecting Light theme updates preference and stream', (tester) async {
-      await tester.pumpWidget(createDirectSettingsWidget(tester: tester, container: container));
+    testWidgets('5. Selecting Light theme updates preference and stream', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        createDirectSettingsWidget(tester: tester, container: container),
+      );
       await tester.pump(const Duration(milliseconds: 300));
 
       await tester.tap(find.text('Tema'));
@@ -196,8 +212,12 @@ void main() {
     });
 
     // 6. Selecting Dark theme
-    testWidgets('6. Selecting Dark theme updates preference and stream', (tester) async {
-      await tester.pumpWidget(createDirectSettingsWidget(tester: tester, container: container));
+    testWidgets('6. Selecting Dark theme updates preference and stream', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        createDirectSettingsWidget(tester: tester, container: container),
+      );
       await tester.pump(const Duration(milliseconds: 300));
 
       await tester.tap(find.text('Tema'));
@@ -211,10 +231,14 @@ void main() {
     });
 
     // 7. Selecting System theme
-    testWidgets('7. Selecting System theme updates preference to system', (tester) async {
+    testWidgets('7. Selecting System theme updates preference to system', (
+      tester,
+    ) async {
       await prefsRepo.setThemeMode(AppThemeMode.dark);
 
-      await tester.pumpWidget(createDirectSettingsWidget(tester: tester, container: container));
+      await tester.pumpWidget(
+        createDirectSettingsWidget(tester: tester, container: container),
+      );
       await tester.pump(const Duration(milliseconds: 300));
 
       await tester.tap(find.text('Tema'));
@@ -242,41 +266,58 @@ void main() {
     });
 
     // 9. Invalid theme mode fallback
-    test('9. Invalid theme mode string defaults gracefully to System', () async {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString('theme_mode', 'invalid_xyz');
-      final freshRepo = PreferencesRepository(prefs);
+    test(
+      '9. Invalid theme mode string defaults gracefully to System',
+      () async {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString('theme_mode', 'invalid_xyz');
+        final freshRepo = PreferencesRepository(prefs);
 
-      expect(freshRepo.getThemeMode(), AppThemeMode.system);
-      freshRepo.dispose();
-    });
+        expect(freshRepo.getThemeMode(), AppThemeMode.system);
+        freshRepo.dispose();
+      },
+    );
 
     // 10. Language action row displays current language name
-    testWidgets('10. Language action row displays current language name (Türkçe)', (tester) async {
-      await tester.pumpWidget(createDirectSettingsWidget(tester: tester, container: container));
-      await tester.pump(const Duration(milliseconds: 300));
+    testWidgets(
+      '10. Language action row displays current language name (Türkçe)',
+      (tester) async {
+        await tester.pumpWidget(
+          createDirectSettingsWidget(tester: tester, container: container),
+        );
+        await tester.pump(const Duration(milliseconds: 300));
 
-      expect(find.text('Uygulama Dili'), findsOneWidget);
-      expect(find.text('Türkçe'), findsOneWidget);
-    });
+        expect(find.text('Uygulama Dili'), findsOneWidget);
+        expect(find.text('Türkçe'), findsOneWidget);
+      },
+    );
 
     // 11. Tapping language row opens Language selection dialog
-    testWidgets('11. Tapping language row opens Language selection dialog with 10 locales', (tester) async {
-      await tester.pumpWidget(createDirectSettingsWidget(tester: tester, container: container));
-      await tester.pump(const Duration(milliseconds: 300));
+    testWidgets(
+      '11. Tapping language row opens Language selection dialog with 10 locales',
+      (tester) async {
+        await tester.pumpWidget(
+          createDirectSettingsWidget(tester: tester, container: container),
+        );
+        await tester.pump(const Duration(milliseconds: 300));
 
-      await tester.tap(find.text('Uygulama Dili'));
-      await tester.pump(const Duration(milliseconds: 300));
+        await tester.tap(find.text('Uygulama Dili'));
+        await tester.pump(const Duration(milliseconds: 300));
 
-      expect(find.byType(AlertDialog), findsOneWidget);
-      for (final lang in supportedLanguages) {
-        expect(find.text(lang.displayName), findsWidgets);
-      }
-    });
+        expect(find.byType(AlertDialog), findsOneWidget);
+        for (final lang in supportedLanguages) {
+          expect(find.text(lang.displayName), findsWidgets);
+        }
+      },
+    );
 
     // 12. Selecting English updates preference
-    testWidgets('12. Selecting English in language dialog persists "en"', (tester) async {
-      await tester.pumpWidget(createDirectSettingsWidget(tester: tester, container: container));
+    testWidgets('12. Selecting English in language dialog persists "en"', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        createDirectSettingsWidget(tester: tester, container: container),
+      );
       await tester.pump(const Duration(milliseconds: 300));
 
       await tester.tap(find.text('Uygulama Dili'));
@@ -290,8 +331,12 @@ void main() {
     });
 
     // 13. Selecting Japanese updates preference
-    testWidgets('13. Selecting Japanese in language dialog persists "ja"', (tester) async {
-      await tester.pumpWidget(createDirectSettingsWidget(tester: tester, container: container));
+    testWidgets('13. Selecting Japanese in language dialog persists "ja"', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        createDirectSettingsWidget(tester: tester, container: container),
+      );
       await tester.pump(const Duration(milliseconds: 300));
 
       await tester.tap(find.text('Uygulama Dili'));
@@ -305,24 +350,30 @@ void main() {
     });
 
     // 14. Language persistence across repository recreation
-    test('14. Language preference persists across repository recreation', () async {
-      await prefsRepo.setLanguageCode('ja');
+    test(
+      '14. Language preference persists across repository recreation',
+      () async {
+        await prefsRepo.setLanguageCode('ja');
 
-      final prefs = await SharedPreferences.getInstance();
-      final freshRepo = PreferencesRepository(prefs);
-      expect(freshRepo.getLanguageCode(), 'ja');
-      freshRepo.dispose();
-    });
+        final prefs = await SharedPreferences.getInstance();
+        final freshRepo = PreferencesRepository(prefs);
+        expect(freshRepo.getLanguageCode(), 'ja');
+        freshRepo.dispose();
+      },
+    );
 
     // 15. Invalid language code fallback
-    test('15. Empty language code preserves empty string for system fallback', () async {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString('language_code', '');
-      final freshRepo = PreferencesRepository(prefs);
+    test(
+      '15. Empty language code preserves empty string for system fallback',
+      () async {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString('language_code', '');
+        final freshRepo = PreferencesRepository(prefs);
 
-      expect(freshRepo.getLanguageCode(), '');
-      freshRepo.dispose();
-    });
+        expect(freshRepo.getLanguageCode(), '');
+        freshRepo.dispose();
+      },
+    );
 
     // 16. Changing language preserves onboarding_completed
     test('16. Changing language does not alter onboarding_completed', () async {
@@ -332,24 +383,30 @@ void main() {
     });
 
     // 17. Changing language preserves accepted_legal_version
-    test('17. Changing language does not alter accepted_legal_version', () async {
-      expect(prefsRepo.getAcceptedLegalVersion(), '1');
-      await prefsRepo.setLanguageCode('fr');
-      expect(prefsRepo.getAcceptedLegalVersion(), '1');
-    });
+    test(
+      '17. Changing language does not alter accepted_legal_version',
+      () async {
+        expect(prefsRepo.getAcceptedLegalVersion(), '1.2');
+        await prefsRepo.setLanguageCode('fr');
+        expect(prefsRepo.getAcceptedLegalVersion(), '1.2');
+      },
+    );
 
     // 18. Changing language preserves user profile
-    test('18. Changing language does not overwrite user profile nickname or avatar', () async {
-      final initialProfile = prefsRepo.getUserProfile();
-      expect(initialProfile.nickname, 'Pamuk Dostu');
-      expect(initialProfile.avatarId, 'avatar_calico');
+    test(
+      '18. Changing language does not overwrite user profile nickname or avatar',
+      () async {
+        final initialProfile = prefsRepo.getUserProfile();
+        expect(initialProfile.nickname, 'Pamuk Dostu');
+        expect(initialProfile.avatarId, 'avatar_calico');
 
-      await prefsRepo.setLanguageCode('es');
+        await prefsRepo.setLanguageCode('es');
 
-      final currentProfile = prefsRepo.getUserProfile();
-      expect(currentProfile.nickname, 'Pamuk Dostu');
-      expect(currentProfile.avatarId, 'avatar_calico');
-    });
+        final currentProfile = prefsRepo.getUserProfile();
+        expect(currentProfile.nickname, 'Pamuk Dostu');
+        expect(currentProfile.avatarId, 'avatar_calico');
+      },
+    );
 
     // 19. Changing language preserves favorite cat
     test('19. Changing language does not alter favorite cat ID', () async {
@@ -359,182 +416,269 @@ void main() {
     });
 
     // 20. Changing language preserves database cats & memories
-    test('20. Changing language does not mutate cats or memories in database', () async {
-      await repo.addCat(const Cat(
-        id: 'cat_test_1',
-        name: 'Duman',
-        type: CatType.home,
-        createdAt: 1000,
-      ));
-      await repo.addMemory(const Memory(
-        id: 'mem_test_1',
-        catId: 'cat_test_1',
-        catName: 'Duman',
-        note: 'Güneşte uyuyordu',
-        createdAt: 1000,
-      ));
+    test(
+      '20. Changing language does not mutate cats or memories in database',
+      () async {
+        await repo.addCat(
+          const Cat(
+            id: 'cat_test_1',
+            name: 'Duman',
+            type: CatType.home,
+            createdAt: 1000,
+          ),
+        );
+        await repo.addMemory(
+          const Memory(
+            id: 'mem_test_1',
+            catId: 'cat_test_1',
+            catName: 'Duman',
+            note: 'Güneşte uyuyordu',
+            createdAt: 1000,
+          ),
+        );
 
-      await prefsRepo.setLanguageCode('nl');
+        await prefsRepo.setLanguageCode('nl');
 
-      final cats = await repo.getCats().first;
-      final memories = await repo.getAllMemories().first;
-      expect(cats.length, 1);
-      expect(cats.first.name, 'Duman');
-      expect(memories.length, 1);
-    });
+        final cats = await repo.getCats().first;
+        final memories = await repo.getAllMemories().first;
+        expect(cats.length, 1);
+        expect(cats.first.name, 'Duman');
+        expect(memories.length, 1);
+      },
+    );
 
     // 21. Changing theme preserves onboarding & legal acceptance
-    test('21. Changing theme does not alter onboarding or legal version', () async {
-      await prefsRepo.setThemeMode(AppThemeMode.dark);
-      expect(prefsRepo.isOnboardingCompleted(), isTrue);
-      expect(prefsRepo.getAcceptedLegalVersion(), '1');
-    });
+    test(
+      '21. Changing theme does not alter onboarding or legal version',
+      () async {
+        await prefsRepo.setThemeMode(AppThemeMode.dark);
+        expect(prefsRepo.isOnboardingCompleted(), isTrue);
+        expect(prefsRepo.getAcceptedLegalVersion(), '1.2');
+      },
+    );
 
     // 22. Changing theme preserves user profile & favorite cat
-    test('22. Changing theme does not alter nickname, avatar, or favorite cat', () async {
-      await prefsRepo.setThemeMode(AppThemeMode.light);
-      final profile = prefsRepo.getUserProfile();
-      expect(profile.nickname, 'Pamuk Dostu');
-      expect(profile.avatarId, 'avatar_calico');
-      expect(profile.favoriteCatId, 'cat_1');
-    });
+    test(
+      '22. Changing theme does not alter nickname, avatar, or favorite cat',
+      () async {
+        await prefsRepo.setThemeMode(AppThemeMode.light);
+        final profile = prefsRepo.getUserProfile();
+        expect(profile.nickname, 'Pamuk Dostu');
+        expect(profile.avatarId, 'avatar_calico');
+        expect(profile.favoriteCatId, 'cat_1');
+      },
+    );
 
     // 23. Changing theme preserves database cats & memories
-    test('23. Changing theme does not mutate database cats or memories', () async {
-      await repo.addCat(const Cat(
-        id: 'cat_test_2',
-        name: 'Mırmır',
-        type: CatType.street,
-        createdAt: 2000,
-      ));
+    test(
+      '23. Changing theme does not mutate database cats or memories',
+      () async {
+        await repo.addCat(
+          const Cat(
+            id: 'cat_test_2',
+            name: 'Mırmır',
+            type: CatType.street,
+            createdAt: 2000,
+          ),
+        );
 
-      await prefsRepo.setThemeMode(AppThemeMode.dark);
+        await prefsRepo.setThemeMode(AppThemeMode.dark);
 
-      final cats = await repo.getCats().first;
-      expect(cats.length, 1);
-      expect(cats.first.name, 'Mırmır');
-    });
+        final cats = await repo.getCats().first;
+        expect(cats.length, 1);
+        expect(cats.first.name, 'Mırmır');
+      },
+    );
 
     // 24. Privacy Policy opens native legal viewer
-    testWidgets('24. Privacy Policy row opens native legal document viewer dialog', (tester) async {
-      await tester.pumpWidget(createDirectSettingsWidget(tester: tester, container: container));
-      await tester.pump(const Duration(milliseconds: 300));
+    testWidgets(
+      '24. Privacy Policy row opens native legal document viewer dialog',
+      (tester) async {
+        await tester.pumpWidget(
+          createDirectSettingsWidget(tester: tester, container: container),
+        );
+        await tester.pump(const Duration(milliseconds: 300));
 
-      final privacyRow = find.text('Gizlilik Politikası');
-      await tester.tap(privacyRow);
-      await tester.pump(const Duration(milliseconds: 300));
+        final privacyRow = find.text('Gizlilik Politikası');
+        await tester.tap(privacyRow);
+        await tester.pump(const Duration(milliseconds: 300));
 
-      expect(find.byType(LegalDocumentViewerDialog), findsOneWidget);
-      expect(find.text(LegalDocument.privacyPolicy.title), findsWidgets);
-    });
+        expect(find.byType(LegalDocumentViewerDialog), findsOneWidget);
+        expect(find.text(LegalDocument.privacyPolicy.title), findsWidgets);
+      },
+    );
 
     // 25. Terms of Service opens native legal viewer
-    testWidgets('25. Terms of Service row opens native legal document viewer dialog', (tester) async {
-      await tester.pumpWidget(createDirectSettingsWidget(tester: tester, container: container));
-      await tester.pump(const Duration(milliseconds: 300));
+    testWidgets(
+      '25. Terms of Service row opens native legal document viewer dialog',
+      (tester) async {
+        await tester.pumpWidget(
+          createDirectSettingsWidget(tester: tester, container: container),
+        );
+        await tester.pump(const Duration(milliseconds: 300));
 
-      final termsRow = find.text('Kullanım Koşulları');
-      await tester.tap(termsRow);
-      await tester.pump(const Duration(milliseconds: 300));
+        final termsRow = find.text('Kullanım Koşulları');
+        await tester.tap(termsRow);
+        await tester.pump(const Duration(milliseconds: 300));
 
-      expect(find.byType(LegalDocumentViewerDialog), findsOneWidget);
-      expect(find.text(LegalDocument.termsOfService.title), findsWidgets);
-    });
+        expect(find.byType(LegalDocumentViewerDialog), findsOneWidget);
+        expect(find.text(LegalDocument.termsOfService.title), findsWidgets);
+      },
+    );
 
-    // 26. Data Deletion Policy opens native legal viewer
-    testWidgets('26. Obsolete separate legal rows are removed from top-level Settings', (tester) async {
-      await tester.pumpWidget(createDirectSettingsWidget(tester: tester, container: container));
-      await tester.pump(const Duration(milliseconds: 300));
+    // 26. Supplementary legal documents are accessible directly from Settings
+    testWidgets(
+      '26. Supplementary legal documents are visible and open native viewer in Settings',
+      (tester) async {
+        await tester.pumpWidget(
+          createDirectSettingsWidget(tester: tester, container: container),
+        );
+        await tester.pump(const Duration(milliseconds: 300));
 
-      expect(find.text('Veri ve Silme'), findsNothing);
-      expect(find.text('Üçüncü Taraf Hizmetleri'), findsNothing);
-      expect(find.text('Reklam ve Onay'), findsNothing);
-      expect(find.text('Reklam Gizlilik Seçenekleri'), findsNothing);
-    });
+        for (final key in [
+          const Key('settings_open_third_party_services'),
+          const Key('settings_open_data_deletion'),
+          const Key('settings_open_advertising_consent'),
+        ]) {
+          final row = find.byKey(key);
+          expect(row, findsOneWidget);
+          await tester.ensureVisible(row);
+          await tester.tap(row);
+          await tester.pump(const Duration(milliseconds: 300));
+          expect(find.byType(LegalDocumentViewerDialog), findsOneWidget);
+          await tester.tap(find.byIcon(Icons.close));
+          await tester.pump(const Duration(milliseconds: 300));
+        }
+        expect(find.text('Reklam Gizlilik Seçenekleri'), findsNothing);
+      },
+    );
 
-    // 27. Primary three documents are visible in Settings
-    testWidgets('27. Primary three documents are present in Settings', (tester) async {
-      await tester.pumpWidget(createDirectSettingsWidget(tester: tester, container: container));
+    // 27. All six global legal documents are visible in Settings
+    testWidgets('27. All six global legal documents are present in Settings', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        createDirectSettingsWidget(tester: tester, container: container),
+      );
       await tester.pump(const Duration(milliseconds: 300));
 
       expect(find.text('Gizlilik Politikası'), findsOneWidget);
       expect(find.text('Kullanım Koşulları'), findsOneWidget);
       expect(find.text('Yasal Uyarı'), findsOneWidget);
+      expect(
+        find.byKey(const Key('settings_open_third_party_services')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const Key('settings_open_data_deletion')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const Key('settings_open_advertising_consent')),
+        findsOneWidget,
+      );
     });
 
     // 28. Privacy Policy row opens native legal viewer with UMP action
-    testWidgets('28. Privacy Policy row opens native legal viewer with UMP action', (tester) async {
-      await tester.pumpWidget(createDirectSettingsWidget(tester: tester, container: container));
-      await tester.pump(const Duration(milliseconds: 300));
+    testWidgets(
+      '28. Privacy Policy row opens native legal viewer with UMP action',
+      (tester) async {
+        await tester.pumpWidget(
+          createDirectSettingsWidget(tester: tester, container: container),
+        );
+        await tester.pump(const Duration(milliseconds: 300));
 
-      final privacyRow = find.text('Gizlilik Politikası');
-      await tester.tap(privacyRow);
-      await tester.pump(const Duration(milliseconds: 300));
+        final privacyRow = find.text('Gizlilik Politikası');
+        await tester.tap(privacyRow);
+        await tester.pump(const Duration(milliseconds: 300));
 
-      expect(find.byType(LegalDocumentViewerDialog), findsOneWidget);
-      expect(find.text(LegalDocument.privacyPolicy.title), findsWidgets);
-    });
+        expect(find.byType(LegalDocumentViewerDialog), findsOneWidget);
+        expect(find.text(LegalDocument.privacyPolicy.title), findsWidgets);
+      },
+    );
 
     // 29. Legal Disclaimer opens native legal viewer
-    testWidgets('29. Legal Disclaimer row opens native legal document viewer dialog', (tester) async {
-      await tester.pumpWidget(createDirectSettingsWidget(tester: tester, container: container));
-      await tester.pump(const Duration(milliseconds: 300));
+    testWidgets(
+      '29. Legal Disclaimer row opens native legal document viewer dialog',
+      (tester) async {
+        await tester.pumpWidget(
+          createDirectSettingsWidget(tester: tester, container: container),
+        );
+        await tester.pump(const Duration(milliseconds: 300));
 
-      final disclaimerRow = find.text('Yasal Uyarı');
-      await tester.tap(disclaimerRow);
-      await tester.pump(const Duration(milliseconds: 300));
+        final disclaimerRow = find.text('Yasal Uyarı');
+        await tester.ensureVisible(disclaimerRow);
+        await tester.tap(disclaimerRow);
+        await tester.pump(const Duration(milliseconds: 300));
 
-      expect(find.byType(LegalDocumentViewerDialog), findsOneWidget);
-      expect(find.text(LegalDocument.legalDisclaimer.title), findsWidgets);
-    });
+        expect(find.byType(LegalDocumentViewerDialog), findsOneWidget);
+        expect(find.text(LegalDocument.legalDisclaimer.title), findsWidgets);
+      },
+    );
 
     // 30. Ad Privacy Options in Privacy viewer triggers AdManager without crash
-    testWidgets('30. Ad Privacy Options in Privacy viewer triggers AdManager without crash', (tester) async {
-      await tester.pumpWidget(createDirectSettingsWidget(tester: tester, container: container));
-      await tester.pump(const Duration(milliseconds: 300));
-
-      // Open Privacy Policy
-      await tester.tap(find.text('Gizlilik Politikası'));
-      await tester.pump(const Duration(milliseconds: 300));
-
-      final adPrivacyButton = find.text('Düzenle');
-      if (adPrivacyButton.evaluate().isNotEmpty) {
-        await tester.tap(adPrivacyButton);
+    testWidgets(
+      '30. Ad Privacy Options in Privacy viewer triggers AdManager without crash',
+      (tester) async {
+        await tester.pumpWidget(
+          createDirectSettingsWidget(tester: tester, container: container),
+        );
         await tester.pump(const Duration(milliseconds: 300));
-      }
 
-      // No crash occurs
-      expect(find.byType(LegalDocumentViewerDialog), findsOneWidget);
-    });
+        // Open Privacy Policy
+        await tester.tap(find.text('Gizlilik Politikası'));
+        await tester.pump(const Duration(milliseconds: 300));
+
+        final adPrivacyButton = find.text('Düzenle');
+        if (adPrivacyButton.evaluate().isNotEmpty) {
+          await tester.tap(adPrivacyButton);
+          await tester.pump(const Duration(milliseconds: 300));
+        }
+
+        // No crash occurs
+        expect(find.byType(LegalDocumentViewerDialog), findsOneWidget);
+      },
+    );
 
     // 31. Reach Us row opens dialog with 3 actions
-    testWidgets('31. Reach Us row opens dialog with Suggestion, Bug, and Contact buttons', (tester) async {
-      await tester.pumpWidget(createDirectSettingsWidget(tester: tester, container: container));
-      await tester.pump(const Duration(milliseconds: 300));
+    testWidgets(
+      '31. Reach Us row opens dialog with Suggestion, Bug, and Contact buttons',
+      (tester) async {
+        await tester.pumpWidget(
+          createDirectSettingsWidget(tester: tester, container: container),
+        );
+        await tester.pump(const Duration(milliseconds: 300));
 
-      final reachUsRow = find.descendant(
-        of: find.byType(InkWell),
-        matching: find.text('Bize Ulaşın'),
-      );
-      await tester.tap(reachUsRow);
-      await tester.pump(const Duration(milliseconds: 300));
+        final reachUsRow = find.descendant(
+          of: find.byType(InkWell),
+          matching: find.text('Bize Ulaşın'),
+        );
+        await tester.scrollUntilVisible(reachUsRow, 200);
+        await tester.tap(reachUsRow);
+        await tester.pump(const Duration(milliseconds: 300));
 
-      expect(find.byType(AlertDialog), findsOneWidget);
-      expect(find.text('Öneri Gönder'), findsOneWidget);
-      expect(find.text('Hata Bildir'), findsOneWidget);
-      expect(find.text('İletişim'), findsOneWidget);
-      expect(find.text('Kapat'), findsOneWidget);
-    });
+        expect(find.byType(AlertDialog), findsOneWidget);
+        expect(find.text('Öneri Gönder'), findsOneWidget);
+        expect(find.text('Hata Bildir'), findsOneWidget);
+        expect(find.text('İletişim'), findsOneWidget);
+        expect(find.text('Kapat'), findsOneWidget);
+      },
+    );
 
     // 32. Reach Us suggestion button dismisses dialog
-    testWidgets('32. Reach Us suggestion button dismisses dialog cleanly', (tester) async {
-      await tester.pumpWidget(createDirectSettingsWidget(tester: tester, container: container));
+    testWidgets('32. Reach Us suggestion button dismisses dialog cleanly', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        createDirectSettingsWidget(tester: tester, container: container),
+      );
       await tester.pump(const Duration(milliseconds: 300));
 
       final reachUsRow = find.descendant(
         of: find.byType(InkWell),
         matching: find.text('Bize Ulaşın'),
       );
+      await tester.scrollUntilVisible(reachUsRow, 200);
       await tester.tap(reachUsRow);
       await tester.pump(const Duration(milliseconds: 300));
 
@@ -545,14 +689,19 @@ void main() {
     });
 
     // 33. Reach Us bug report button dismisses dialog
-    testWidgets('33. Reach Us bug report button dismisses dialog cleanly', (tester) async {
-      await tester.pumpWidget(createDirectSettingsWidget(tester: tester, container: container));
+    testWidgets('33. Reach Us bug report button dismisses dialog cleanly', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        createDirectSettingsWidget(tester: tester, container: container),
+      );
       await tester.pump(const Duration(milliseconds: 300));
 
       final reachUsRow = find.descendant(
         of: find.byType(InkWell),
         matching: find.text('Bize Ulaşın'),
       );
+      await tester.scrollUntilVisible(reachUsRow, 200);
       await tester.tap(reachUsRow);
       await tester.pump(const Duration(milliseconds: 300));
 
@@ -563,14 +712,19 @@ void main() {
     });
 
     // 34. Reach Us contact button dismisses dialog
-    testWidgets('34. Reach Us contact button dismisses dialog cleanly', (tester) async {
-      await tester.pumpWidget(createDirectSettingsWidget(tester: tester, container: container));
+    testWidgets('34. Reach Us contact button dismisses dialog cleanly', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        createDirectSettingsWidget(tester: tester, container: container),
+      );
       await tester.pump(const Duration(milliseconds: 300));
 
       final reachUsRow = find.descendant(
         of: find.byType(InkWell),
         matching: find.text('Bize Ulaşın'),
       );
+      await tester.scrollUntilVisible(reachUsRow, 200);
       await tester.tap(reachUsRow);
       await tester.pump(const Duration(milliseconds: 300));
 
@@ -581,24 +735,33 @@ void main() {
     });
 
     // 35. App version display matches AppConfig
-    testWidgets('35. App Information displays Meowoirs and AppConfig version', (tester) async {
-      await tester.pumpWidget(createDirectSettingsWidget(tester: tester, container: container));
+    testWidgets('35. App Information displays Meowoirs and AppConfig version', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        createDirectSettingsWidget(tester: tester, container: container),
+      );
       await tester.pump(const Duration(milliseconds: 300));
 
       final versionRow = find.textContaining('Sürüm ${AppConfig.versionName}');
+      await tester.scrollUntilVisible(versionRow, 200);
 
       expect(find.text('Meowoirs'), findsWidgets);
       expect(versionRow, findsOneWidget);
     });
 
     // 36. Back button calls onBack callback
-    testWidgets('36. Settings top bar back button calls onBack callback', (tester) async {
+    testWidgets('36. Settings top bar back button calls onBack callback', (
+      tester,
+    ) async {
       var backCalled = false;
-      await tester.pumpWidget(createDirectSettingsWidget(
-        tester: tester,
-        container: container,
-        onBack: () => backCalled = true,
-      ));
+      await tester.pumpWidget(
+        createDirectSettingsWidget(
+          tester: tester,
+          container: container,
+          onBack: () => backCalled = true,
+        ),
+      );
       await tester.pump(const Duration(milliseconds: 300));
 
       final backBtn = find.byIcon(Icons.arrow_back);
@@ -610,8 +773,12 @@ void main() {
     });
 
     // 37. Cancelling Theme dialog dismisses dialog without changes
-    testWidgets('37. Cancelling Theme dialog leaves theme unchanged', (tester) async {
-      await tester.pumpWidget(createDirectSettingsWidget(tester: tester, container: container));
+    testWidgets('37. Cancelling Theme dialog leaves theme unchanged', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        createDirectSettingsWidget(tester: tester, container: container),
+      );
       await tester.pump(const Duration(milliseconds: 300));
 
       await tester.tap(find.text('Tema'));
@@ -625,11 +792,17 @@ void main() {
     });
 
     // 38. Cancelling Language dialog dismisses dialog without changes
-    testWidgets('38. Cancelling Language dialog leaves language unchanged', (tester) async {
-      await tester.pumpWidget(createDirectSettingsWidget(tester: tester, container: container));
+    testWidgets('38. Cancelling Language dialog leaves language unchanged', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        createDirectSettingsWidget(tester: tester, container: container),
+      );
       await tester.pump(const Duration(milliseconds: 300));
 
-      await tester.tap(find.text('Uygulama Dili'));
+      final langRow = find.text('Uygulama Dili');
+      await tester.scrollUntilVisible(langRow, 200);
+      await tester.tap(langRow);
       await tester.pump(const Duration(milliseconds: 300));
 
       await tester.tap(find.text('Vazgeç'));
@@ -640,14 +813,19 @@ void main() {
     });
 
     // 39. Dismissing Reach Us dialog closes dialog
-    testWidgets('39. Dismissing Reach Us dialog with Kapat closes dialog', (tester) async {
-      await tester.pumpWidget(createDirectSettingsWidget(tester: tester, container: container));
+    testWidgets('39. Dismissing Reach Us dialog with Kapat closes dialog', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        createDirectSettingsWidget(tester: tester, container: container),
+      );
       await tester.pump(const Duration(milliseconds: 300));
 
       final reachUsRow = find.descendant(
         of: find.byType(InkWell),
         matching: find.text('Bize Ulaşın'),
       );
+      await tester.scrollUntilVisible(reachUsRow, 200);
       await tester.tap(reachUsRow);
       await tester.pump(const Duration(milliseconds: 300));
 
@@ -659,33 +837,45 @@ void main() {
 
     // 40. Screen reader semantics on section headers
     testWidgets('40. Section headers have header semantics', (tester) async {
-      await tester.pumpWidget(createDirectSettingsWidget(tester: tester, container: container));
+      await tester.pumpWidget(
+        createDirectSettingsWidget(tester: tester, container: container),
+      );
       await tester.pump(const Duration(milliseconds: 300));
 
       final headers = tester.widgetList<Semantics>(
-        find.byWidgetPredicate((w) => w is Semantics && w.properties.header == true),
+        find.byWidgetPredicate(
+          (w) => w is Semantics && w.properties.header == true,
+        ),
       );
       expect(headers.length, greaterThanOrEqualTo(5));
     });
 
     // 41. Screen reader semantics on setting rows
     testWidgets('41. Settings rows provide button semantics', (tester) async {
-      await tester.pumpWidget(createDirectSettingsWidget(tester: tester, container: container));
+      await tester.pumpWidget(
+        createDirectSettingsWidget(tester: tester, container: container),
+      );
       await tester.pump(const Duration(milliseconds: 300));
 
       final buttons = tester.widgetList<Semantics>(
-        find.byWidgetPredicate((w) => w is Semantics && w.properties.button == true),
+        find.byWidgetPredicate(
+          (w) => w is Semantics && w.properties.button == true,
+        ),
       );
       expect(buttons.length, greaterThanOrEqualTo(6));
     });
 
     // 42. Dark mode rendering
-    testWidgets('42. Dark mode renders cleanly with dark theme', (tester) async {
-      await tester.pumpWidget(createDirectSettingsWidget(
-        tester: tester,
-        container: container,
-        themeMode: ThemeMode.dark,
-      ));
+    testWidgets('42. Dark mode renders cleanly with dark theme', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        createDirectSettingsWidget(
+          tester: tester,
+          container: container,
+          themeMode: ThemeMode.dark,
+        ),
+      );
       await tester.pump(const Duration(milliseconds: 300));
 
       expect(find.byType(SettingsScreen), findsOneWidget);
@@ -693,36 +883,49 @@ void main() {
     });
 
     // 43. 320x533 compact viewport
-    testWidgets('43. 320x533 compact viewport renders without layout overflow', (tester) async {
-      await tester.pumpWidget(createDirectSettingsWidget(
-        tester: tester,
-        container: container,
-        viewportSize: const Size(320, 533),
-      ));
-      await tester.pump(const Duration(milliseconds: 300));
+    testWidgets(
+      '43. 320x533 compact viewport renders without layout overflow',
+      (tester) async {
+        await tester.pumpWidget(
+          createDirectSettingsWidget(
+            tester: tester,
+            container: container,
+            viewportSize: const Size(320, 533),
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 300));
 
-      expect(tester.takeException(), isNull);
-    });
+        expect(tester.takeException(), isNull);
+      },
+    );
 
     // 44. Large text scaling (1.5x)
-    testWidgets('44. 1.5x text scaling renders without RenderFlex overflow', (tester) async {
-      await tester.pumpWidget(createDirectSettingsWidget(
-        tester: tester,
-        container: container,
-        textScaler: const TextScaler.linear(1.5),
-      ));
+    testWidgets('44. 1.5x text scaling renders without RenderFlex overflow', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        createDirectSettingsWidget(
+          tester: tester,
+          container: container,
+          textScaler: const TextScaler.linear(1.5),
+        ),
+      );
       await tester.pump(const Duration(milliseconds: 300));
 
       expect(tester.takeException(), isNull);
     });
 
     // 45. English localization
-    testWidgets('45. English locale renders localized English text', (tester) async {
-      await tester.pumpWidget(createDirectSettingsWidget(
-        tester: tester,
-        container: container,
-        locale: const Locale('en'),
-      ));
+    testWidgets('45. English locale renders localized English text', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        createDirectSettingsWidget(
+          tester: tester,
+          container: container,
+          locale: const Locale('en'),
+        ),
+      );
       await tester.pump(const Duration(milliseconds: 300));
 
       expect(find.text('Settings'), findsOneWidget);
@@ -734,32 +937,42 @@ void main() {
     });
 
     // 46. Japanese localization compiles and renders
-    testWidgets('46. Japanese locale compiles and renders without crash', (tester) async {
-      await tester.pumpWidget(createDirectSettingsWidget(
-        tester: tester,
-        container: container,
-        locale: const Locale('ja'),
-      ));
+    testWidgets('46. Japanese locale compiles and renders without crash', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        createDirectSettingsWidget(
+          tester: tester,
+          container: container,
+          locale: const Locale('ja'),
+        ),
+      );
       await tester.pump(const Duration(milliseconds: 300));
 
       expect(tester.takeException(), isNull);
     });
 
     // 47. Rapid theme changes execute atomically
-    test('47. Rapid theme changes execute atomically without race condition', () async {
-      await prefsRepo.setThemeMode(AppThemeMode.light);
-      await prefsRepo.setThemeMode(AppThemeMode.dark);
-      await prefsRepo.setThemeMode(AppThemeMode.system);
-      expect(prefsRepo.getThemeMode(), AppThemeMode.system);
-    });
+    test(
+      '47. Rapid theme changes execute atomically without race condition',
+      () async {
+        await prefsRepo.setThemeMode(AppThemeMode.light);
+        await prefsRepo.setThemeMode(AppThemeMode.dark);
+        await prefsRepo.setThemeMode(AppThemeMode.system);
+        expect(prefsRepo.getThemeMode(), AppThemeMode.system);
+      },
+    );
 
     // 48. Rapid language changes execute atomically
-    test('48. Rapid language changes execute atomically without race condition', () async {
-      await prefsRepo.setLanguageCode('en');
-      await prefsRepo.setLanguageCode('ja');
-      await prefsRepo.setLanguageCode('tr');
-      expect(prefsRepo.getLanguageCode(), 'tr');
-    });
+    test(
+      '48. Rapid language changes execute atomically without race condition',
+      () async {
+        await prefsRepo.setLanguageCode('en');
+        await prefsRepo.setLanguageCode('ja');
+        await prefsRepo.setLanguageCode('tr');
+        expect(prefsRepo.getLanguageCode(), 'tr');
+      },
+    );
 
     // 49. DebugTapDetector unit test: 7 taps in 5000ms unlocks
     test('49. DebugTapDetector unlocks after exactly 7 taps within window', () {
@@ -774,21 +987,28 @@ void main() {
     });
 
     // 50. DebugTapDetector unit test: slow taps reset window
-    test('50. DebugTapDetector resets count if tap interval exceeds window', () {
-      final detector = DebugTapDetector(requiredTaps: 7, windowMillis: 5000);
+    test(
+      '50. DebugTapDetector resets count if tap interval exceeds window',
+      () {
+        final detector = DebugTapDetector(requiredTaps: 7, windowMillis: 5000);
 
-      detector.onUserTap(1000);
-      detector.onUserTap(2000);
-      expect(detector.currentTapCount, 2);
+        detector.onUserTap(1000);
+        detector.onUserTap(2000);
+        expect(detector.currentTapCount, 2);
 
-      // Next tap arrives after 5500ms from start (1000 -> 6500)
-      detector.onUserTap(6500);
-      expect(detector.currentTapCount, 1);
-    });
+        // Next tap arrives after 5500ms from start (1000 -> 6500)
+        detector.onUserTap(6500);
+        expect(detector.currentTapCount, 1);
+      },
+    );
 
     // 51. Debug panel bottom sheet displays onboarding status and reset action in debug mode
-    testWidgets('51. 7 taps on App Information row unlocks debug center', (tester) async {
-      await tester.pumpWidget(createDirectSettingsWidget(tester: tester, container: container));
+    testWidgets('51. 7 taps on App Information row unlocks debug center', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        createDirectSettingsWidget(tester: tester, container: container),
+      );
       await tester.pump(const Duration(milliseconds: 300));
 
       final versionRow = find.textContaining('Sürüm ${AppConfig.versionName}');
@@ -805,30 +1025,74 @@ void main() {
       expect(find.text('Geliştirici paneli açıldı'), findsWidgets);
       expect(find.text('GELİŞTİRİCİ: BAŞLANGIÇ SIFIRLA'), findsOneWidget);
 
-      // Tap reset onboarding
+      // Tap reset onboarding — now requires explicit confirmation
       await tester.tap(find.text('GELİŞTİRİCİ: BAŞLANGIÇ SIFIRLA'));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const Key('debug_reset_onboarding_confirm_dialog')),
+        findsOneWidget,
+      );
+      expect(prefsRepo.isOnboardingCompleted(), isTrue);
+      await tester.tap(
+        find.byKey(const Key('debug_reset_onboarding_confirm_button')),
+      );
       await tester.pumpAndSettle();
 
       expect(prefsRepo.isOnboardingCompleted(), isFalse);
       expect(find.text('Başlangıç durumu sıfırlandı'), findsOneWidget);
     });
 
+    // 51b. Release builds: 7 taps never unlock Debug Center
+    testWidgets(
+      '51b. 7 taps on App Information row do NOT unlock debug center in Release builds',
+      (tester) async {
+        AppConfig.debugBuildOverrideForTesting = false;
+        addTearDown(() => AppConfig.debugBuildOverrideForTesting = null);
+
+        await tester.pumpWidget(
+          createDirectSettingsWidget(tester: tester, container: container),
+        );
+        await tester.pump(const Duration(milliseconds: 300));
+
+        final versionRow = find.textContaining(
+          'Sürüm ${AppConfig.versionName}',
+        );
+        await tester.scrollUntilVisible(versionRow, 200);
+        for (int i = 0; i < 14; i++) {
+          await tester.tap(versionRow);
+          await tester.pump(const Duration(milliseconds: 50));
+        }
+        await tester.pumpAndSettle();
+
+        expect(find.text('Geliştirici paneli açıldı'), findsNothing);
+        expect(find.text('GELİŞTİRİCİ: BAŞLANGIÇ SIFIRLA'), findsNothing);
+        expect(find.text('Diagnostic Debug Center'), findsNothing);
+        expect(find.byType(SettingsScreen), findsOneWidget);
+        expect(prefsRepo.isOnboardingCompleted(), isTrue);
+      },
+    );
+
     // 52. Router integration: navigating from Profile to Settings
-    testWidgets('52. Profile screen settings card navigates to /settings route', (tester) async {
-      await tester.pumpWidget(createSettingsRouterApp(tester: tester, container: container));
-      await tester.pumpAndSettle();
+    testWidgets(
+      '52. Profile screen settings card navigates to /settings route',
+      (tester) async {
+        await tester.pumpWidget(
+          createSettingsRouterApp(tester: tester, container: container),
+        );
+        await tester.pumpAndSettle();
 
-      // Navigate to Profile tab
-      await tester.tap(find.text('PROFİL'));
-      await tester.pumpAndSettle();
+        // Navigate to Profile tab
+        await tester.tap(find.text('PROFİL'));
+        await tester.pumpAndSettle();
 
-      // Ayarlar entry card and tap
-      final settingsCard = find.text('Ayarlar');
-      await tester.tap(settingsCard);
-      await tester.pumpAndSettle();
+        // Ayarlar entry card and tap
+        final settingsCard = find.text('Ayarlar');
+        await tester.tap(settingsCard);
+        await tester.pumpAndSettle();
 
-      // Now on Settings screen
-      expect(find.byType(SettingsScreen), findsOneWidget);
-    });
+        // Now on Settings screen
+        expect(find.byType(SettingsScreen), findsOneWidget);
+      },
+    );
   });
 }

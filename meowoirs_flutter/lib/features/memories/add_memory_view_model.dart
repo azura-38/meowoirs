@@ -79,13 +79,13 @@ class AddMemoryUiState {
 }
 
 class AddMemoryViewModel extends AutoDisposeFamilyNotifier<AddMemoryUiState, ({String? initialCatId, String? memoryId})> {
-  late final String? initialCatId;
-  late final String? memoryId;
+  String? get initialCatId => arg.initialCatId;
+  String? get memoryId => arg.memoryId;
+  bool _hasLoadedExisting = false;
 
   @override
   AddMemoryUiState build(({String? initialCatId, String? memoryId}) arg) {
-    initialCatId = arg.initialCatId;
-    memoryId = arg.memoryId;
+    _hasLoadedExisting = false;
     final defaultDate = DateTime.now().millisecondsSinceEpoch;
     
     // We start listening to the cats stream immediately
@@ -138,7 +138,8 @@ class AddMemoryViewModel extends AutoDisposeFamilyNotifier<AddMemoryUiState, ({S
 
   void _loadExistingMemory(MeowoirsRepository repo) {
     final sub = repo.getMemoryById(memoryId!).listen((memory) {
-      if (memory != null) {
+      if (memory != null && !_hasLoadedExisting) {
+        _hasLoadedExisting = true;
         state = state.copyWith(
           selectedCatId: memory.catId,
           photoUri: memory.photoUri ?? '',

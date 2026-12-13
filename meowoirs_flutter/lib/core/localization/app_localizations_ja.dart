@@ -30,122 +30,119 @@ class AppLocalizationsJa extends AppLocalizations {
   String get navMyStory => 'マイストーリー';
 
   @override
-  String get fabAddMemory => 'Add Memory';
+  String get fabAddMemory => '思い出を追加';
 
   @override
   String get homeTitle => 'Meowoirs';
 
   @override
-  String get homeEmptyTitle => 'You don\'t have any memories yet...';
+  String get homeEmptyTitle => 'まだ思い出がありません...';
 
   @override
-  String get homeEmptyDesc =>
-      'The little moments you share with your cats will eventually become your own story.';
+  String get homeEmptyDesc => '猫たちと過ごした小さな瞬間が、やがてあなた自身の物語になります。';
 
   @override
-  String get homeEmptyAddMemory => 'Add Your First Memory';
+  String get homeEmptyAddMemory => '最初の思い出を追加';
 
   @override
-  String get homeEmptyAddCat => 'Add Your First Cat';
+  String get homeEmptyAddCat => '最初の猫を追加';
 
   @override
-  String get homeCatsSectionTitle => 'Your Cats';
+  String get homeCatsSectionTitle => 'あなたの猫たち';
 
   @override
   String homeCatsSectionSubtitle(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count cat stories',
-      one: '1 cat story',
+      other: '$count匹の猫の物語',
+      one: '1匹の猫の物語',
     );
     return '$_temp0';
   }
 
   @override
-  String get homeRecentMemoriesTitle => 'Recent Memories';
+  String get homeRecentMemoriesTitle => '最近の思い出';
 
   @override
-  String get homeRecentMemoriesViewAll => 'View All';
+  String get homeRecentMemoriesViewAll => 'すべて見る';
 
   @override
-  String get homeCatsNoMemoriesTitle => 'Your cats are here.';
+  String get homeCatsNoMemoriesTitle => '猫たちはここにいます。';
 
   @override
-  String get homeCatsNoMemoriesDesc =>
-      'Keep the first memory you share with them.';
+  String get homeCatsNoMemoriesDesc => '一緒に過ごした最初の思い出を残しましょう。';
 
   @override
-  String get catsTitle => 'My Cats';
+  String get catsTitle => '愛猫たち';
 
   @override
-  String get catsActionNewCat => 'New Cat';
+  String get catsActionNewCat => '新しい猫';
 
   @override
-  String get catsSubtitleDefault => 'Little stories touching your life.';
+  String get catsSubtitleDefault => 'あなたの暮らしに触れる小さな物語。';
 
   @override
   String catsSubtitleWithSummary(String summary) {
-    return 'Touching your life: $summary';
+    return 'あなたの暮らしとともに：$summary';
   }
 
   @override
-  String get catsFilterAll => 'All';
+  String get catsFilterAll => 'すべて';
 
   @override
-  String get catsFilterHome => 'Home';
+  String get catsFilterHome => 'おうち';
 
   @override
-  String get catsFilterStreet => 'Street';
+  String get catsFilterStreet => '外';
 
   @override
-  String get catsEmptyTitle => 'You don\'t have a cat yet.';
+  String get catsEmptyTitle => 'まだ猫が登録されていません。';
 
   @override
-  String get catsEmptyDesc =>
-      'Start your story by adding a cat from your life.';
+  String get catsEmptyDesc => '身近な猫を追加して物語を始めましょう。';
 
   @override
-  String get catsEmptyAddCat => 'Add Your First Cat';
+  String get catsEmptyAddCat => '最初の猫を追加';
 
   @override
-  String get catsFilterEmptyHome => 'You haven\'t added a home cat yet.';
+  String get catsFilterEmptyHome => 'おうちの猫はまだ追加されていません。';
 
   @override
-  String get catsFilterEmptyHomeCta => 'Add Home Cat';
+  String get catsFilterEmptyHomeCta => 'おうちの猫を追加';
 
   @override
-  String get catsFilterEmptyStreet => 'You haven\'t added a street cat yet.';
+  String get catsFilterEmptyStreet => '外の猫はまだ追加されていません。';
 
   @override
-  String get catsFilterEmptyStreetCta => 'Add Street Cat';
+  String get catsFilterEmptyStreetCta => '外の猫を追加';
 
   @override
-  String get catsFilterEmptyAll => 'No cats found.';
+  String get catsFilterEmptyAll => '猫が見つかりませんでした。';
 
   @override
-  String get catsFilterEmptyAllCta => 'Add Cat';
+  String get catsFilterEmptyAllCta => '猫を追加';
 
   @override
-  String get catTypeHome => 'Home Cat';
+  String get catTypeHome => 'おうちの猫';
 
   @override
-  String get catTypeStreet => 'Street Cat';
+  String get catTypeStreet => '外の猫';
 
   @override
   String catCardMemoryCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count memories',
-      one: '1 memory',
+      other: '$count件の思い出',
+      one: '1件の思い出',
     );
     return '$_temp0';
   }
 
   @override
   String catSummaryHomeAndStreet(int homeCount, int streetCount) {
-    return '$homeCount home · $streetCount street';
+    return 'おうち $homeCount · 外 $streetCount';
   }
 
   @override
@@ -153,22 +150,22 @@ class AppLocalizationsJa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count cats',
-      one: '1 cat',
+      other: '$count匹',
+      one: '1匹',
     );
     return '$_temp0';
   }
 
   @override
   String catPhotoContentDescription(String name) {
-    return 'Photo of $name';
+    return '$nameの写真';
   }
 
   @override
-  String get addCatTitle => 'Add Cat';
+  String get addCatTitle => '猫を追加';
 
   @override
-  String get addCatSubtitle => 'Their story begins here.';
+  String get addCatSubtitle => 'この子の物語はここから始まります。';
 
   @override
   String get editCatTitle => '猫を編集';
@@ -177,110 +174,107 @@ class AppLocalizationsJa extends AppLocalizations {
   String get editCatSubtitle => '情報を更新する。';
 
   @override
-  String get catNameLabel => 'Cat Name';
+  String get catNameLabel => '猫の名前';
 
   @override
-  String get catNameHint => 'e.g. Minnoş';
+  String get catNameHint => '例: ミンノシュ';
 
   @override
-  String get catNameRequired => 'Please enter the cat\'s name.';
+  String get catNameRequired => '猫の名前を入力してください。';
 
   @override
-  String get catNoteLabel => 'Personal Note';
+  String get catNoteLabel => '個人メモ';
 
   @override
-  String get catNoteHint => 'A little about this cat...';
+  String get catNoteHint => 'この猫について少し書いてみましょう...';
 
   @override
-  String get catPhotoLabel => 'Photo';
+  String get catPhotoLabel => '写真';
 
   @override
-  String get catTypeLabel => 'Cat Type';
+  String get catTypeLabel => '猫の種類';
 
   @override
-  String get catTypeHomeDesc => 'Your companion at home';
+  String get catTypeHomeDesc => 'おうちで一緒に暮らす仲間';
 
   @override
-  String get catTypeStreetDesc => 'Your friend from the street';
+  String get catTypeStreetDesc => '外で出会った友だち';
 
   @override
-  String get addPhoto => 'Add photo';
+  String get addPhoto => '写真を追加';
 
   @override
-  String get changePhoto => 'Change';
+  String get changePhoto => '変更';
 
   @override
-  String get removePhoto => 'Remove';
+  String get removePhoto => '削除';
 
   @override
-  String get addPhotoSemantic => 'Add cat photo';
+  String get addPhotoSemantic => '猫の写真を追加';
 
   @override
-  String get selectedPhotoSemantic => 'Selected cat photo';
+  String get selectedPhotoSemantic => '選択された猫の写真';
 
   @override
-  String get changePhotoSemantic => 'Change photo';
+  String get changePhotoSemantic => '写真を変更';
 
   @override
-  String get removePhotoSemantic => 'Remove photo';
+  String get removePhotoSemantic => '写真を削除';
 
   @override
-  String get memoriesTitle => 'Memories';
+  String get memoriesTitle => '思い出';
 
   @override
-  String get memoriesSubtitle => 'Archive of little moments in your life.';
+  String get memoriesSubtitle => '暮らしの中の小さな瞬間のアーカイブ。';
 
   @override
-  String get memoriesFilterAll => 'All';
+  String get memoriesFilterAll => 'すべて';
 
   @override
-  String get memoriesEmptyTitle => 'No memories yet.';
+  String get memoriesEmptyTitle => 'まだ思い出がありません。';
 
   @override
-  String get memoriesEmptyDesc =>
-      'Start capturing the little moments you share with your cats.';
+  String get memoriesEmptyDesc => '猫たちと過ごした小さな瞬間を記録し始めましょう。';
 
   @override
-  String get memoriesGlobalEmptyTitle => 'You don\'t have any memories yet.';
+  String get memoriesGlobalEmptyTitle => 'まだ思い出がありません。';
 
   @override
-  String get memoriesGlobalEmptyDesc =>
-      'Little moments spent with your cats will gather here.';
+  String get memoriesGlobalEmptyDesc => '猫たちと過ごした小さな瞬間がここに集まります。';
 
   @override
-  String get memoriesGlobalEmptyCta => 'Add Your First Memory';
+  String get memoriesGlobalEmptyCta => '最初の思い出を追加';
 
   @override
   String memoriesFilterEmptyTitle(String catName) {
-    return 'No memories for $catName yet.';
+    return '$catNameの思い出はまだありません。';
   }
 
   @override
-  String get memoriesFilterEmptyDesc => 'Save a little memory spent with them.';
+  String get memoriesFilterEmptyDesc => '一緒に過ごした小さな思い出を保存しましょう。';
 
   @override
-  String get memoriesFilterEmptyCta => 'Add Memory';
+  String get memoriesFilterEmptyCta => '思い出を追加';
 
   @override
-  String get memoriesErrorTitle => 'Could not load memories';
+  String get memoriesErrorTitle => '思い出を読み込めませんでした';
 
   @override
-  String get memoriesErrorDesc =>
-      'An error occurred while loading memories. Please try again.';
+  String get memoriesErrorDesc => '思い出の読み込み中にエラーが発生しました。もう一度お試しください。';
 
   @override
-  String get memoriesErrorRetry => 'Retry';
+  String get memoriesErrorRetry => '再試行';
 
   @override
   String memoriesCardSemantic(String catName) {
-    return 'Open memory saved with $catName';
+    return '$catNameと保存した思い出を開く';
   }
 
   @override
-  String get addMemoryTitle => 'Add Memory';
+  String get addMemoryTitle => '思い出を追加';
 
   @override
-  String get addMemorySubtitle => 'Keep a little memory from today.';
+  String get addMemorySubtitle => '今日の小さな思い出を残しましょう。';
 
   @override
   String get editMemoryTitle => '思い出を編集';
@@ -289,57 +283,55 @@ class AppLocalizationsJa extends AppLocalizations {
   String get editMemorySubtitle => 'この思い出を更新する。';
 
   @override
-  String get memoryNoteLabel => 'Note';
+  String get memoryNoteLabel => 'メモ';
 
   @override
-  String get memoryNoteHint => 'What happened?';
+  String get memoryNoteHint => '何がありましたか？';
 
   @override
-  String get memoryNoteHintLong =>
-      'What happened today? e.g. Fell asleep by the window again today...';
+  String get memoryNoteHintLong => '今日何がありましたか？例: 今日も窓辺で眠ってしまった...';
 
   @override
-  String get memoryWhoWith => 'With who?';
+  String get memoryWhoWith => '誰と？';
 
   @override
-  String get memoryPhotoSectionTitle =>
-      'A photo that reminds you of this memory';
+  String get memoryPhotoSectionTitle => 'この思い出を思い出す写真';
 
   @override
-  String get memoryWhatHappened => 'What happened?';
+  String get memoryWhatHappened => '何がありましたか？';
 
   @override
-  String get memoryCatMoodSection => 'Their mood';
+  String get memoryCatMoodSection => '猫の気分';
 
   @override
-  String get memoryUserMoodSection => 'How you felt?';
+  String get memoryUserMoodSection => 'あなたの気分';
 
   @override
-  String get memoryWhenSection => 'When?';
+  String get memoryWhenSection => 'いつ？';
 
   @override
-  String get memorySaved => 'Saved ✓';
+  String get memorySaved => '保存済み ✓';
 
   @override
-  String get memorySelectCat => 'Select Cat';
+  String get memorySelectCat => '猫を選択';
 
   @override
-  String get memoryCatRequired => 'Please select a cat for this memory.';
+  String get memoryCatRequired => 'この思い出の猫を選択してください。';
 
   @override
-  String get memoryPhotoLabel => 'Photo';
+  String get memoryPhotoLabel => '写真';
 
   @override
-  String get memoryCatMoodLabel => 'Cat\'s Mood';
+  String get memoryCatMoodLabel => '猫の気分';
 
   @override
-  String get memoryUserMoodLabel => 'Your Mood';
+  String get memoryUserMoodLabel => 'あなたの気分';
 
   @override
-  String get memoryDateLabel => 'Date';
+  String get memoryDateLabel => '日付';
 
   @override
-  String get memoryTimeLabel => 'Time';
+  String get memoryTimeLabel => '時間';
 
   @override
   String get memoryDetailTitle => '思い出の詳細';
@@ -351,20 +343,20 @@ class AppLocalizationsJa extends AppLocalizations {
   String get memoryNotFoundDesc => 'この思い出は利用できないか、削除された可能性があります。';
 
   @override
-  String get memoryMoodSectionTitle => 'Mood';
+  String get memoryMoodSectionTitle => '気分';
 
   @override
   String memoryCatMoodFormat(String mood) {
-    return 'Their mood: $mood';
+    return '猫の気分：$mood';
   }
 
   @override
   String memoryUserMoodFormat(String mood) {
-    return 'Your mood: $mood';
+    return 'あなたの気分：$mood';
   }
 
   @override
-  String get catDetailTitle => 'Cat Story';
+  String get catDetailTitle => '猫の物語';
 
   @override
   String get catNotFoundTitle => '猫が見つかりません';
@@ -374,64 +366,62 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String catDetailStorySubtitle(String memoryText) {
-    return 'Little moments you shared together. $memoryText';
+    return '一緒に積み重ねた小さな瞬間。$memoryText';
   }
 
   @override
-  String get catDetailMemoryCountZero =>
-      'This story will begin with its first memory.';
+  String get catDetailMemoryCountZero => 'この物語は最初の思い出から始まります。';
 
   @override
-  String get catDetailMemoryCountSingle => '1 little moment here.';
+  String get catDetailMemoryCountSingle => 'ここに1つの小さな瞬間があります。';
 
   @override
   String catDetailMemoryCountMultiple(int count) {
-    return '$count little moments here.';
+    return 'ここに$countつの小さな瞬間があります。';
   }
 
   @override
-  String get catDetailMemoriesSectionTitle => 'Memories';
+  String get catDetailMemoriesSectionTitle => '思い出';
 
   @override
   String catDetailMemoriesSectionSubtitle(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count memories recorded',
-      one: '1 memory recorded',
+      other: '$count件の思い出を記録',
+      one: '1件の思い出を記録',
     );
     return '$_temp0';
   }
 
   @override
-  String get catDetailEmptyMemoriesTitle => 'The story is just beginning.';
+  String get catDetailEmptyMemoriesTitle => '物語はまだ始まったばかりです。';
 
   @override
-  String get catDetailEmptyMemoriesDesc =>
-      'You can save the first little moment you shared with this cat here.';
+  String get catDetailEmptyMemoriesDesc => 'この猫と過ごした最初の小さな瞬間をここに保存できます。';
 
   @override
-  String get catDetailEmptyMemoriesCta => 'Add First Memory';
+  String get catDetailEmptyMemoriesCta => '最初の思い出を追加';
 
   @override
-  String get catDetailActionAddMemory => 'Add Memory';
+  String get catDetailActionAddMemory => '思い出を追加';
 
   @override
-  String get catDetailNoteTitle => 'Note';
+  String get catDetailNoteTitle => 'メモ';
 
   @override
   String catDetailPhotoSemantic(String name) {
-    return 'Photo of $name';
+    return '$nameの写真';
   }
 
   @override
-  String get catDetailBackSemantic => 'Go back from cat details';
+  String get catDetailBackSemantic => '猫の詳細から戻る';
 
   @override
-  String get catDetailDeleteSemantic => 'Delete cat';
+  String get catDetailDeleteSemantic => '猫を削除';
 
   @override
-  String get catDetailEditSemantic => 'Edit cat';
+  String get catDetailEditSemantic => '猫を編集';
 
   @override
   String get profileTitle => 'プロフィール';
@@ -455,7 +445,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get profileNicknameLabel => 'ニックネーム';
 
   @override
-  String get profileNicknameHint => 'e.g. Luna';
+  String get profileNicknameHint => '例: ルナ';
 
   @override
   String get profileSelectAvatar => 'アバターを選択';
@@ -467,13 +457,13 @@ class AppLocalizationsJa extends AppLocalizations {
   String get profileCancel => 'キャンセル';
 
   @override
-  String get favoriteCatTitle => 'Favorite Cat';
+  String get favoriteCatTitle => 'お気に入りの猫';
 
   @override
-  String get favoriteCatChange => 'Change Favorite Cat';
+  String get favoriteCatChange => 'お気に入りの猫を変更';
 
   @override
-  String get favoriteCatSelect => 'Select Favorite Cat';
+  String get favoriteCatSelect => 'お気に入りの猫を選択';
 
   @override
   String get favoriteCatEmptyTitle => 'まだお気に入りの猫がいません。';
@@ -488,84 +478,83 @@ class AppLocalizationsJa extends AppLocalizations {
   String get favoriteCatDialogTitle => 'お気に入りの猫を選択';
 
   @override
-  String get myStoryTitle => 'My Story';
+  String get myStoryTitle => 'マイストーリー';
 
   @override
-  String get myStorySubtitle =>
-      'Little moments gathered between you and your cats.';
+  String get myStorySubtitle => 'あなたと猫たちの間に集まった小さな瞬間。';
 
   @override
   String get myStoryViewAll => 'すべての物語を見る';
 
   @override
-  String get myStoryYourStory => 'Your Meowoirs';
+  String get myStoryYourStory => 'あなたのMeowoirs';
 
   @override
-  String get myStoryCatsSection => 'Your Cats';
+  String get myStoryCatsSection => 'あなたの猫たち';
 
   @override
-  String get myStorySeeAll => 'View All';
+  String get myStorySeeAll => 'すべて見る';
 
   @override
-  String get myStoryMostRememberedTitle => 'Most remembered';
+  String get myStoryMostRememberedTitle => '一番思い出が多い猫';
 
   @override
   String myStoryMostRememberedSubtitle(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count memories recorded',
-      one: '1 memory recorded',
+      other: '$count件の思い出を記録',
+      one: '1件の思い出を記録',
     );
     return '$_temp0';
   }
 
   @override
-  String get myStoryRecentMoment => 'Recent Moment';
+  String get myStoryRecentMoment => '最近の瞬間';
 
   @override
-  String get myStoryBeginningTitle => 'Your first moment in Meowoirs';
+  String get myStoryBeginningTitle => 'Meowoirsでの最初の瞬間';
 
   @override
-  String get myStoryCompletelyEmptyTitle => 'Your story will begin here.';
+  String get myStoryCompletelyEmptyTitle => 'あなたの物語はここから始まります。';
 
   @override
   String get myStoryCompletelyEmptySubtitle =>
-      'The little moments shared with your cats will turn into your own story over time.';
+      '猫たちと過ごした小さな瞬間が、時間とともにあなた自身の物語になります。';
 
   @override
-  String get myStoryCompletelyEmptyAddMemory => 'Add First Memory';
+  String get myStoryCompletelyEmptyAddMemory => '最初の思い出を追加';
 
   @override
-  String get myStoryCompletelyEmptyAddCat => 'Add First Cat';
+  String get myStoryCompletelyEmptyAddCat => '最初の猫を追加';
 
   @override
-  String get myStoryPartialEmptyTitle => 'No memories to tell yet.';
+  String get myStoryPartialEmptyTitle => 'まだ語る思い出がありません。';
 
   @override
   String get myStoryPartialEmptySubtitle =>
-      'Your cats are here. Save the first little moment you shared with them.';
+      '猫たちはここにいます。一緒に過ごした最初の小さな瞬間を保存しましょう。';
 
   @override
-  String get myStoryPartialEmptyAddMemory => 'Add First Memory';
+  String get myStoryPartialEmptyAddMemory => '最初の思い出を追加';
 
   @override
-  String get myStoryErrorTitle => 'Could not load story';
+  String get myStoryErrorTitle => 'ストーリーを読み込めませんでした';
 
   @override
-  String get myStoryErrorDesc => 'A problem occurred while loading your story.';
+  String get myStoryErrorDesc => 'ストーリーの読み込み中に問題が発生しました。';
 
   @override
-  String get myStoryErrorRetry => 'Retry';
+  String get myStoryErrorRetry => '再試行';
 
   @override
   String myStoryMostRememberedSemantic(String catName, int count) {
-    return '$catName, most remembered cat. $count memories.';
+    return '$catName、一番思い出が多い猫。$count件の思い出。';
   }
 
   @override
   String myStoryBeginningSemantic(String date) {
-    return 'Your first moment in Meowoirs: $date';
+    return 'Meowoirsでの最初の瞬間：$date';
   }
 
   @override
@@ -584,7 +573,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settingsTitle => '設定';
 
   @override
-  String get settingsAppearance => 'Appearance';
+  String get settingsAppearance => '外観';
 
   @override
   String get settingsTheme => 'テーマ';
@@ -599,7 +588,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get themeDark => 'ダーク';
 
   @override
-  String get settingsPrivacyLegal => 'Privacy & Legal';
+  String get settingsPrivacyLegal => 'プライバシーと法的情報';
 
   @override
   String get settingsPrivacyPolicy => 'プライバシーポリシー';
@@ -626,7 +615,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settingsLanguage => 'アプリの言語';
 
   @override
-  String get settingsAppLanguage => 'App Language';
+  String get settingsAppLanguage => 'アプリの言語';
 
   @override
   String get settingsReachUs => 'お問い合わせ';
@@ -650,16 +639,16 @@ class AppLocalizationsJa extends AppLocalizations {
   String get reachUsNoEmailApp => 'メールアプリが見つかりませんでした。';
 
   @override
-  String get settingsApp => 'Application';
+  String get settingsApp => 'アプリケーション';
 
   @override
   String versionFormat(String version) {
-    return 'バージョン %1\$s';
+    return 'バージョン $version';
   }
 
   @override
   String versionBuildFormat(String version, int build) {
-    return 'バージョン %1\$s (ビルド %2\$d)';
+    return 'バージョン $version (ビルド $build)';
   }
 
   @override
@@ -717,34 +706,34 @@ class AppLocalizationsJa extends AppLocalizations {
   String get photoLoadFailed => '写真を読み込めませんでした';
 
   @override
-  String get legalViewOnline => 'View Online';
+  String get legalViewOnline => 'オンラインで表示';
 
   @override
-  String get legalDocumentClose => 'Close';
+  String get legalDocumentClose => '閉じる';
 
   @override
-  String get legalDataDeletion => 'Data & Deletion';
+  String get legalDataDeletion => 'データと削除';
 
   @override
-  String get legalThirdParty => 'Third-Party Services';
+  String get legalThirdParty => 'サードパーティサービス';
 
   @override
-  String get legalAdvertisingConsent => 'Advertising & Consent';
+  String get legalAdvertisingConsent => '広告と同意';
 
   @override
-  String get legalDisclaimer => 'Legal Disclaimer';
+  String get legalDisclaimer => '免責事項';
 
   @override
-  String get legalDocumentLoadError => 'Could not load document.';
+  String get legalDocumentLoadError => '文書を読み込めませんでした。';
 
   @override
-  String get legalDocumentRetry => 'Retry';
+  String get legalDocumentRetry => '再試行';
 
   @override
   String get onboardingSkip => 'スキップ';
 
   @override
-  String get onboardingContinue => 'Continue →';
+  String get onboardingContinue => '次へ →';
 
   @override
   String get onboardingStep1Chap => '第I巻 — 第01章';
@@ -881,7 +870,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get onboardingStep4CombinedCheckbox => 'プライバシーポリシーと利用規約を読み、同意します。';
 
   @override
-  String get onboardingStep4Start => 'Start Meowoirs →';
+  String get onboardingStep4Start => 'Meowoirs を始める →';
 
   @override
   String get onboardingStep4Footer => 'MEOWOIRS • 個人アーカイブ';
@@ -953,13 +942,13 @@ class AppLocalizationsJa extends AppLocalizations {
   String get profileSettingsButton => '設定';
 
   @override
-  String get tooltipBack => 'Go back';
+  String get tooltipBack => '戻る';
 
   @override
-  String get semanticsSelected => 'selected';
+  String get semanticsSelected => '選択済み';
 
   @override
-  String get semanticsNotSelected => 'not selected';
+  String get semanticsNotSelected => '未選択';
 
   @override
   String get moodHappy => '嬉しい';
@@ -993,63 +982,62 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String addMemorySelectDate(String date) {
-    return 'Select date: $date';
+    return '日付を選択：$date';
   }
 
   @override
-  String get addMemoryCatEmptyAction => 'Add Cat';
+  String get addMemoryCatEmptyAction => '猫を追加';
 
   @override
   String memoryCatNoteLabel(String catName, String note) {
-    return '$catName\'s memory: $note';
+    return '$catNameの思い出：$note';
   }
 
   @override
-  String get storyNarrativeEmpty =>
-      'The little moments you share with your cats will eventually become your own story.';
+  String get storyNarrativeEmpty => '猫たちと過ごした小さな瞬間が、やがてあなた自身の物語になります。';
 
   @override
   String get storyNarrativeCatsNoMemories =>
-      'Your cats are here. Keep the first little moment you share with them.';
+      '猫たちはここにいます。一緒に過ごした最初の小さな瞬間を残しましょう。';
 
   @override
   String storyNarrativeSingleCat(String catName, int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count little moments',
-      one: '1 little moment',
+      other: '$countつの小さな瞬間',
+      one: '1つの小さな瞬間',
     );
-    return '$catName has $_temp0 kept here.';
+    return '$catNameには$_temp0がここに残されています。';
   }
 
   @override
   String storyNarrativeHomeAndStreet(int memoriesCount, int catsCount) {
-    return 'You\'ve gathered $memoriesCount little moments with $catsCount friends. Warm moments at home and little street stories together.';
+    return '$catsCount匹の仲間と$memoriesCountつの小さな瞬間を集めました。おうちの温かい時間と外の小さな物語が一緒にあります。';
   }
 
   @override
   String storyNarrativeGeneral(int memoriesCount, int catsCount) {
-    return 'You\'ve gathered $memoriesCount little moments with $catsCount cats. Over time, these moments form your Meowoirs story.';
+    return '$catsCount匹の猫と$memoriesCountつの小さな瞬間を集めました。時間とともに、これらの瞬間があなたのMeowoirsの物語になります。';
   }
 
   @override
-  String get legalTitlePrivacyPolicy => 'Privacy Policy';
+  String get legalTitlePrivacyPolicy => 'プライバシーポリシー';
 
   @override
-  String get legalTitleTermsOfService => 'Terms of Service';
+  String get legalTitleTermsOfService => '利用規約';
 
   @override
-  String get legalTitleDataDeletion => 'Data Deletion Policy';
+  String get legalTitleDataDeletion => 'データ削除ポリシー';
 
   @override
-  String get legalTitleThirdPartyServices => 'Third-Party Services';
+  String get legalTitleThirdPartyServices => 'サードパーティサービス';
 
   @override
-  String get legalTitleAdvertisingAndConsent => 'Advertising & Consent Policy';
+  String get legalTitleAdvertisingAndConsent => '広告と同意に関するポリシー';
 
   @override
-  String get legalTitleLegalDisclaimer => 'Legal Disclaimer';
+  String get legalTitleLegalDisclaimer => '免責事項';
 
   @override
   String get memoriesViewMenuLabel => '表示';
@@ -1176,235 +1164,505 @@ class AppLocalizationsJa extends AppLocalizations {
       'ローカルアーカイブの書き出しと復元、ファイル整合性の向上、ストレージ管理、データ消失防止機能を提供します。';
 
   @override
-  String get supporterPackBadge => 'サポーターパック';
+  String get legalConsentPrivacyCheckbox => 'プライバシーポリシーを読み、同意します。';
 
   @override
-  String get supporterCoreMessage => '物語を応援しよう。もっとたくさんの思い出を。';
+  String get legalConsentExitApp => 'アプリを終了';
 
   @override
-  String get supporterHeroHeadline => '物語を応援しよう。\nもっとたくさんの思い出を。';
-
-  @override
-  String get supporterHeroSubtitle => '広告のない穏やかな空間で、新しく追加されるすべてのクリエイティブ機能に90日間先行アクセスできます。';
-
-  @override
-  String get supporterIdentityTagline => 'すべての猫に物語があります。オフラインファーストなMeowoirsの成長を応援してください。';
-
-  @override
-  String get supporterStatusActive => 'サポーター有効';
-
-  @override
-  String get supporterBenefit1Title => '完全な広告なし体験';
-
-  @override
-  String get supporterBenefit1Desc => 'サポーターパックが有効な間、バナー広告や全画面広告は一切表示されません。';
-
-  @override
-  String get supporterBenefit2Title => '思い出コラージュへの即時アクセス';
-
-  @override
-  String get supporterBenefit2Desc => '90日間の先行アクセス期間中、9種類のレイアウトで写真コラージュを作成・保存できます。';
-
-  @override
-  String get supporterBenefit3Title => '新機能への90日間先行アクセス';
-
-  @override
-  String get supporterBenefit3Desc => '新しく登場するすべての機能を、一般公開の90日前からいち早く利用できます。';
-
-  @override
-  String get supporterBenefit4Title => '大切な思い出は消えません';
-
-  @override
-  String get supporterBenefit4Desc => 'サブスクリプションが終了しても、登録した猫や思い出、写真、保存済みコラージュが削除されることはありません。';
-
-  @override
-  String get supporterBenefit5Title => '猫の物語づくりを直接サポート';
-
-  @override
-  String get supporterBenefit5Desc => '基本機能を無料で保ちながら、新しいオフライン思い出機能の開発を支援できます。';
-
-  @override
-  String get supporterEarlyAccessTitle => '90日間先行アクセスの仕組み';
-
-  @override
-  String get supporterEarlyAccessTagline => 'サポーターはリリース時に90日間の先行アクセスが可能です。';
-
-  @override
-  String get supporterEarlyAccessPoint1 => '0日目：新機能はサポーターパックメンバーに即座に公開されます。';
-
-  @override
-  String get supporterEarlyAccessPoint2 => '1〜89日目：サポーターは全機能を利用でき、無料ユーザーには無料解放までのカウントダウンが表示されます。';
-
-  @override
-  String get supporterEarlyAccessPoint3 => '90日目以降：機能はすべてのMeowoirsユーザーに永久に無料解放されます。';
-
-  @override
-  String get supporterChoosePlanTitle => 'サポータープランを選択';
-
-  @override
-  String get supporterPlanMonthly => '月額サポーター';
-
-  @override
-  String get supporterPlanThreeMonths => '3ヶ月サポーター';
-
-  @override
-  String get supporterPlanSixMonths => '6ヶ月サポーター';
-
-  @override
-  String get supporterBillingMonthly => '毎月請求 • 自動更新';
-
-  @override
-  String get supporterBillingThreeMonths => '3ヶ月ごとに請求 • 自動更新';
-
-  @override
-  String get supporterBillingSixMonths => '6ヶ月ごとに請求 • 自動更新';
-
-  @override
-  String get supporterFreeTrialBadge => '3日間無料トライアル';
-
-  @override
-  String get supporterRenewalNotice => '現在の期間が終了する24時間前までにGoogle Playで解約しない限り、サブスクリプションは自動更新されます。';
-
-  @override
-  String get supporterPrimaryCta => 'サポーターになる';
-
-  @override
-  String get supporterRestorePurchases => '購入を復元';
-
-  @override
-  String get supporterManageSubscription => '定期購入を管理';
-
-  @override
-  String get supporterPurchaseSuccess => 'サポーターパックへようこそ！すべての特典が有効になりました。';
-
-  @override
-  String get supporterPurchaseCancelled => '購入がキャンセルされました。';
-
-  @override
-  String get supporterStoreUnavailable => '現在この端末ではGoogle Play請求サービスを利用できません。';
-
-  @override
-  String get supporterNetworkError => '購入確認中にネットワークエラーが発生しました。接続を確認してください。';
-
-  @override
-  String get supporterRestoreSuccess => 'サポーターパックのメンバーシップを復元しました。';
-
-  @override
-  String get supporterRestoreEmpty => '有効なサポーターパックの定期購入が見つかりませんでした。';
-
-  @override
-  String get supporterTransparencyNotice => '90日間の先行アクセス期間が終了すると、新機能はすべての方に無料で解放されます。期限切れで保存済みデータが消えることはありません。';
-
-  @override
-  String get badgeSupporterEarlyAccess => 'サポーター先行アクセス';
-
-  @override
-  String get badgeAvailableNow => '利用可能';
-
-  @override
-  String get badgeComingSoon => '近日公開';
-
-  @override
-  String earlyAccessCountdownDays(int days) {
-    return 'あと$days日ですべての方に無料解放';
+  String legalConsentVersionBadge(String version, String date) {
+    return '法的文書バージョン $version ・ 発効日 $date';
   }
 
   @override
-  String earlyAccessCountdownHours(int hours) {
-    return 'あと$hours時間ですべての方に無料解放';
+  String get legalConsentGateDescription =>
+      'プライバシーポリシーおよび利用規約を更新しました。Meowoirsを引き続きご利用いただくには、更新内容をご確認のうえ同意してください。';
+
+  @override
+  String get legalConsentGateTitle => 'プライバシーポリシーと利用規約の更新';
+
+  @override
+  String get legalConsentReadDocumentHint => 'タップして読む';
+
+  @override
+  String get legalConsentDeclinedNotice => 'Meowoirsをご利用いただくには、両方の文書への同意が必要です。';
+
+  @override
+  String get legalConsentReviewSectionTitle => '更新された文書を確認する';
+
+  @override
+  String get legalConsentAcceptContinue => '同意して続行';
+
+  @override
+  String get legalConsentTermsCheckbox => '利用規約を読み、同意します。';
+
+  @override
+  String get legalTitleKvkkNotice => 'KVKKプライバシー通知（トルコ語）';
+
+  @override
+  String get legalTitleGdprNotice => 'GDPRプライバシー通知（EU・EEA・英国）';
+
+  @override
+  String legalConsentVersionBadgePending(String version, String status) {
+    return '法的文書バージョン $version ・ 発効日：$status';
   }
 
   @override
-  String earlyAccessFreeUnlockDate(String date) {
-    return '無料解放日: $date';
+  String get premiumActiveReturnCta => 'Meowoirsに戻る';
+
+  @override
+  String get premiumActiveSubtitle => 'ご支援ありがとうございます。この端末でPremium特典が有効になっています。';
+
+  @override
+  String get premiumActiveTitle => 'Meowoirs Premium 有効';
+
+  @override
+  String get premiumBadge => 'MEOWOIRS PREMIUM';
+
+  @override
+  String get premiumBenefitAdFreeDesc =>
+      'Premium有効期間中はバナー広告やインタースティシャル広告なしでご利用いただけます。';
+
+  @override
+  String get premiumBenefitAdFreeTitle => '広告なし体験';
+
+  @override
+  String get premiumBenefitCollageDesc => '今後公開される思い出コラージュ機能のリリース後、すぐに利用できます。';
+
+  @override
+  String get premiumBenefitCollageTitle => '思い出コラージュ（近日公開）';
+
+  @override
+  String get premiumBenefitImmediateDesc =>
+      '提供中および今後公開されるPremium機能をリリースと同時にすぐ利用できます。';
+
+  @override
+  String get premiumBenefitImmediateTitle => 'Premium機能への即時アクセス';
+
+  @override
+  String get premiumBenefitsTitle => 'Premiumの特典';
+
+  @override
+  String get premiumBillingMonthly => '毎月請求';
+
+  @override
+  String get premiumBillingSixMonths => '6か月ごとに請求';
+
+  @override
+  String get premiumBillingThreeMonths => '3か月ごとに請求';
+
+  @override
+  String get premiumChoosePlanTitle => 'プランを選択';
+
+  @override
+  String premiumCtaStartTrial(int days) {
+    return '$days日間無料体験を開始';
   }
 
   @override
-  String get earlyAccessUnlockWithSupporter => 'サポーターパックで解放';
+  String premiumCtaSubscribe(String price) {
+    return '続ける • $price';
+  }
 
   @override
-  String get collageMarketingSubtitle => 'お気に入りの猫の写真を、温かみのある思い出コラージュに。';
+  String get premiumCtaSubscribeFallback => '登録する';
 
   @override
-  String get collageCreateCta => 'コラージュを作成';
+  String get premiumEntrySubtitle => '広告非表示・今後のPremium機能';
+
+  @override
+  String get premiumHeroPill => 'すべての猫に静かな思い出の居場所を';
+
+  @override
+  String get premiumHeroSubtitle =>
+      'Meowoirsを支援して、広告なしの快適な日記とPremium機能への即時アクセスを利用できます。';
+
+  @override
+  String get premiumHeroTitle => '途切れない猫の物語をそのままに';
+
+  @override
+  String get premiumManageSubscription => 'サブスクリプションを管理';
+
+  @override
+  String get premiumOfferingsLoading => 'ストアからプランを読み込んでいます...';
+
+  @override
+  String get premiumOfferingsUnavailable => '現在この端末ではストアのサブスクリプションプランを利用できません。';
+
+  @override
+  String get premiumPlanMonthly => '月額プラン';
+
+  @override
+  String get premiumPlanSixMonths => '6か月プラン';
+
+  @override
+  String get premiumPlanThreeMonths => '3か月プラン';
+
+  @override
+  String get premiumPurchaseAlreadyOwned => 'すでに有効なサブスクリプションをお持ちです。状態を更新しました。';
+
+  @override
+  String get premiumPurchaseCancelled => '購入がキャンセルされました。課金は行われていません。';
+
+  @override
+  String get premiumPurchaseFailed => '現在購入を完了できませんでした。後ほどもう一度お試しください。';
+
+  @override
+  String get premiumPurchaseInProgress => '別の購入または復元処理がすでに進行中です。';
+
+  @override
+  String get premiumPurchaseNetworkError =>
+      'ストアとの通信中にネットワークエラーが発生しました。接続をご確認のうえ再試行してください。';
+
+  @override
+  String get premiumPurchasePending =>
+      '購入はストアの確認待ちです。完了するとPremiumが自動的に有効になります。';
+
+  @override
+  String get premiumPurchaseSuccess =>
+      'Meowoirs Premiumへようこそ！サブスクリプションが有効になりました。';
+
+  @override
+  String get premiumRenewalNotice =>
+      '更新前にストアの規約に従ってアカウント設定から解約しない限り、サブスクリプションは自動更新されます。';
+
+  @override
+  String get premiumRestoreEmpty =>
+      'このストアアカウントで有効なPremiumサブスクリプションが見つかりませんでした。';
+
+  @override
+  String get premiumRestoreFailed => '現在購入を復元できません。もう一度お試しください。';
+
+  @override
+  String get premiumRestorePurchases => '購入を復元';
+
+  @override
+  String get premiumRestoreSuccess => 'Meowoirs Premiumのサブスクリプションを復元しました。';
+
+  @override
+  String get premiumTransparencyNotice =>
+      '猫のプロフィール、思い出、メモ、写真は常にお使いの端末内に保存されます。解約しても保存済みの記録は削除されません。';
+
+  @override
+  String premiumTrialBadge(int days) {
+    return '$days日間無料トライアル';
+  }
+
+  @override
+  String premiumTrialBillingDetail(int days, String price) {
+    return '対象ユーザーには$days日間の無料トライアルが付与され、期間終了後はキャンセルされない限り$priceが請求されます。';
+  }
+
+  @override
+  String get premiumActiveThanks =>
+      'Meowoirs Support Pack でのご支援、本当にありがとうございます！❤️';
+
+  @override
+  String get premiumActiveDescription =>
+      '猫たちの物語を残すお手伝いをありがとうございます。Premium特典がご利用いただけるようになりました。';
+
+  @override
+  String get premiumActiveBenefitsTitle => 'あなたのPremium特典';
+
+  @override
+  String get premiumActiveBenefitAdFree => '広告なしの体験';
+
+  @override
+  String get premiumActiveBenefitInstantAccess => 'Premium機能にすぐアクセス';
+
+  @override
+  String get premiumActiveBenefitNewFeatures => '新しいPremium機能に公開と同時にアクセス';
+
+  @override
+  String get premiumMembershipTitle => 'メンバーシップ情報';
+
+  @override
+  String get premiumDetailPlan => 'サブスクリプションプラン';
+
+  @override
+  String get premiumDetailStatus => 'サブスクリプションの状態';
+
+  @override
+  String get premiumDetailNextRenewal => '次回更新日';
+
+  @override
+  String get premiumDetailAccessUntil => '利用終了日';
+
+  @override
+  String get premiumDetailRenewalPrice => '更新料金';
+
+  @override
+  String get premiumStatusActiveRenewing => '有効・自動更新';
+
+  @override
+  String get premiumStatusTrial => '無料トライアル中・自動更新';
+
+  @override
+  String get premiumStatusCancelled => '解約済み・終了日まで有効';
+
+  @override
+  String get premiumStatusNonRenewing => '有効・自動更新なし';
+
+  @override
+  String get premiumStatusBillingIssue => '支払いの問題・お支払い方法をご確認ください';
+
+  @override
+  String get premiumDetailsPartial =>
+      '一部のサブスクリプション情報を現在ストアから取得できません。最新情報は「サブスクリプションを管理」からご確認ください。';
+
+  @override
+  String get premiumAutoRenewNoticeGooglePlay =>
+      'サブスクリプションは解約しない限り、請求期間ごとに自動更新されます。お支払いはGoogle Playアカウントに請求されます。サブスクリプションはGoogle Playの設定からいつでも管理・解約できます。';
+
+  @override
+  String premiumTrialDisclosure(int days, String price, String period) {
+    return '$days日間の無料トライアル：トライアル期間中は請求されません。初回料金（$price）はトライアル終了時にストアアカウントに請求されます。その後、解約しない限り$period$priceで自動更新されます。';
+  }
+
+  @override
+  String get premiumRenewalPeriodMonthly => '毎月';
+
+  @override
+  String get premiumRenewalPeriodThreeMonths => '3か月ごとに';
+
+  @override
+  String get premiumRenewalPeriodSixMonths => '6か月ごとに';
+
+  @override
+  String get diagnosticsConsentCheckbox =>
+      'アプリの安定性向上のため、任意の技術的エラーおよびクラッシュレポートの送信を許可します。この設定は任意であり、いつでも変更できます。';
+
+  @override
+  String get settingsDiagnosticsSectionTitle => '診断とクラッシュレポート';
+
+  @override
+  String get settingsDiagnosticsToggleTitle => '任意の技術的エラーおよびクラッシュレポート';
+
+  @override
+  String get settingsDiagnosticsToggleDescription =>
+      'アプリの安定性向上のため技術的なクラッシュ・エラーレポートのみを送信します。猫のプロフィール、思い出、写真は一切共有されません。いつでもオフにできます。';
+
+  @override
+  String get collageTitle => 'コラージュ';
+
+  @override
+  String get collageCreate => 'コラージュを作成';
+
+  @override
+  String get collageMyCollages => 'マイコラージュ';
+
+  @override
+  String get collageChooseTemplate => 'テンプレートを選択';
+
+  @override
+  String get collageChoosePhotos => '写真を選択';
+
+  @override
+  String get collageSelectFromMemories => '思い出から選択';
+
+  @override
+  String get collageSelectedPhotos => '選択した写真';
+
+  @override
+  String get collageReplacePhoto => '写真を置き換える';
+
+  @override
+  String get collageRemovePhoto => '写真を削除';
+
+  @override
+  String get collageReorderPhotos => '写真を並び替え';
+
+  @override
+  String get collagePreview => 'プレビュー';
+
+  @override
+  String get collageSave => 'コラージュを保存';
+
+  @override
+  String get collageExportPng => 'PNGを書き出す';
+
+  @override
+  String get collageShare => 'コラージュを共有';
+
+  @override
+  String get collageSaveToGallery => 'ギャラリーに保存';
+
+  @override
+  String get collageDelete => 'コラージュを削除';
+
+  @override
+  String get collageEmptyArchive => 'アーカイブは空です';
+
+  @override
+  String get collagePremiumEarlyAccess => 'Premium早期アクセス';
+
+  @override
+  String get collageComingSoon => '近日公開';
+
+  @override
+  String get collagePermissionDenied => '権限が拒否されました';
+
+  @override
+  String get collageExportFailed => '書き出しに失敗しました';
+
+  @override
+  String get collageSharingFailed => '共有に失敗しました';
+
+  @override
+  String get collageGallerySaveFailed => 'ギャラリーへの保存に失敗しました';
+
+  @override
+  String get collageRetry => '再試行';
+
+  @override
+  String get collageUnsavedChanges => '未保存の変更';
+
+  @override
+  String get collageDiscardChanges => '変更を破棄';
+
+  @override
+  String get collageEmptyArchiveSubtitle => '保存した猫の思い出コラージュがここに表示されます。';
+
+  @override
+  String get collageDeleteConfirmTitle => 'コラージュを削除しますか？';
+
+  @override
+  String get collageDeleteConfirmMessage =>
+      '保存したコラージュをMeowoirsから削除します。元のギャラリー写真や猫の思い出は削除されません。';
+
+  @override
+  String get collageUnsavedChangesMessage => '保存されていないコラージュの変更があります。破棄して閉じますか？';
+
+  @override
+  String get collageKeepEditing => '編集を続ける';
+
+  @override
+  String get collageSavedSuccess => 'コラージュを保存しました';
+
+  @override
+  String get collageExportSuccess => 'PNGを書き出しました';
+
+  @override
+  String get collageGallerySaveSuccess => 'ギャラリーに保存しました';
+
+  @override
+  String get collageShareSuccess => '共有の準備ができました';
+
+  @override
+  String get collageComingSoonDescription =>
+      '思い出コラージュは近日公開予定です。猫の思い出と写真は端末内に安全に保存されます。';
+
+  @override
+  String get collageEarlyAccessDescription =>
+      'Meowoirs Premiumで今すぐ思い出コラージュをアンロックするか、無料公開までお待ちください。';
+
+  @override
+  String collageFreeUnlockInDays(int days) {
+    return 'あと$days日で全員に無料公開';
+  }
+
+  @override
+  String collageFreeUnlockInHours(int hours) {
+    return 'あと$hours時間で全員に無料公開';
+  }
+
+  @override
+  String get collageUnlockWithPremium => 'Premiumでアンロック';
+
+  @override
+  String get collageEntitlementLoading => 'サブスクリプション状態を確認中...';
+
+  @override
+  String get collageEntitlementError =>
+      '現在サブスクリプション状態を確認できませんでした。保存済みコラージュは安全に保持されます。';
+
+  @override
+  String get collageReadOnlyArchiveNotice =>
+      '現在早期アクセスはロックされています。既存のコラージュの閲覧・共有・ギャラリー保存は引き続き可能です。';
+
+  @override
+  String collagePhotoCountStatus(int count, int max) {
+    return '$count / $max 枚';
+  }
+
+  @override
+  String collagePhotoCountRequirement(int min, int max) {
+    return 'このテンプレートでは$min〜$max枚の写真を選択してください。';
+  }
+
+  @override
+  String collageTemplateOverflowNotice(int count) {
+    return '選択した写真のうち$count枚はこのテンプレートに収まりませんが、選択リストに保持されます。';
+  }
+
+  @override
+  String get collageFromDeviceGallery => '端末のギャラリー';
+
+  @override
+  String get collageNoMemoryPhotos => '選択できる猫の思い出写真はまだありません。';
+
+  @override
+  String get collageBrokenPhotoNotice => '一部の写真ファイルがこの端末で利用できなくなっています。';
+
+  @override
+  String get collageSlotTapHint => '写真枠をタップして置き換えまたは削除できます。';
+
+  @override
+  String get collageMoveLeft => '前へ移動';
+
+  @override
+  String get collageMoveRight => '後ろへ移動';
+
+  @override
+  String get collageOpen => '開く';
+
+  @override
+  String get collageEdit => '編集';
+
+  @override
+  String get collageConfirm => '確定';
+
+  @override
+  String get collageCancel => 'キャンセル';
 
   @override
   String get collageTemplateClassicGrid => 'クラシックグリッド';
 
   @override
-  String get collageTemplateTwoPhoto => '2枚ストーリー';
+  String get collageTemplateTwoPhoto => '写真2枚';
 
   @override
-  String get collageTemplateThreePhoto => '3枚モザイク';
+  String get collageTemplateThreePhoto => '写真3枚';
 
   @override
-  String get collageTemplateFourPhoto => '4枚グリッド';
+  String get collageTemplateFourPhotoGrid => '4枚グリッド';
 
   @override
-  String get collageTemplateFivePhoto => '5枚ギャラリー';
+  String get collageTemplateFivePhoto => '写真5枚';
 
   @override
-  String get collageTemplateSixPhoto => '6枚アーカイブ';
+  String get collageTemplateSixPhoto => '写真6枚';
 
   @override
   String get collageTemplateVerticalStory => '縦型ストーリー';
 
   @override
-  String get collageTemplatePolaroid => 'ポラロイド風';
+  String get collageTemplatePolaroid => 'ポラロイド';
 
   @override
-  String get collageTemplateMemoryBoard => 'メモリーボード';
+  String get collageTemplateMemoryBoard => '思い出ボード';
 
   @override
-  String collagePhotoCountError(int min, int max) {
-    return 'このレイアウトには$min〜$max枚の写真を選択してください。';
+  String get profileCollageTitle => 'Memory Collage';
+
+  @override
+  String get profileCollageSubtitle => '写真からオリジナルのコラージュを作成できます。';
+
+  @override
+  String get profileCollageLaunchPending => '90日間の先行アクセス期間はリリース日に開始されます。';
+
+  @override
+  String profileCollageCountdown(int days, int hours, int minutes) {
+    return '全員無料公開まで残り$days日$hours時間$minutes分';
   }
-
-  @override
-  String get collagePhotosSectionTitle => '選択した写真';
-
-  @override
-  String get collageAddPhotosCta => '写真を追加';
-
-  @override
-  String get collageTemplatesSectionTitle => 'レイアウトテンプレート';
-
-  @override
-  String get collageIncludeTextToggle => '任意のテキストと日付を追加';
-
-  @override
-  String get collageQuoteFavoriteMoments => 'お気に入りの瞬間';
-
-  @override
-  String get collageQuoteLittlePaws => '小さな肉球、大きな思い出';
-
-  @override
-  String get collageQuoteStoryWorthKeeping => '残しておきたい物語';
-
-  @override
-  String get collageCustomCaptionLabel => '任意のキャプション';
-
-  @override
-  String get collageDateLabel => '任意の日付テキスト';
-
-  @override
-  String get collageIncludeBrandingToggle => 'Meowoirsの控えめな署名を入れる';
-
-  @override
-  String get collageSaveCta => 'コラージュを保存';
-
-  @override
-  String get collageExportShareCta => 'PNGを書き出す';
-
-  @override
-  String get collageSaveSuccess => 'コラージュを端末のアーカイブに保存しました。';
-
-  @override
-  String get collageExportSuccess => '高解像度コラージュを書き出しました。';
-
-  @override
-  String get collageExportFailed => 'コラージュ画像を生成できませんでした。もう一度お試しください。';
-
-  @override
-  String get collageSavedArchiveTitle => '保存済みコラージュ';
 }

@@ -286,7 +286,10 @@ class _FilterEmptyMemoriesCard extends StatelessWidget {
     final spacing = context.meowoirsSpacing;
     final shapes = context.meowoirsShapes;
     final l10n = AppLocalizations.of(context);
-    final catName = cat?.name ?? 'Bu kedi';
+    final catName = cat?.name ??
+        (Localizations.localeOf(context).languageCode == 'tr'
+            ? 'Bu kedi'
+            : 'This cat');
 
     return MeowoirsCard(
       shape: shapes.largeShape,

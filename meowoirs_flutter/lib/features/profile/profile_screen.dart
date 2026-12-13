@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,17 +7,15 @@ import '../../core/theme/meowoirs_theme.dart';
 import '../../data/models/cat.dart';
 import '../../data/models/user_profile.dart';
 import '../../data/providers/database_provider.dart';
-import '../../domain/early_access/early_access_engine.dart';
-import '../../domain/early_access/feature_access_metadata.dart';
-import '../../domain/early_access/feature_registry.dart';
 import '../../domain/story/story_metrics.dart';
 import '../../domain/story/story_metrics_calculator.dart';
-import '../../services/subscription/supporter_membership_models.dart';
-import '../../services/subscription/supporter_membership_service.dart';
+import '../../services/photo_picker/local_photo_storage.dart';
+import '../../services/purchases/revenuecat_providers.dart';
 import '../../widgets/meowoirs_card.dart';
 import '../../widgets/subtle_motion.dart';
 import '../collage/collage_screen.dart';
-import '../supporter/supporter_paywall_screen.dart';
+import '../collage/widgets/profile_collage_card.dart';
+import '../premium/premium_paywall_screen.dart';
 import 'coming_soon_screen.dart';
 import 'limanex_apps_showcase_screen.dart';
 import 'profile_avatars.dart';
@@ -34,8 +31,8 @@ class ProfileScreen extends ConsumerStatefulWidget {
     required this.onNavigateToCatDetail,
     this.onNavigateToOtherApps,
     this.onNavigateToComingSoon,
-    this.onNavigateToSupporterPack,
     this.onNavigateToCollage,
+    this.onNavigateToPremium,
   });
 
   final VoidCallback onNavigateToSettings;
@@ -44,8 +41,8 @@ class ProfileScreen extends ConsumerStatefulWidget {
   final ValueChanged<String> onNavigateToCatDetail;
   final VoidCallback? onNavigateToOtherApps;
   final VoidCallback? onNavigateToComingSoon;
-  final VoidCallback? onNavigateToSupporterPack;
   final VoidCallback? onNavigateToCollage;
+  final VoidCallback? onNavigateToPremium;
 
   @override
   ConsumerState<ProfileScreen> createState() => _ProfileScreenState();
@@ -89,25 +86,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       }
       Navigator.of(context).push(
         MaterialPageRoute(
-          builder: (routeContext) => ComingSoonScreen(
-            onBack: () => Navigator.of(routeContext).pop(),
-          ),
-        ),
-      );
-    });
-  }
-
-  void _handleNavigateToSupporterPack() {
-    _runGuardedNavigation(() {
-      if (widget.onNavigateToSupporterPack != null) {
-        widget.onNavigateToSupporterPack!();
-        return;
-      }
-      Navigator.of(context).push(
-        MaterialPageRoute(
-          builder: (routeContext) => SupporterPaywallScreen(
-            onBack: () => Navigator.of(routeContext).pop(),
-          ),
+          builder: (routeContext) =>
+              ComingSoonScreen(onBack: () => Navigator.of(routeContext).pop()),
         ),
       );
     });
@@ -120,8 +100,20 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         return;
       }
       Navigator.of(context).push(
+        MaterialPageRoute(builder: (routeContext) => const CollageScreen()),
+      );
+    });
+  }
+
+  void _handleNavigateToPremium() {
+    _runGuardedNavigation(() {
+      if (widget.onNavigateToPremium != null) {
+        widget.onNavigateToPremium!();
+        return;
+      }
+      Navigator.of(context).push(
         MaterialPageRoute(
-          builder: (routeContext) => CollageScreen(
+          builder: (routeContext) => PremiumPaywallScreen(
             onBack: () => Navigator.of(routeContext).pop(),
           ),
         ),
@@ -138,10 +130,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         onSave: (newNickname, newAvatarId) async {
           final prefs = ref.read(preferencesRepositoryProvider);
           await prefs.setUserProfile(
-            profile.copyWith(
-              nickname: newNickname,
-              avatarId: newAvatarId,
-            ),
+            profile.copyWith(nickname: newNickname, avatarId: newAvatarId),
           );
         },
       ),
@@ -168,6 +157,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     final profileAsync = ref.watch(userProfileStreamProvider);
     final catsAsync = ref.watch(catsStreamProvider);
     final memoriesAsync = ref.watch(allMemoriesStreamProvider);
+    final isPremium = ref.watch(isPremiumProvider);
 
     final colors = context.meowoirsColors;
     final spacing = context.meowoirsSpacing;
@@ -176,8 +166,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     final cats = catsAsync.value ?? [];
     final memories = memoriesAsync.value ?? [];
 
-    final favoriteCat =
-        cats.firstWhereOrNull((c) => c.id == profile.favoriteCatId);
+    final favoriteCat = cats.firstWhereOrNull(
+      (c) => c.id == profile.favoriteCatId,
+    );
     final storyMetrics = StoryMetricsCalculator.calculate(cats, memories);
 
     return Scaffold(
@@ -232,6 +223,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               ),
               SizedBox(height: spacing.medium),
 
+              // 5b. Memory Collage Entry (strictly entitlement-gated: Free users only)
+              ProfileCollageEntrySection(
+                onTap: _handleNavigateToCollage,
+                bottomSpacing: spacing.medium,
+              ),
+
               // 6. Button 2 — Coming Soon
               _ComingSoonEntryCard(
                 key: const Key('profile_coming_soon_button'),
@@ -239,17 +236,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               ),
               SizedBox(height: spacing.medium),
 
-              // 7. Supporter Pack Membership Card
-              _SupporterPackEntryCard(
-                key: const Key('profile_supporter_pack_button'),
-                onTap: _handleNavigateToSupporterPack,
-              ),
-              SizedBox(height: spacing.medium),
-
-              // 8. Memory Collage Feature Card (90-Day Early Access)
-              _CollageEntryCard(
-                key: const Key('profile_collage_button'),
-                onTap: _handleNavigateToCollage,
+              // 7. Meowoirs Premium Paywall Entry
+              _PremiumEntryCard(
+                key: const Key('profile_premium_entry_button'),
+                isPremiumActive: isPremium,
+                onTap: _handleNavigateToPremium,
               ),
             ],
           ),
@@ -302,10 +293,7 @@ class _ProfileHeaderCard extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: avatar.backgroundColor,
                       shape: BoxShape.circle,
-                      border: Border.all(
-                        color: colors.orange,
-                        width: 3,
-                      ),
+                      border: Border.all(color: colors.orange, width: 3),
                       boxShadow: [
                         BoxShadow(
                           color: colors.orange.withValues(alpha: 0.15),
@@ -326,7 +314,10 @@ class _ProfileHeaderCard extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: colors.orange,
                       shape: BoxShape.circle,
-                      border: Border.all(color: colors.cardBackground, width: 2),
+                      border: Border.all(
+                        color: colors.cardBackground,
+                        width: 2,
+                      ),
                     ),
                     child: const Icon(
                       Icons.edit,
@@ -345,9 +336,9 @@ class _ProfileHeaderCard extends StatelessWidget {
             child: Text(
               displayName,
               style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: colors.textPrimary,
-                  ),
+                fontWeight: FontWeight.bold,
+                color: colors.textPrimary,
+              ),
               textAlign: TextAlign.center,
             ),
           ),
@@ -355,9 +346,9 @@ class _ProfileHeaderCard extends StatelessWidget {
 
           Text(
             l10n.profileSubtitle,
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: colors.textSecondary,
-                ),
+            style: Theme.of(
+              context,
+            ).textTheme.bodyMedium?.copyWith(color: colors.textSecondary),
             textAlign: TextAlign.center,
           ),
           SizedBox(height: spacing.medium),
@@ -367,9 +358,7 @@ class _ProfileHeaderCard extends StatelessWidget {
             style: OutlinedButton.styleFrom(
               foregroundColor: colors.textPrimary,
               side: BorderSide(color: colors.cardBorder),
-              shape: RoundedRectangleBorder(
-                borderRadius: shapes.mediumRadius,
-              ),
+              shape: RoundedRectangleBorder(borderRadius: shapes.mediumRadius),
               minimumSize: const Size(120, 44),
             ),
             icon: const Icon(Icons.edit_outlined, size: 18),
@@ -411,9 +400,9 @@ class _FavoriteCatSection extends StatelessWidget {
           child: Text(
             l10n.favoriteCatSectionTitle,
             style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: colors.textPrimary,
-                ),
+              fontWeight: FontWeight.bold,
+              color: colors.textPrimary,
+            ),
           ),
         ),
         SizedBox(height: spacing.small),
@@ -441,54 +430,68 @@ class _FavoriteCatSection extends StatelessWidget {
                           shape: BoxShape.circle,
                         ),
                         clipBehavior: Clip.antiAlias,
-                        child: favoriteCat!.photoUri != null &&
+                        child:
+                            favoriteCat!.photoUri != null &&
                                 favoriteCat!.photoUri!.isNotEmpty
-                            ? _buildImage(favoriteCat!.photoUri!)
-                            : Icon(Icons.pets_outlined,
-                                size: 32, color: colors.sage),
+                            ? _buildImage(context, favoriteCat!.photoUri!)
+                            : Icon(
+                                Icons.pets_outlined,
+                                size: 32,
+                                color: colors.sage,
+                              ),
                       ),
                       SizedBox(width: spacing.medium),
 
                       Expanded(
+                        flex: 2,
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Row(
                               children: [
-                                Text(
-                                  favoriteCat!.name,
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .titleMedium
-                                      ?.copyWith(
-                                        fontWeight: FontWeight.bold,
-                                        color: colors.textPrimary,
-                                      ),
+                                Flexible(
+                                  child: Text(
+                                    favoriteCat!.name,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleMedium
+                                        ?.copyWith(
+                                          fontWeight: FontWeight.bold,
+                                          color: colors.textPrimary,
+                                        ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
                                 ),
                                 SizedBox(width: spacing.extraSmall),
-                                Icon(Icons.favorite,
-                                    size: 16, color: colors.orange),
+                                Icon(
+                                  Icons.favorite,
+                                  size: 16,
+                                  color: colors.orange,
+                                ),
                               ],
                             ),
                             SizedBox(height: spacing.extraSmall),
                             Text(
                               typeLabel,
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .labelMedium
-                                  ?.copyWith(
-                                    color: colors.textSecondary,
-                                  ),
+                              style: Theme.of(context).textTheme.labelMedium
+                                  ?.copyWith(color: colors.textSecondary),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                             ),
                           ],
                         ),
                       ),
 
-                      TextButton(
-                        onPressed: onChangeFavorite,
-                        child: Text(
-                          l10n.favoriteCatChangeButton,
-                          style: TextStyle(color: colors.orange),
+                      Flexible(
+                        child: TextButton(
+                          onPressed: onChangeFavorite,
+                          child: Text(
+                            l10n.favoriteCatChangeButton,
+                            style: TextStyle(color: colors.orange),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
                       ),
                     ],
@@ -504,8 +507,8 @@ class _FavoriteCatSection extends StatelessWidget {
                       Text(
                         l10n.favoriteCatNoneSelected,
                         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                              color: colors.textSecondary,
-                            ),
+                          color: colors.textSecondary,
+                        ),
                         textAlign: TextAlign.center,
                       ),
                       SizedBox(height: spacing.small),
@@ -532,8 +535,8 @@ class _FavoriteCatSection extends StatelessWidget {
                     Text(
                       l10n.favoriteCatEmptyTitle,
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                            color: colors.textSecondary,
-                          ),
+                        color: colors.textSecondary,
+                      ),
                       textAlign: TextAlign.center,
                     ),
                     SizedBox(height: spacing.small),
@@ -558,7 +561,7 @@ class _FavoriteCatSection extends StatelessWidget {
     );
   }
 
-  Widget _buildImage(String uri) {
+  Widget _buildImage(BuildContext context, String uri) {
     try {
       if (uri.startsWith('http://') || uri.startsWith('https://')) {
         return Image.network(
@@ -568,11 +571,14 @@ class _FavoriteCatSection extends StatelessWidget {
               const Icon(Icons.pets_outlined, size: 32),
         );
       }
-      final file = File(uri);
-      if (file.existsSync()) {
+      final file = LocalPhotoStorage.resolveExistingFileSync(uri);
+      if (file != null) {
+        final dpr = MediaQuery.devicePixelRatioOf(context).clamp(1.0, 3.0);
+        final targetWidth = (64 * dpr).round();
         return Image.file(
           file,
           fit: BoxFit.cover,
+          cacheWidth: targetWidth,
           errorBuilder: (_, __, ___) =>
               const Icon(Icons.pets_outlined, size: 32),
         );
@@ -583,10 +589,7 @@ class _FavoriteCatSection extends StatelessWidget {
 }
 
 class _MyStorySection extends StatelessWidget {
-  const _MyStorySection({
-    required this.metrics,
-    required this.onViewFullStory,
-  });
+  const _MyStorySection({required this.metrics, required this.onViewFullStory});
 
   final StoryMetrics metrics;
   final VoidCallback onViewFullStory;
@@ -606,9 +609,9 @@ class _MyStorySection extends StatelessWidget {
           child: Text(
             l10n.myStorySectionTitle,
             style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: colors.textPrimary,
-                ),
+              fontWeight: FontWeight.bold,
+              color: colors.textPrimary,
+            ),
           ),
         ),
         SizedBox(height: spacing.small),
@@ -619,45 +622,52 @@ class _MyStorySection extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Builder(builder: (context) {
-                final narrative = metrics.getLocalizedNarrative(l10n);
-                if (narrative.isEmpty) return const SizedBox.shrink();
-                return Padding(
-                  padding: EdgeInsets.only(bottom: spacing.medium),
-                  child: Text(
-                    narrative,
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: colors.textPrimary,
-                          height: 1.5,
-                        ),
-                  ),
-                );
-              }),
+              Builder(
+                builder: (context) {
+                  final narrative = metrics.getLocalizedNarrative(l10n);
+                  if (narrative.isEmpty) return const SizedBox.shrink();
+                  return Padding(
+                    padding: EdgeInsets.only(bottom: spacing.medium),
+                    child: Text(
+                      narrative,
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: colors.textPrimary,
+                        height: 1.5,
+                      ),
+                    ),
+                  );
+                },
+              ),
 
               // 4 Stat boxes
               Row(
                 children: [
                   Expanded(
                     child: _StatBox(
-                        label: l10n.statCats, value: '${metrics.totalCats}'),
+                      label: l10n.statCats,
+                      value: '${metrics.totalCats}',
+                    ),
                   ),
                   SizedBox(width: spacing.small),
                   Expanded(
                     child: _StatBox(
-                        label: l10n.statMemories,
-                        value: '${metrics.totalMemories}'),
+                      label: l10n.statMemories,
+                      value: '${metrics.totalMemories}',
+                    ),
                   ),
                   SizedBox(width: spacing.small),
                   Expanded(
                     child: _StatBox(
-                        label: l10n.statHome,
-                        value: '${metrics.homeCatsCount}'),
+                      label: l10n.statHome,
+                      value: '${metrics.homeCatsCount}',
+                    ),
                   ),
                   SizedBox(width: spacing.small),
                   Expanded(
                     child: _StatBox(
-                        label: l10n.statStreet,
-                        value: '${metrics.streetCatsCount}'),
+                      label: l10n.statStreet,
+                      value: '${metrics.streetCatsCount}',
+                    ),
                   ),
                 ],
               ),
@@ -673,25 +683,36 @@ class _MyStorySection extends StatelessWidget {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Row(
-                        children: [
-                          Icon(Icons.auto_awesome_outlined,
-                              size: 20, color: colors.orange),
-                          SizedBox(width: spacing.small),
-                          Text(
-                            l10n.myStoryViewAll,
-                            style: Theme.of(context)
-                                .textTheme
-                                .bodyMedium
-                                ?.copyWith(
-                                  fontWeight: FontWeight.w600,
-                                  color: colors.orange,
-                                ),
-                          ),
-                        ],
+                      Flexible(
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.auto_awesome_outlined,
+                              size: 20,
+                              color: colors.orange,
+                            ),
+                            SizedBox(width: spacing.small),
+                            Flexible(
+                              child: Text(
+                                l10n.myStoryViewAll,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: Theme.of(context).textTheme.bodyMedium
+                                    ?.copyWith(
+                                      fontWeight: FontWeight.w600,
+                                      color: colors.orange,
+                                    ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                      Icon(Icons.arrow_forward_ios,
-                          size: 16, color: colors.orange),
+                      SizedBox(width: spacing.small),
+                      Icon(
+                        Icons.arrow_forward_ios,
+                        size: 16,
+                        color: colors.orange,
+                      ),
                     ],
                   ),
                 ),
@@ -726,16 +747,16 @@ class _StatBox extends StatelessWidget {
           Text(
             value,
             style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: colors.orange,
-                ),
+              fontWeight: FontWeight.bold,
+              color: colors.orange,
+            ),
           ),
           const SizedBox(height: 2),
           Text(
             label,
-            style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  color: colors.textSecondary,
-                ),
+            style: Theme.of(
+              context,
+            ).textTheme.labelSmall?.copyWith(color: colors.textSecondary),
           ),
         ],
       ),
@@ -774,20 +795,26 @@ class _SettingsEntryCard extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    Icon(Icons.settings_outlined,
-                        size: 24, color: colors.textPrimary),
+                    Icon(
+                      Icons.settings_outlined,
+                      size: 24,
+                      color: colors.textPrimary,
+                    ),
                     SizedBox(width: spacing.medium),
                     Text(
                       l10n.profileSettingsButton,
                       style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                            fontWeight: FontWeight.w500,
-                            color: colors.textPrimary,
-                          ),
+                        fontWeight: FontWeight.w500,
+                        color: colors.textPrimary,
+                      ),
                     ),
                   ],
                 ),
-                Icon(Icons.arrow_forward_ios,
-                    size: 16, color: colors.textTertiary),
+                Icon(
+                  Icons.arrow_forward_ios,
+                  size: 16,
+                  color: colors.textTertiary,
+                ),
               ],
             ),
           ),
@@ -798,10 +825,7 @@ class _SettingsEntryCard extends StatelessWidget {
 }
 
 class _TryOtherAppsEntryCard extends StatelessWidget {
-  const _TryOtherAppsEntryCard({
-    super.key,
-    required this.onTap,
-  });
+  const _TryOtherAppsEntryCard({super.key, required this.onTap});
 
   final VoidCallback onTap;
 
@@ -814,7 +838,8 @@ class _TryOtherAppsEntryCard extends StatelessWidget {
 
     return Semantics(
       button: true,
-      label: '${l10n.profileTryOtherAppsTitle}. ${l10n.profileTryOtherAppsSubtitle}',
+      label:
+          '${l10n.profileTryOtherAppsTitle}. ${l10n.profileTryOtherAppsSubtitle}',
       child: MeowoirsCard(
         shape: shapes.largeShape,
         backgroundColor: colors.cardBackground,
@@ -851,26 +876,22 @@ class _TryOtherAppsEntryCard extends StatelessWidget {
                       Text(
                         l10n.profileTryOtherAppsTitle,
                         style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                              fontWeight: FontWeight.w600,
-                              color: colors.textPrimary,
-                            ),
+                          fontWeight: FontWeight.w600,
+                          color: colors.textPrimary,
+                        ),
                       ),
                       const SizedBox(height: 2),
                       Text(
                         l10n.profileTryOtherAppsSubtitle,
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              color: colors.textSecondary,
-                            ),
+                          color: colors.textSecondary,
+                        ),
                       ),
                     ],
                   ),
                 ),
                 SizedBox(width: spacing.small),
-                Icon(
-                  Icons.arrow_forward_ios,
-                  size: 16,
-                  color: colors.orange,
-                ),
+                Icon(Icons.arrow_forward_ios, size: 16, color: colors.orange),
               ],
             ),
           ),
@@ -881,10 +902,7 @@ class _TryOtherAppsEntryCard extends StatelessWidget {
 }
 
 class _ComingSoonEntryCard extends StatelessWidget {
-  const _ComingSoonEntryCard({
-    super.key,
-    required this.onTap,
-  });
+  const _ComingSoonEntryCard({super.key, required this.onTap});
 
   final VoidCallback onTap;
 
@@ -897,7 +915,8 @@ class _ComingSoonEntryCard extends StatelessWidget {
 
     return Semantics(
       button: true,
-      label: '${l10n.profileComingSoonTitle}. ${l10n.profileComingSoonSubtitle}',
+      label:
+          '${l10n.profileComingSoonTitle}. ${l10n.profileComingSoonSubtitle}',
       child: MeowoirsCard(
         shape: shapes.largeShape,
         backgroundColor: colors.cardBackground,
@@ -934,26 +953,22 @@ class _ComingSoonEntryCard extends StatelessWidget {
                       Text(
                         l10n.profileComingSoonTitle,
                         style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                              fontWeight: FontWeight.w600,
-                              color: colors.textPrimary,
-                            ),
+                          fontWeight: FontWeight.w600,
+                          color: colors.textPrimary,
+                        ),
                       ),
                       const SizedBox(height: 2),
                       Text(
                         l10n.profileComingSoonSubtitle,
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              color: colors.textSecondary,
-                            ),
+                          color: colors.textSecondary,
+                        ),
                       ),
                     ],
                   ),
                 ),
                 SizedBox(width: spacing.small),
-                Icon(
-                  Icons.arrow_forward_ios,
-                  size: 16,
-                  color: colors.lavender,
-                ),
+                Icon(Icons.arrow_forward_ios, size: 16, color: colors.lavender),
               ],
             ),
           ),
@@ -963,147 +978,15 @@ class _ComingSoonEntryCard extends StatelessWidget {
   }
 }
 
-class _SupporterPackEntryCard extends StatelessWidget {
-  const _SupporterPackEntryCard({
+class _PremiumEntryCard extends StatelessWidget {
+  const _PremiumEntryCard({
     super.key,
+    required this.isPremiumActive,
     required this.onTap,
   });
 
+  final bool isPremiumActive;
   final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final spacing = context.meowoirsSpacing;
-    final shapes = context.meowoirsShapes;
-    final l10n = AppLocalizations.of(context);
-
-    return StreamBuilder<SupporterMembershipState>(
-      stream: SupporterMembershipService.instance.stateStream,
-      initialData: SupporterMembershipService.instance.state,
-      builder: (context, snapshot) {
-        final isActive = snapshot.data?.isSupporterActive ?? false;
-
-        return Semantics(
-          button: true,
-          label: '${l10n.supporterPackBadge}. ${l10n.supporterCoreMessage}',
-          child: Container(
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [
-                  Color(0xFF231C18),
-                  Color(0xFF2E241E),
-                ],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              borderRadius: shapes.largeRadius,
-              border: Border.all(
-                color: const Color(0xFFE0A94E).withValues(alpha: 0.45),
-              ),
-            ),
-            child: Material(
-              color: Colors.transparent,
-              child: InkWell(
-                onTap: onTap,
-                borderRadius: shapes.largeRadius,
-                child: Padding(
-                  padding: EdgeInsets.all(spacing.medium),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 44,
-                        height: 44,
-                        decoration: BoxDecoration(
-                          color:
-                              const Color(0xFFE0A94E).withValues(alpha: 0.16),
-                          borderRadius: shapes.mediumRadius,
-                        ),
-                        child: const Icon(
-                          Icons.workspace_premium_rounded,
-                          size: 24,
-                          color: Color(0xFFE0A94E),
-                        ),
-                      ),
-                      SizedBox(width: spacing.medium),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                Flexible(
-                                  child: Text(
-                                    l10n.supporterPackBadge,
-                                    style: const TextStyle(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w800,
-                                      letterSpacing: 0.9,
-                                      color: Color(0xFFE0A94E),
-                                    ),
-                                  ),
-                                ),
-                                if (isActive) ...[
-                                  const SizedBox(width: 8),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 6,
-                                      vertical: 2,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: const Color(0xFF81B29A)
-                                          .withValues(alpha: 0.2),
-                                      borderRadius: BorderRadius.circular(4),
-                                    ),
-                                    child: Text(
-                                      l10n.supporterStatusActive,
-                                      style: const TextStyle(
-                                        fontSize: 10,
-                                        fontWeight: FontWeight.w700,
-                                        color: Color(0xFF81B29A),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ],
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              l10n.supporterCoreMessage,
-                              style: const TextStyle(
-                                fontSize: 13,
-                                color: Color(0xFFF6EFE8),
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      SizedBox(width: spacing.small),
-                      const Icon(
-                        Icons.arrow_forward_ios,
-                        size: 16,
-                        color: Color(0xFFE0A94E),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        );
-      },
-    );
-  }
-}
-
-class _CollageEntryCard extends StatelessWidget {
-  const _CollageEntryCard({
-    super.key,
-    required this.onTap,
-  });
-
-  final VoidCallback onTap;
-  static const EarlyAccessEngine _engine = EarlyAccessEngine();
 
   @override
   Widget build(BuildContext context) {
@@ -1112,126 +995,77 @@ class _CollageEntryCard extends StatelessWidget {
     final shapes = context.meowoirsShapes;
     final l10n = AppLocalizations.of(context);
 
-    return StreamBuilder<SupporterMembershipState>(
-      stream: SupporterMembershipService.instance.stateStream,
-      initialData: SupporterMembershipService.instance.state,
-      builder: (context, snapshot) {
-        final isSupporter = snapshot.data?.isSupporterActive ?? false;
-        final evaluation = _engine.evaluate(
-          feature: MeowoirsFeatureRegistry.collageFeature,
-          hasSupporterEntitlement: isSupporter,
-        );
+    final accentColor = isPremiumActive ? colors.sage : colors.orange;
+    final containerColor = isPremiumActive
+        ? colors.accentSageContainer
+        : colors.accentOrangeContainer;
+    final title = isPremiumActive ? l10n.premiumActiveTitle : l10n.premiumBadge;
+    final subtitle = isPremiumActive
+        ? l10n.premiumActiveSubtitle
+        : l10n.premiumEntrySubtitle;
 
-        final isEarlyAccessLocked = evaluation.visibilityStatus ==
-            FeatureVisibilityStatus.supporterEarlyAccess;
-
-        return Semantics(
-          button: true,
-          label: '${l10n.comingSoonFeature1Title}. ${l10n.collageMarketingSubtitle}',
-          child: MeowoirsCard(
-            shape: shapes.largeShape,
-            backgroundColor: colors.cardBackground,
-            borderColor: colors.orange.withValues(alpha: 0.35),
-            padding: EdgeInsets.symmetric(
-              horizontal: spacing.medium,
-              vertical: spacing.small,
-            ),
-            child: InkWell(
-              onTap: onTap,
-              borderRadius: shapes.largeRadius,
-              child: Padding(
-                padding: EdgeInsets.symmetric(vertical: spacing.small),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 44,
-                      height: 44,
-                      decoration: BoxDecoration(
-                        color: colors.accentOrangeContainer,
-                        borderRadius: shapes.mediumRadius,
-                      ),
-                      child: Icon(
-                        Icons.auto_awesome_mosaic_rounded,
-                        size: 24,
-                        color: colors.orange,
-                      ),
-                    ),
-                    SizedBox(width: spacing.medium),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Wrap(
-                            spacing: 6,
-                            runSpacing: 4,
-                            crossAxisAlignment: WrapCrossAlignment.center,
-                            children: [
-                              Text(
-                                l10n.comingSoonFeature1Title,
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .bodyLarge
-                                    ?.copyWith(
-                                      fontWeight: FontWeight.w600,
-                                      color: colors.textPrimary,
-                                    ),
-                              ),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 6,
-                                  vertical: 2,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: isEarlyAccessLocked
-                                      ? colors.accentOrangeContainer
-                                      : colors.accentSageContainer,
-                                  borderRadius: BorderRadius.circular(4),
-                                ),
-                                child: Text(
-                                  isEarlyAccessLocked
-                                      ? l10n.badgeSupporterEarlyAccess
-                                      : l10n.badgeAvailableNow,
-                                  style: TextStyle(
-                                    fontSize: 9.5,
-                                    fontWeight: FontWeight.w800,
-                                    color: isEarlyAccessLocked
-                                        ? colors.orange
-                                        : colors.sage,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            isEarlyAccessLocked
-                                ? l10n.earlyAccessCountdownDays(
-                                    evaluation.remainingDays,
-                                  )
-                                : l10n.collageMarketingSubtitle,
-                            style: Theme.of(context)
-                                .textTheme
-                                .bodySmall
-                                ?.copyWith(
-                                  color: colors.textSecondary,
-                                ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    SizedBox(width: spacing.small),
-                    Icon(
-                      Icons.arrow_forward_ios,
-                      size: 16,
-                      color: colors.orange,
-                    ),
-                  ],
+    return Semantics(
+      button: true,
+      label: '$title. $subtitle',
+      child: MeowoirsCard(
+        shape: shapes.largeShape,
+        backgroundColor: colors.cardBackground,
+        borderColor: accentColor.withValues(alpha: 0.4),
+        padding: EdgeInsets.symmetric(
+          horizontal: spacing.medium,
+          vertical: spacing.small,
+        ),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: shapes.largeRadius,
+          child: Padding(
+            padding: EdgeInsets.symmetric(vertical: spacing.small),
+            child: Row(
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: containerColor,
+                    borderRadius: shapes.mediumRadius,
+                  ),
+                  child: Icon(
+                    isPremiumActive
+                        ? Icons.verified_rounded
+                        : Icons.workspace_premium_rounded,
+                    size: 24,
+                    color: accentColor,
+                  ),
                 ),
-              ),
+                SizedBox(width: spacing.medium),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: colors.textPrimary,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        subtitle,
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: colors.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                SizedBox(width: spacing.small),
+                Icon(Icons.arrow_forward_ios, size: 16, color: accentColor),
+              ],
             ),
           ),
-        );
-      },
+        ),
+      ),
     );
   }
 }
@@ -1340,9 +1174,9 @@ class _EditProfileDialogState extends State<_EditProfileDialog> {
 
             Text(
               l10n.profileSelectAvatar,
-              style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
+              style: Theme.of(
+                context,
+              ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
             ),
             SizedBox(height: spacing.small),
 
@@ -1378,9 +1212,7 @@ class _EditProfileDialogState extends State<_EditProfileDialog> {
           style: ElevatedButton.styleFrom(
             backgroundColor: colors.orange,
             foregroundColor: Colors.white,
-            shape: RoundedRectangleBorder(
-              borderRadius: shapes.mediumRadius,
-            ),
+            shape: RoundedRectangleBorder(borderRadius: shapes.mediumRadius),
           ),
           onPressed: () {
             widget.onSave(_controller.text.trim(), _selectedAvatarId);
@@ -1424,13 +1256,16 @@ class _FavoriteCatPickerDialog extends StatelessWidget {
               selected: isSelected,
               button: true,
               child: ListTile(
-                leading: Icon(Icons.pets_outlined,
-                    color: isSelected ? colors.orange : colors.textSecondary),
+                leading: Icon(
+                  Icons.pets_outlined,
+                  color: isSelected ? colors.orange : colors.textSecondary,
+                ),
                 title: Text(
                   cat.name,
                   style: TextStyle(
-                    fontWeight:
-                        isSelected ? FontWeight.bold : FontWeight.normal,
+                    fontWeight: isSelected
+                        ? FontWeight.bold
+                        : FontWeight.normal,
                     color: isSelected ? colors.orange : colors.textPrimary,
                   ),
                 ),

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../models/legal_consent_record.dart';
 import '../models/theme_mode.dart';
 import '../models/user_profile.dart';
 import '../../features/memories/models/memories_view_mode.dart';
@@ -20,14 +21,25 @@ class PreferencesRepository {
   static const String _keyLanguageCode = 'language_code';
   static const String _keyOnboardingCompleted = 'onboarding_completed';
   static const String _keyAcceptedLegalVersion = 'accepted_legal_version';
+  static const String _keyAcceptedPrivacyPolicyVersion =
+      'accepted_privacy_policy_version';
+  static const String _keyAcceptedTermsVersion = 'accepted_terms_version';
+  static const String _keyAcceptedLegalAt = 'accepted_legal_at';
+  static const String _keyLegalConsentHistory = 'legal_consent_history';
   static const String _keyMemoriesViewMode = 'memories_view_mode';
+  static const String keyDiagnosticsConsentEnabled =
+      'diagnostics_consent_enabled';
 
   final _userProfileController = StreamController<UserProfile>.broadcast();
   final _themeModeController = StreamController<AppThemeMode>.broadcast();
   final _languageCodeController = StreamController<String>.broadcast();
   final _onboardingCompletedController = StreamController<bool>.broadcast();
   final _acceptedLegalVersionController = StreamController<String>.broadcast();
-  final _memoriesViewModeController = StreamController<MemoriesViewMode>.broadcast();
+  final _legalConsentController =
+      StreamController<LegalConsentRecord>.broadcast();
+  final _memoriesViewModeController =
+      StreamController<MemoriesViewMode>.broadcast();
+  final _diagnosticsConsentController = StreamController<bool>.broadcast();
 
   void _initStreams() {
     _userProfileController.add(getUserProfile());
@@ -35,7 +47,9 @@ class PreferencesRepository {
     _languageCodeController.add(getLanguageCode());
     _onboardingCompletedController.add(isOnboardingCompleted());
     _acceptedLegalVersionController.add(getAcceptedLegalVersion());
+    _legalConsentController.add(getLegalConsentRecord());
     _memoriesViewModeController.add(getMemoriesViewMode());
+    _diagnosticsConsentController.add(isDiagnosticsConsentEnabled());
   }
 
   // ─── Getters ────────────────────────────────────────────────
@@ -67,20 +81,62 @@ class PreferencesRepository {
     return _prefs.getString(_keyAcceptedLegalVersion) ?? '';
   }
 
+  String getAcceptedPrivacyPolicyVersion() {
+    return _prefs.getString(_keyAcceptedPrivacyPolicyVersion) ?? '';
+  }
+
+  String getAcceptedTermsVersion() {
+    return _prefs.getString(_keyAcceptedTermsVersion) ?? '';
+  }
+
+  String getAcceptedLegalAt() {
+    return _prefs.getString(_keyAcceptedLegalAt) ?? '';
+  }
+
+  /// Returns locally recorded prior accepted legal consent entries (`version|utcTimestamp`).
+  List<String> getLegalConsentHistory() {
+    return List<String>.unmodifiable(
+      _prefs.getStringList(_keyLegalConsentHistory) ?? const <String>[],
+    );
+  }
+
+  LegalConsentRecord getLegalConsentRecord() {
+    return LegalConsentRecord(
+      legalConsentVersion: getAcceptedLegalVersion(),
+      acceptedPrivacyPolicyVersion: getAcceptedPrivacyPolicyVersion(),
+      acceptedTermsVersion: getAcceptedTermsVersion(),
+      acceptedAt: getAcceptedLegalAt(),
+    );
+  }
+
+  bool hasAcceptedRequiredLegalVersion(String requiredVersion) {
+    return getLegalConsentRecord().isSatisfiedFor(requiredVersion);
+  }
+
   MemoriesViewMode getMemoriesViewMode() {
     final raw = _prefs.getString(_keyMemoriesViewMode);
     return MemoriesViewMode.fromString(raw);
   }
 
+  /// Whether the user has opted into optional technical diagnostics/crash
+  /// reporting. Strictly defaults to `false` for fresh and upgraded users.
+  bool isDiagnosticsConsentEnabled() {
+    return _prefs.getBool(keyDiagnosticsConsentEnabled) ?? false;
+  }
+
+  bool get diagnosticsConsentEnabled => isDiagnosticsConsentEnabled();
+
   UserProfile get userProfile => getUserProfile();
   AppThemeMode get themeMode => getThemeMode();
   String get languageCode => getLanguageCode();
   String get acceptedLegalVersion => getAcceptedLegalVersion();
+  LegalConsentRecord get legalConsentRecord => getLegalConsentRecord();
   MemoriesViewMode get memoriesViewMode => getMemoriesViewMode();
 
   Future<void> setThemeMode(AppThemeMode mode) => updateThemeMode(mode);
   Future<void> setLanguageCode(String code) => updateLanguageCode(code);
-  Future<void> setMemoriesViewMode(MemoriesViewMode mode) => updateMemoriesViewMode(mode);
+  Future<void> setMemoriesViewMode(MemoriesViewMode mode) =>
+      updateMemoriesViewMode(mode);
   Future<void> setUserProfile(UserProfile profile) async {
     await updateNickname(profile.nickname);
     await updateAvatarId(profile.avatarId);
@@ -92,9 +148,16 @@ class PreferencesRepository {
   Stream<UserProfile> get userProfileStream => _userProfileController.stream;
   Stream<AppThemeMode> get themeModeStream => _themeModeController.stream;
   Stream<String> get languageCodeStream => _languageCodeController.stream;
-  Stream<bool> get onboardingCompletedStream => _onboardingCompletedController.stream;
-  Stream<String> get acceptedLegalVersionStream => _acceptedLegalVersionController.stream;
-  Stream<MemoriesViewMode> get memoriesViewModeStream => _memoriesViewModeController.stream;
+  Stream<bool> get onboardingCompletedStream =>
+      _onboardingCompletedController.stream;
+  Stream<String> get acceptedLegalVersionStream =>
+      _acceptedLegalVersionController.stream;
+  Stream<LegalConsentRecord> get legalConsentRecordStream =>
+      _legalConsentController.stream;
+  Stream<MemoriesViewMode> get memoriesViewModeStream =>
+      _memoriesViewModeController.stream;
+  Stream<bool> get diagnosticsConsentEnabledStream =>
+      _diagnosticsConsentController.stream;
 
   // ─── Mutations ──────────────────────────────────────────────
 
@@ -141,18 +204,82 @@ class PreferencesRepository {
     _memoriesViewModeController.add(mode);
   }
 
+  /// Persists the optional diagnostics / crash reporting preference
+  /// independently from mandatory legal document acceptance. Defaults to false.
+  Future<void> setDiagnosticsConsentEnabled(bool enabled) async {
+    final ok = await _prefs.setBool(keyDiagnosticsConsentEnabled, enabled);
+    if (!ok || isDiagnosticsConsentEnabled() != enabled) {
+      throw StateError('Failed to persist diagnostics consent preference.');
+    }
+    _diagnosticsConsentController.add(enabled);
+  }
+
+  /// Persists explicit versioned legal consent for Privacy Policy and Terms of Service.
+  Future<void> acceptLegalConsent({
+    required String version,
+    DateTime? acceptedAt,
+  }) async {
+    final previousVersion = getAcceptedLegalVersion();
+    final existingAt = getAcceptedLegalAt();
+    if (previousVersion.isNotEmpty && previousVersion != version) {
+      final priorEntry = existingAt.isNotEmpty
+          ? '$previousVersion|$existingAt'
+          : previousVersion;
+      final history = List<String>.from(
+        _prefs.getStringList(_keyLegalConsentHistory) ?? const <String>[],
+      );
+      if (!history.contains(priorEntry)) {
+        history.add(priorEntry);
+        await _prefs.setStringList(_keyLegalConsentHistory, history);
+      }
+    }
+    final timestamp = acceptedAt != null
+        ? acceptedAt.toUtc().toIso8601String()
+        : (hasAcceptedRequiredLegalVersion(version) && existingAt.isNotEmpty
+              ? existingAt
+              : DateTime.now().toUtc().toIso8601String());
+    final ok1 = await _prefs.setString(_keyAcceptedLegalVersion, version);
+    final ok2 = await _prefs.setString(
+      _keyAcceptedPrivacyPolicyVersion,
+      version,
+    );
+    final ok3 = await _prefs.setString(_keyAcceptedTermsVersion, version);
+    final ok4 = await _prefs.setString(_keyAcceptedLegalAt, timestamp);
+    if (!ok1 || !ok2 || !ok3 || !ok4) {
+      throw StateError('Failed to persist legal consent record.');
+    }
+    _acceptedLegalVersionController.add(version);
+    _legalConsentController.add(getLegalConsentRecord());
+  }
+
+  /// Clears stored legal consent metadata.
+  Future<void> clearLegalConsent() async {
+    await _prefs.setString(_keyAcceptedLegalVersion, '');
+    await _prefs.setString(_keyAcceptedPrivacyPolicyVersion, '');
+    await _prefs.setString(_keyAcceptedTermsVersion, '');
+    await _prefs.setString(_keyAcceptedLegalAt, '');
+    _acceptedLegalVersionController.add('');
+    _legalConsentController.add(const LegalConsentRecord.empty());
+  }
+
   Future<void> completeOnboarding(String legalVersion) async {
-    await _prefs.setBool(_keyOnboardingCompleted, true);
-    await _prefs.setString(_keyAcceptedLegalVersion, legalVersion);
+    if (!hasAcceptedRequiredLegalVersion(legalVersion)) {
+      await acceptLegalConsent(version: legalVersion);
+    }
+    if (!hasAcceptedRequiredLegalVersion(legalVersion)) {
+      throw StateError('Legal consent persistence verification failed.');
+    }
+    final ok = await _prefs.setBool(_keyOnboardingCompleted, true);
+    if (!ok || !isOnboardingCompleted()) {
+      throw StateError('Failed to persist onboarding completion.');
+    }
     _onboardingCompletedController.add(true);
-    _acceptedLegalVersionController.add(legalVersion);
   }
 
   Future<void> resetOnboarding() async {
     await _prefs.setBool(_keyOnboardingCompleted, false);
-    await _prefs.setString(_keyAcceptedLegalVersion, '');
+    await clearLegalConsent();
     _onboardingCompletedController.add(false);
-    _acceptedLegalVersionController.add('');
   }
 
   void dispose() {
@@ -161,6 +288,8 @@ class PreferencesRepository {
     _languageCodeController.close();
     _onboardingCompletedController.close();
     _acceptedLegalVersionController.close();
+    _legalConsentController.close();
     _memoriesViewModeController.close();
+    _diagnosticsConsentController.close();
   }
 }

@@ -1,10 +1,10 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../core/localization/app_localizations.dart';
 import '../core/theme/meowoirs_theme.dart';
 import '../data/models/memory.dart';
 import '../features/memories/mood_helper.dart';
+import '../services/photo_picker/local_photo_storage.dart';
 import 'meowoirs_chip.dart';
 
 /// Editorial MemoryCard: Priority on photo, cat name, personal note, moods, and date.
@@ -194,11 +194,15 @@ class MemoryCard extends StatelessWidget {
           errorBuilder: (_, __, ___) => _buildFallback(context),
         );
       }
-      final file = File(uri);
-      if (file.existsSync()) {
+      final file = LocalPhotoStorage.resolveExistingFileSync(uri);
+      if (file != null) {
+        final dpr = MediaQuery.devicePixelRatioOf(context).clamp(1.0, 3.0);
+        final cardWidth = MediaQuery.sizeOf(context).width.clamp(320.0, 720.0);
+        final targetCacheWidth = (cardWidth * dpr).round();
         return Image.file(
           file,
           fit: BoxFit.cover,
+          cacheWidth: targetCacheWidth,
           errorBuilder: (_, __, ___) => _buildFallback(context),
         );
       }

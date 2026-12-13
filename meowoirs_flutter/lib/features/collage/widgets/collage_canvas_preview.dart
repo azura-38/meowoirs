@@ -1,53 +1,51 @@
 import 'dart:io';
-import 'package:flutter/material.dart';
-import '../../../core/localization/app_localizations.dart';
-import '../../../core/theme/meowoirs_theme.dart';
-import '../models/collage_project.dart';
-import '../models/collage_template.dart';
 
-/// Renders a live, high-resolution preview of a [CollageProject] inside a
-/// [RepaintBoundary] so the exact visual composition can be captured to PNG.
+import 'package:flutter/material.dart';
+
+import '../../../core/theme/meowoirs_theme.dart';
+import '../../../data/models/collage_project.dart';
+import '../../../services/photo_picker/local_photo_storage.dart';
+
+/// Renders a live Memory Collage canvas wrapped in a [RepaintBoundary] so the
+/// exact composition can be captured to a real high-resolution PNG.
+///
+/// - Preserves exact normalized `[0.0..1.0]` slot geometry across all 9 templates.
+/// - Preserves photo aspect ratios inside each clipped slot using `BoxFit.cover`.
+/// - Renders missing or corrupt photo paths as controlled placeholder tiles.
+/// - Keeps optional text overlay and `MEOWOIRS` branding OFF unless explicitly
+///   enabled on [project].
+/// - Supports optional [logicalWidth] to keep export layout independent of the
+///   host screen size.
 class CollageCanvasPreview extends StatelessWidget {
   const CollageCanvasPreview({
     super.key,
     required this.project,
     this.repaintBoundaryKey,
+    this.resolvedPresetQuoteText,
+    this.documentsDir,
+    this.logicalWidth,
+    this.decodeCacheWidth = 1080,
     this.onTapSlot,
   });
 
   final CollageProject project;
   final GlobalKey? repaintBoundaryKey;
+  final String? resolvedPresetQuoteText;
+  final Directory? documentsDir;
+  final double? logicalWidth;
+  final int decodeCacheWidth;
   final void Function(int slotIndex)? onTapSlot;
-
-  String _resolvePresetQuoteText(
-    CollagePresetQuote quote,
-    AppLocalizations l10n,
-  ) {
-    return switch (quote) {
-      CollagePresetQuote.none => '',
-      CollagePresetQuote.favoriteMoments => l10n.collageQuoteFavoriteMoments,
-      CollagePresetQuote.littlePaws => l10n.collageQuoteLittlePaws,
-      CollagePresetQuote.storyWorthKeeping => l10n.collageQuoteStoryWorthKeeping,
-    };
-  }
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
     final colors = context.meowoirsColors;
     final template = project.template;
     final photos = project.sourcePhotoUris;
     final slots = template.computeSlots(photos.length);
 
-    final quoteText = _resolvePresetQuoteText(project.presetQuote, l10n);
-    final headlineText = project.customCaption.trim().isNotEmpty
-        ? project.customCaption.trim()
-        : quoteText;
-
-    final hasMetadataLine = (project.catName != null &&
-            project.catName!.trim().isNotEmpty) ||
-        (project.memoryDateIso != null &&
-            project.memoryDateIso!.trim().isNotEmpty);
+    final customCaption = project.customCaption.trim();
+    final quoteText = (resolvedPresetQuoteText ?? '').trim();
+    final headlineText = customCaption.isNotEmpty ? customCaption : quoteText;
 
     final metadataParts = <String>[
       if (project.catName != null && project.catName!.trim().isNotEmpty)
@@ -57,7 +55,9 @@ class CollageCanvasPreview extends StatelessWidget {
         project.memoryDateIso!.trim(),
     ];
 
-    final canvasContent = AspectRatio(
+    final hasTextContent = headlineText.isNotEmpty || metadataParts.isNotEmpty;
+
+    Widget canvasContent = AspectRatio(
       aspectRatio: template.aspectRatio,
       child: Container(
         key: const Key('collage_canvas_surface'),
@@ -67,10 +67,7 @@ class CollageCanvasPreview extends StatelessWidget {
               ? const Color(0xFFFFFDF9)
               : const Color(0xFFFDF8F2),
           borderRadius: BorderRadius.circular(18),
-          border: Border.all(
-            color: colors.cardBorder,
-            width: 1.5,
-          ),
+          border: Border.all(color: colors.cardBorder, width: 1.5),
           boxShadow: [
             BoxShadow(
               color: Colors.black.withValues(alpha: 0.08),
@@ -91,19 +88,23 @@ class CollageCanvasPreview extends StatelessWidget {
                     children: [
                       for (int i = 0; i < slots.length; i++)
                         Positioned(
-                          left: slots[i].left * totalW +
+                          left:
+                              slots[i].left * totalW +
                               (template.cellSpacing / 2),
-                          top: slots[i].top * totalH +
+                          top:
+                              slots[i].top * totalH +
                               (template.cellSpacing / 2),
-                          width: (slots[i].width * totalW -
-                                  template.cellSpacing)
-                              .clamp(10.0, totalW),
-                          height: (slots[i].height * totalH -
-                                  template.cellSpacing)
-                              .clamp(10.0, totalH),
+                          width:
+                              (slots[i].width * totalW - template.cellSpacing)
+                                  .clamp(10.0, totalW),
+                          height:
+                              (slots[i].height * totalH - template.cellSpacing)
+                                  .clamp(10.0, totalH),
                           child: GestureDetector(
                             key: Key('collage_slot_$i'),
-                            onTap: onTapSlot != null ? () => onTapSlot!(i) : null,
+                            onTap: onTapSlot != null
+                                ? () => onTapSlot!(i)
+                                : null,
                             child: Container(
                               decoration: BoxDecoration(
                                 color: const Color(0xFFF2E9DF),
@@ -121,6 +122,7 @@ class CollageCanvasPreview extends StatelessWidget {
                               child: i < photos.length
                                   ? _buildPhotoSlot(photos[i], i, colors)
                                   : Center(
+                                      key: Key('collage_slot_empty_$i'),
                                       child: Icon(
                                         Icons.add_photo_alternate_outlined,
                                         color: colors.textTertiary,
@@ -135,10 +137,7 @@ class CollageCanvasPreview extends StatelessWidget {
                 },
               ),
             ),
-
-            // Optional emotional text overlay (ONLY rendered when user enables includeTextOverlay)
-            if (project.includeTextOverlay &&
-                (headlineText.isNotEmpty || hasMetadataLine)) ...[
+            if (project.includeTextOverlay && hasTextContent) ...[
               const SizedBox(height: 10),
               Container(
                 key: const Key('collage_text_overlay_container'),
@@ -153,60 +152,48 @@ class CollageCanvasPreview extends StatelessWidget {
                     if (headlineText.isNotEmpty)
                       Text(
                         headlineText,
-                        key: const Key('collage_overlay_headline_text'),
+                        textAlign: TextAlign.center,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                          color: Color(0xFF4A3B32),
+                          color: Color(0xFF3E2D23),
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
-                          fontStyle: FontStyle.italic,
+                          height: 1.25,
                         ),
-                        textAlign: TextAlign.center,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
                       ),
                     if (metadataParts.isNotEmpty) ...[
-                      const SizedBox(height: 2),
+                      if (headlineText.isNotEmpty) const SizedBox(height: 2),
                       Text(
                         metadataParts.join(' • '),
-                        key: const Key('collage_overlay_metadata_text'),
-                        style: const TextStyle(
-                          color: Color(0xFF86756D),
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                        ),
                         textAlign: TextAlign.center,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Color(0xFF7D6B5D),
+                          fontSize: 11,
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
                     ],
                   ],
                 ),
               ),
             ],
-
-            // Optional app branding (ONLY rendered when explicitly enabled by user)
             if (project.includeAppBranding) ...[
-              const SizedBox(height: 4),
-              Row(
-                key: const Key('collage_branding_watermark'),
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(
-                    Icons.pets_rounded,
-                    size: 11,
-                    color: colors.orange.withValues(alpha: 0.75),
+              const SizedBox(height: 6),
+              Align(
+                alignment: Alignment.centerRight,
+                child: Text(
+                  'MEOWOIRS',
+                  key: const Key('collage_branding_watermark'),
+                  style: TextStyle(
+                    color: const Color(0xFF7D6B5D).withValues(alpha: 0.72),
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 1.4,
                   ),
-                  const SizedBox(width: 4),
-                  const Text(
-                    'MEOWOIRS',
-                    style: TextStyle(
-                      color: Color(0xFF9E8E85),
-                      fontSize: 9,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 1.3,
-                    ),
-                  ),
-                ],
+                ),
               ),
             ],
           ],
@@ -214,74 +201,73 @@ class CollageCanvasPreview extends StatelessWidget {
       ),
     );
 
-    if (repaintBoundaryKey != null) {
-      return RepaintBoundary(
-        key: repaintBoundaryKey,
-        child: canvasContent,
-      );
+    if (logicalWidth != null) {
+      canvasContent = SizedBox(width: logicalWidth, child: canvasContent);
     }
-    return canvasContent;
+
+    return RepaintBoundary(key: repaintBoundaryKey, child: canvasContent);
   }
 
   Widget _buildPhotoSlot(String uri, int index, MeowoirsColors colors) {
-    if (uri.startsWith('assets/')) {
-      return Image.asset(
-        uri,
-        key: Key('collage_slot_image_$index'),
-        fit: BoxFit.cover,
-        errorBuilder: (_, __, ___) => _buildFallbackPhotoTile(uri, index, colors),
-      );
+    final trimmed = uri.trim();
+    if (trimmed.isEmpty) {
+      return _buildMissingPhotoTile(index, colors);
     }
-    try {
-      final file = File(uri);
-      if (file.existsSync()) {
-        return Image.file(
-          file,
+
+    if (trimmed.startsWith('assets/')) {
+      return SizedBox.expand(
+        child: Image.asset(
+          trimmed,
           key: Key('collage_slot_image_$index'),
           fit: BoxFit.cover,
-          errorBuilder: (_, __, ___) =>
-              _buildFallbackPhotoTile(uri, index, colors),
-        );
-      }
-    } catch (_) {}
+          alignment: Alignment.center,
+          filterQuality: FilterQuality.medium,
+          errorBuilder: (_, _, _) => _buildMissingPhotoTile(index, colors),
+        ),
+      );
+    }
 
-    return _buildFallbackPhotoTile(uri, index, colors);
+    final resolvedFile = LocalPhotoStorage.resolveExistingFileSync(
+      trimmed,
+      documentsDir: documentsDir,
+    );
+    if (resolvedFile == null) {
+      return _buildMissingPhotoTile(index, colors);
+    }
+
+    return SizedBox.expand(
+      child: Image.file(
+        resolvedFile,
+        key: Key('collage_slot_image_$index'),
+        cacheWidth: decodeCacheWidth,
+        fit: BoxFit.cover,
+        alignment: Alignment.center,
+        filterQuality: FilterQuality.medium,
+        gaplessPlayback: true,
+        errorBuilder: (_, _, _) => _buildMissingPhotoTile(index, colors),
+      ),
+    );
   }
 
-  Widget _buildFallbackPhotoTile(String uri, int index, MeowoirsColors colors) {
-    final palette = [
-      const Color(0xFFF6E2D3),
-      const Color(0xFFE5EFE8),
-      const Color(0xFFECE7F6),
-      const Color(0xFFF9EDD8),
-      const Color(0xFFE3ECF2),
-      const Color(0xFFF4E1E6),
+  Widget _buildMissingPhotoTile(int index, MeowoirsColors colors) {
+    const palette = [
+      Color(0xFFF6E3D4),
+      Color(0xFFE7EDE4),
+      Color(0xFFEAE5F3),
+      Color(0xFFF8ECE2),
+      Color(0xFFE5EEF0),
+      Color(0xFFF3E6EB),
     ];
     final bg = palette[index % palette.length];
-
-    return Container(
-      key: Key('collage_slot_image_$index'),
+    return ColoredBox(
+      key: Key('collage_slot_missing_$index'),
       color: bg,
-      alignment: Alignment.center,
-      padding: const EdgeInsets.all(8),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            Icons.pets_rounded,
-            color: colors.orange.withValues(alpha: 0.8),
-            size: 26,
-          ),
-          const SizedBox(height: 4),
-          Text(
-            '#${index + 1}',
-            style: const TextStyle(
-              color: Color(0xFF594A42),
-              fontSize: 11,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ],
+      child: Center(
+        child: Icon(
+          Icons.broken_image_outlined,
+          size: 26,
+          color: colors.textTertiary,
+        ),
       ),
     );
   }

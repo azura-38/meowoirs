@@ -6,7 +6,8 @@ import '../../models/memory.dart';
 part 'memory_dao.g.dart';
 
 @DriftAccessor(tables: [MemoriesTable])
-class MemoryDao extends DatabaseAccessor<MeowoirsDatabase> with _$MemoryDaoMixin {
+class MemoryDao extends DatabaseAccessor<MeowoirsDatabase>
+    with _$MemoryDaoMixin {
   MemoryDao(super.db);
 
   Memory _toDomain(MemoryEntry entry) {
@@ -79,7 +80,9 @@ class MemoryDao extends DatabaseAccessor<MeowoirsDatabase> with _$MemoryDaoMixin
     final query = select(memoriesTable)
       ..where((t) => t.id.equals(memoryId))
       ..limit(1);
-    return query.watchSingleOrNull().map((entry) => entry != null ? _toDomain(entry) : null);
+    return query.watchSingleOrNull().map(
+      (entry) => entry != null ? _toDomain(entry) : null,
+    );
   }
 
   /// Single memory by ID (one-shot).
@@ -111,9 +114,43 @@ class MemoryDao extends DatabaseAccessor<MeowoirsDatabase> with _$MemoryDaoMixin
     return (delete(memoriesTable)..where((t) => t.id.equals(memoryId))).go();
   }
 
+  /// Delete all memory records.
+  Future<int> deleteAllMemories() {
+    return delete(memoriesTable).go();
+  }
+
+  /// Memories that carry a non-empty photo URI, optionally filtered by [catId],
+  /// ordered newest-first for collage memory-photo picking.
+  Future<List<Memory>> getMemoriesWithPhotos({String? catId}) async {
+    final query = select(memoriesTable)
+      ..where((t) {
+        final hasPhoto = t.photoUri.isNotNull() & t.photoUri.isNotValue('');
+        if (catId != null && catId.trim().isNotEmpty) {
+          return hasPhoto & t.catId.equals(catId.trim());
+        }
+        return hasPhoto;
+      })
+      ..orderBy([(t) => OrderingTerm.desc(t.createdAt)]);
+    final rows = await query.get();
+    return rows.map(_toDomain).toList();
+  }
+
   /// Critical data synchronization: Updates denormalized catName across all memories of a renamed cat.
   Future<int> updateCatNameForMemories(String catId, String newCatName) {
-    return (update(memoriesTable)..where((t) => t.catId.equals(catId)))
-        .write(MemoriesTableCompanion(catName: Value(newCatName)));
+    return (update(memoriesTable)..where((t) => t.catId.equals(catId))).write(
+      MemoriesTableCompanion(catName: Value(newCatName)),
+    );
+  }
+
+  /// Returns all non-empty photo URIs stored in `memories`.
+  Future<List<String>> getAllPhotoUris() async {
+    final query = selectOnly(memoriesTable)
+      ..addColumns([memoriesTable.photoUri]);
+    final rows = await query.get();
+    return rows
+        .map((row) => row.read(memoriesTable.photoUri))
+        .whereType<String>()
+        .where((uri) => uri.trim().isNotEmpty)
+        .toList();
   }
 }

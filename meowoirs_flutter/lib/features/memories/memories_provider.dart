@@ -58,12 +58,16 @@ final memoriesUiStateProvider = Provider<MemoriesUiState>((ref) {
 
   final memories = memoriesAsync.value ?? [];
   final cats = catsAsync.value ?? [];
+  final effectiveFilterCatId = (filterCatId != null &&
+          cats.any((c) => c.id == filterCatId))
+      ? filterCatId
+      : null;
 
   return MemoriesUiState(
     isLoading: false,
     allMemories: memories,
     availableCats: cats,
-    selectedCatFilterId: filterCatId,
+    selectedCatFilterId: effectiveFilterCatId,
     viewMode: viewMode,
   );
 });

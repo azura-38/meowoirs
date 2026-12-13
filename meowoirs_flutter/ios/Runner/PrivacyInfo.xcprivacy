@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>NSPrivacyTracking</key>
+	<false/>
+	<key>NSPrivacyTrackingDomains</key>
+	<array/>
+	<!--
+		First-party Runner target collects no remote personal data.
+		Bundled third-party SDKs (RevenueCat / purchases_flutter, Google Mobile
+		Ads / UMP, Firebase Crashlytics, and Flutter plugins) ship SDK privacy
+		manifests or native binaries that must be verified via Xcode Privacy
+		Report on macOS; reflect those SDK disclosures in App Store Connect App
+		Privacy answers.
+		Note: Runner target membership (Copy Bundle Resources in Runner.xcodeproj)
+		must be verified and linked in Xcode on macOS.
+	-->
+	<key>NSPrivacyCollectedDataTypes</key>
+	<array/>
+	<key>NSPrivacyAccessedAPITypes</key>
+	<array>
+		<dict>
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategoryUserDefaults</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<string>CA92.1</string>
+			</array>
+		</dict>
+	</array>
+</dict>
+</plist>

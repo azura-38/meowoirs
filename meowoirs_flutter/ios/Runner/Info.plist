@@ -68,7 +68,20 @@
 	</array>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Meowoirs needs access to photos so you can attach pictures of your cats and memories.</string>
-	<key>GADApplicationIdentifier</key>
-	<string>ca-app-pub-5877011177866406~4355156867</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Meowoirs needs permission to save exported cat memory collages to your Photos library.</string>
+	<key>FirebaseDataCollectionDefaultEnabled</key>
+	<false/>
+	<key>FirebaseCrashlyticsCollectionEnabled</key>
+	<false/>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+	<!--
+		iOS AdMob configuration required before App Store build (macOS/Xcode):
+		- Add GADApplicationIdentifier key with the real iOS AdMob App ID
+		  registered separately for iOS com.limanex.meowoirs (never reuse Android IDs).
+		- Add Google's official SKAdNetworkItems array per Google Mobile Ads iOS SDK docs.
+		- Cross-app tracking (ATT) prompt is intentionally omitted (no-ATT configuration).
+	-->
 </dict>
 </plist>

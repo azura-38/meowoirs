@@ -1,23 +1,20 @@
 MEOWOIRS - DATA DELETION AND RETENTION POLICY
-(Consolidated into Meowoirs Privacy Policy)
+(Consolidated into Meowoirs Privacy Policy — Legal Version 1.2)
 
-Developer / Operator: LIMANEX
-Country: Türkiye
-Official Contact: limanexsoftware@outlook.com
-Official Website: https://limanexstudio.com
-Public Policy URL: https://limanexstudio.com/privacy/meowoirs
-Version: 1.3
-Effective Date: December 9, 2026 (2026-12-09)
-Last Updated: December 9, 2026 (2026-12-09)
+Publisher: Hakkı Burak Özkan (Independent Individual Developer; LIMANEX brand/studio)
+Official Support Contact: limanexsoftware@outlook.com
+Website: https://limanexstudio.com
+Consolidated Privacy Policy URL: https://limanexstudio.com/privacy/meowoirs
 
-1. LOCAL-FIRST DELETION ARCHITECTURE
-Meowoirs operates on a 100% local storage architecture. When you delete a memory, cat profile, or saved collage using in-app actions, the record is immediately and permanently removed from your device's local storage. Deleting a saved collage removes only the app-owned collage file and never deletes original photos in your device gallery.
+Version: 1.2
+Effective Date: 9 December 2026
+Last Updated: 9 December 2026
 
-2. CAT DELETION & SUBSCRIPTION EXPIRATION SPECIFICS
-Deleting a cat profile removes the cat from your collection, but associated journal memories remain intact in your memory archive to prevent accidental loss of user stories. Expiration or cancellation of a Supporter Pack subscription never deletes cats, memories, photos, or saved collages.
+NOTICE OF CONSOLIDATION:
+As of Legal Version 1.2, Meowoirs' Data Deletion and Retention disclosures are consolidated directly into the Meowoirs Privacy Policy (available at https://limanexstudio.com/privacy/meowoirs).
 
-3. PERMANENT LOSS & NO CLOUD RESTORATION
-LIMANEX does not operate remote servers or cloud backups. Once records are deleted on the device, or if app storage is cleared via Android Settings, data cannot be recovered by LIMANEX. Users are responsible for independent external backups.
-
-For full details, please refer to the primary Meowoirs Privacy Policy:
-https://limanexstudio.com/privacy/meowoirs
+In summary:
+- Local Storage Only: Meowoirs stores cat profiles, journal entries, private local photo copies, and app settings strictly on your Device with no publisher-operated user accounts, cloud sync, or remote journal server. Because no user accounts or cloud journal storage exist, there is no remote journal account deletion mechanism.
+- In-App Deletion & Subscriptions: Deleting a memory removes its local database record (and cleans up unreferenced app-private photo copies) without deleting gallery originals; deleting a cat profile preserves associated memories with the recorded cat name snapshot. Ending or canceling a Meowoirs Premium subscription never deletes your local cat profiles, memories, or photos.
+- Optional Diagnostics Opt-Out: Disabling optional technical error and crash reporting in Settings -> Diagnostics & Crash Reports immediately stops new app-level report forwarding and, when Firebase was already initialized during the active session, disables Crashlytics collection and requests deletion of pending local Crashlytics reports (without claiming verified cancellation of in-flight network transfers).
+- OS Backups, Support Emails & Provider Retention: Uninstalling or clearing app storage removes local files per operating-system rules. On Android, automatic cloud backup and device-to-device data transfer are disabled in the app configuration; on iOS, OS backups depend on device settings. Voluntary support emails sent to limanexsoftware@outlook.com are deleted upon request. Store billing, RevenueCat, and Google/Firebase retention durations are not fixed by the Publisher and remain governed by those providers' policies and subject to legal review.

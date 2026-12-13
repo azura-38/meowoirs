@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 /// Meowoirs Typography System.
 ///
 /// Ported directly from the Kotlin reference implementation's Type.kt.
-/// Uses Plus Jakarta Sans with exact weights, sizes, line heights, and letter spacings.
+/// Uses local offline-first sans-serif styling with exact weights, sizes,
+/// line heights, and letter spacings (no runtime font fetching).
 class MeowoirsTypography {
   MeowoirsTypography._();
 
@@ -15,24 +15,14 @@ class MeowoirsTypography {
     required double letterSpacing,
     Color? color,
   }) {
-    try {
-      return GoogleFonts.plusJakartaSans(
-        fontSize: fontSize,
-        height: lineHeight / fontSize,
-        fontWeight: fontWeight,
-        letterSpacing: letterSpacing,
-        color: color,
-      );
-    } catch (_) {
-      return TextStyle(
-        fontFamily: 'sans-serif',
-        fontSize: fontSize,
-        height: lineHeight / fontSize,
-        fontWeight: fontWeight,
-        letterSpacing: letterSpacing,
-        color: color,
-      );
-    }
+    return TextStyle(
+      fontFamily: 'sans-serif',
+      fontSize: fontSize,
+      height: lineHeight / fontSize,
+      fontWeight: fontWeight,
+      letterSpacing: letterSpacing,
+      color: color,
+    );
   }
 
   static TextTheme createTextTheme([Color? textColor]) {

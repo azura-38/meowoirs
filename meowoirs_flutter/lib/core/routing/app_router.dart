@@ -9,53 +9,104 @@ import '../../features/cats/cat_detail_screen.dart';
 import '../../features/cats/cats_screen.dart';
 import '../../features/collage/collage_screen.dart';
 import '../../features/home/home_screen.dart';
+import '../../features/legal/legal_consent_gate_screen.dart';
 import '../../features/memories/add_memory_screen.dart';
 import '../../features/memories/memories_screen.dart';
 import '../../features/memories/memory_detail_screen.dart';
 import '../../features/my_story/my_story_screen.dart';
 import '../../features/onboarding/onboarding_screen.dart';
+import '../../features/premium/premium_paywall_screen.dart';
 import '../../features/profile/coming_soon_screen.dart';
 import '../../features/profile/limanex_apps_showcase_screen.dart';
 import '../../features/profile/profile_screen.dart';
 import '../../features/settings/settings_screen.dart';
-import '../../features/supporter/supporter_paywall_screen.dart';
+import '../../services/ads/ad_manager.dart';
 import '../../widgets/main_scaffold.dart';
 
-/// Helper to refresh GoRouter whenever a stream emits.
+void _safePop(BuildContext context) {
+  if (context.canPop()) {
+    context.pop();
+  } else {
+    context.go('/');
+  }
+}
+
+/// Helper to refresh GoRouter whenever any observed preference stream emits.
 class GoRouterRefreshStream extends ChangeNotifier {
-  GoRouterRefreshStream(Stream<dynamic> stream) {
+  GoRouterRefreshStream(
+    Stream<dynamic> stream, [
+    List<Stream<dynamic>> additionalStreams = const [],
+  ]) {
     notifyListeners();
-    _subscription = stream.asBroadcastStream().listen((_) => notifyListeners());
+    for (final s in [stream, ...additionalStreams]) {
+      _subscriptions.add(
+        s.asBroadcastStream().listen((_) => notifyListeners()),
+      );
+    }
   }
 
-  late final StreamSubscription<dynamic> _subscription;
+  final List<StreamSubscription<dynamic>> _subscriptions = [];
 
   @override
   void dispose() {
-    _subscription.cancel();
+    for (final sub in _subscriptions) {
+      sub.cancel();
+    }
     super.dispose();
   }
 }
 
 final routerProvider = Provider<GoRouter>((ref) {
   final prefs = ref.watch(preferencesRepositoryProvider);
+  final requiredLegalVersion = ref.watch(requiredLegalVersionProvider);
 
-  return GoRouter(
-    initialLocation: '/',
-    refreshListenable: GoRouterRefreshStream(prefs.onboardingCompletedStream),
+  final refreshListenable = GoRouterRefreshStream(
+    prefs.onboardingCompletedStream,
+    [prefs.acceptedLegalVersionStream, prefs.legalConsentRecordStream],
+  );
+  ref.onDispose(refreshListenable.dispose);
+
+  final initialOnboardingCompleted = prefs.isOnboardingCompleted();
+  final initialHasLegalConsent = prefs.hasAcceptedRequiredLegalVersion(
+    requiredLegalVersion,
+  );
+  final initialLocation = !initialOnboardingCompleted
+      ? '/onboarding'
+      : (!initialHasLegalConsent ? '/legal_consent' : '/');
+
+  final router = GoRouter(
+    initialLocation: initialLocation,
+    refreshListenable: refreshListenable,
     redirect: (context, state) {
       final isOnboardingCompleted = prefs.isOnboardingCompleted();
+      final hasLegalConsent = prefs.hasAcceptedRequiredLegalVersion(
+        requiredLegalVersion,
+      );
       final isOnboardingRoute = state.matchedLocation == '/onboarding';
+      final isLegalConsentRoute = state.matchedLocation == '/legal_consent';
 
-      if (!isOnboardingCompleted && !isOnboardingRoute) {
-        return '/onboarding';
+      // Fresh installation or incomplete onboarding:
+      // OnboardingPage4 is the canonical legal consent step before app entry.
+      if (!isOnboardingCompleted) {
+        return isOnboardingRoute ? null : '/onboarding';
       }
-      if (isOnboardingCompleted && isOnboardingRoute) {
+
+      // Existing onboarded user whose required Legal Version is missing or outdated:
+      // Block all routes on the standalone LegalConsentGateScreen.
+      if (!hasLegalConsent) {
+        return isLegalConsentRoute ? null : '/legal_consent';
+      }
+
+      if (isOnboardingRoute || isLegalConsentRoute) {
         return '/';
       }
       return null;
     },
     routes: [
+      GoRoute(
+        path: '/legal_consent',
+        builder: (context, state) => const LegalConsentGateScreen(),
+      ),
       GoRoute(
         path: '/onboarding',
         builder: (context, state) => OnboardingScreen(
@@ -131,8 +182,8 @@ final routerProvider = Provider<GoRouter>((ref) {
                       context.push('/cats/$catId'),
                   onNavigateToOtherApps: () => context.push('/other_apps'),
                   onNavigateToComingSoon: () => context.push('/coming_soon'),
-                  onNavigateToSupporterPack: () => context.push('/supporter'),
                   onNavigateToCollage: () => context.push('/collage'),
+                  onNavigateToPremium: () => context.push('/premium'),
                 ),
               ),
             ],
@@ -141,20 +192,14 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
 
       // Redirect for /home
-      GoRoute(
-        path: '/home',
-        redirect: (_, __) => '/',
-      ),
+      GoRoute(path: '/home', redirect: (_, __) => '/'),
 
       // Detail and Feature routes
       GoRoute(
         path: '/cats/add',
         builder: (context, state) {
           final catId = state.uri.queryParameters['catId'];
-          return AddCatScreen(
-            catId: catId,
-            onBack: () => context.pop(),
-          );
+          return AddCatScreen(catId: catId, onBack: () => _safePop(context));
         },
       ),
       GoRoute(
@@ -163,7 +208,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           final catId = state.pathParameters['catId'] ?? '';
           return CatDetailScreen(
             catId: catId,
-            onBack: () => context.pop(),
+            onBack: () => _safePop(context),
             onNavigateToEditCat: (id) => context.push('/add_cat?catId=$id'),
             onNavigateToAddMemory: (id) =>
                 context.push('/add_memory?catId=$id'),
@@ -180,7 +225,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           return AddMemoryScreen(
             initialCatId: catId,
             memoryId: memoryId,
-            onBack: () => context.pop(),
+            onBack: () => _safePop(context),
             onNavigateToAddCat: () => context.push('/cats/add'),
           );
         },
@@ -191,7 +236,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           final memoryId = state.pathParameters['memoryId'] ?? '';
           return MemoryDetailScreen(
             memoryId: memoryId,
-            onBack: () => context.pop(),
+            onBack: () => _safePop(context),
             onNavigateToEditMemory: (id) =>
                 context.push('/memories/add?memoryId=$id'),
             onNavigateToCatDetail: (catId) => context.push('/cats/$catId'),
@@ -205,46 +250,50 @@ final routerProvider = Provider<GoRouter>((ref) {
           onNavigateToCatDetail: (catId) => context.push('/cats/$catId'),
           onNavigateToAddMemory: () => context.push('/memories/add'),
           onNavigateToAddCat: () => context.push('/cats/add'),
+          onBack: () => _safePop(context),
         ),
       ),
       GoRoute(
         path: '/settings',
-        builder: (context, state) => SettingsScreen(
-          onBack: () => context.pop(),
-        ),
+        builder: (context, state) =>
+            SettingsScreen(onBack: () => _safePop(context)),
       ),
       GoRoute(
         path: '/other_apps',
-        builder: (context, state) => LimanexAppsShowcaseScreen(
-          onBack: () => context.pop(),
-        ),
+        builder: (context, state) =>
+            LimanexAppsShowcaseScreen(onBack: () => _safePop(context)),
       ),
       GoRoute(
         path: '/coming_soon',
-        builder: (context, state) => ComingSoonScreen(
-          onBack: () => context.pop(),
-          onNavigateToCollage: () => context.push('/collage'),
-          onNavigateToSupporterPack: () => context.push('/supporter'),
-        ),
+        builder: (context, state) =>
+            ComingSoonScreen(onBack: () => _safePop(context)),
+      ),
+      GoRoute(
+        path: '/premium',
+        builder: (context, state) =>
+            PremiumPaywallScreen(onBack: () => _safePop(context)),
       ),
       GoRoute(
         path: '/collage',
-        builder: (context, state) => CollageScreen(
-          onBack: () => context.pop(),
-        ),
-      ),
-      GoRoute(
-        path: '/supporter',
-        builder: (context, state) => SupporterPaywallScreen(
-          onBack: () => context.pop(),
-        ),
+        builder: (context, state) => const CollageScreen(),
+        routes: [
+          GoRoute(
+            path: 'archive',
+            builder: (context, state) => const CollageArchiveScreen(),
+            routes: [
+              GoRoute(
+                path: ':collageId',
+                builder: (context, state) => CollageDetailScreen(
+                  collageId: state.pathParameters['collageId'] ?? '',
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
 
       // Route aliases for 100% Kotlin navigation parity
-      GoRoute(
-        path: '/my_story',
-        redirect: (_, __) => '/story',
-      ),
+      GoRoute(path: '/my_story', redirect: (_, __) => '/story'),
       GoRoute(
         path: '/add_cat',
         redirect: (_, state) =>
@@ -265,4 +314,18 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
     ],
   );
+
+  void onRouteChanged() {
+    AdManager.instance.updateActiveRoute(
+      router.routerDelegate.currentConfiguration.uri.path,
+    );
+  }
+
+  AdManager.instance.updateActiveRoute(initialLocation);
+  router.routerDelegate.addListener(onRouteChanged);
+  ref.onDispose(() {
+    router.routerDelegate.removeListener(onRouteChanged);
+  });
+
+  return router;
 });

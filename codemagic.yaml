@@ -1,0 +1,192 @@
+# MEOWOIRS iOS Release Cloud Build Workflow (Codemagic)
+#
+# Status: CONFIG-READY WORKFLOW / NOT YET EXECUTED ON MACOS RUNNER.
+# Configure the Codemagic Environment Group `meowoirs_ios_release_secrets`
+# and App Store Connect integration before running this workflow.
+# Never commit API keys, `.p8` private keys, certificates, or `GoogleService-Info.plist`.
+
+workflows:
+  meowoirs-ios-release:
+    name: MEOWOIRS iOS Release (IPA & Archive)
+    max_build_duration: 60
+    working_directory: meowoirs_flutter
+    integrations:
+      app_store_connect: meowoirs_appstore_connect
+    environment:
+      flutter: stable
+      xcode: latest
+      cocoapods: default
+      groups:
+        # App Store Connect API credentials live in Codemagic's `meowoirs_appstore_connect`
+        # integration above (Issuer ID, Key ID, `.p8` private key) and are consumed by
+        # `environment.ios_signing` + `xcode-project use-profiles`.
+        #
+        # Required encrypted variables in Codemagic Environment Group `meowoirs_ios_release_secrets`:
+        #   - REVENUECAT_IOS_API_KEY (Public iOS SDK key starting with appl_...)
+        #   - FIREBASE_IOS_CONFIG (base64-encoded ios/Runner/GoogleService-Info.plist)
+        #   - ADMOB_IOS_APP_ID (ca-app-pub-...)
+        #   - ADMOB_IOS_BANNER_ID (ca-app-pub-.../...)
+        #   - ADMOB_IOS_INTERSTITIAL_ID (ca-app-pub-.../...)
+        - meowoirs_ios_release_secrets
+      vars:
+        BUNDLE_ID: com.limanex.meowoirs
+        XCODE_WORKSPACE: ios/Runner.xcworkspace
+        XCODE_SCHEME: Runner
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.limanex.meowoirs
+    scripts:
+      - name: 1. Validate required environment variables & signing prerequisites
+        script: |
+          set -euo pipefail
+          for var_name in \
+            REVENUECAT_IOS_API_KEY \
+            FIREBASE_IOS_CONFIG \
+            ADMOB_IOS_APP_ID \
+            ADMOB_IOS_BANNER_ID \
+            ADMOB_IOS_INTERSTITIAL_ID; do
+            if [ -z "${!var_name:-}" ]; then
+              echo "ERROR: Missing required Codemagic environment variable: $var_name"
+              exit 1
+            fi
+          done
+          case "$REVENUECAT_IOS_API_KEY" in
+            appl_*) ;;
+            *)
+              echo "ERROR: REVENUECAT_IOS_API_KEY must be an iOS Public SDK key (appl_...)"
+              exit 1
+              ;;
+          esac
+
+      - name: 2. Flutter setup & restore Firebase iOS configuration
+        script: |
+          set -euo pipefail
+          flutter --version
+          echo "$FIREBASE_IOS_CONFIG" | base64 --decode > ios/Runner/GoogleService-Info.plist
+          if [ ! -s ios/Runner/GoogleService-Info.plist ]; then
+            echo "ERROR: Failed to decode non-empty ios/Runner/GoogleService-Info.plist"
+            exit 1
+          fi
+          if ! grep -q "com.limanex.meowoirs" ios/Runner/GoogleService-Info.plist; then
+            echo "ERROR: Decoded ios/Runner/GoogleService-Info.plist does not match com.limanex.meowoirs"
+            exit 1
+          fi
+
+      - name: 3. Inject iOS AdMob App ID & Google SKAdNetworkItems into Info.plist for CI build
+        script: |
+          set -euo pipefail
+          PLIST="ios/Runner/Info.plist"
+          /usr/libexec/PlistBuddy -c "Delete :GADApplicationIdentifier" "$PLIST" 2>/dev/null || true
+          /usr/libexec/PlistBuddy -c "Add :GADApplicationIdentifier string $ADMOB_IOS_APP_ID" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Delete :SKAdNetworkItems" "$PLIST" 2>/dev/null || true
+          /usr/libexec/PlistBuddy -c "Add :SKAdNetworkItems array" "$PLIST"
+          # Google official primary SKAdNetwork identifier per Google Mobile Ads iOS SDK docs
+          /usr/libexec/PlistBuddy -c "Add :SKAdNetworkItems:0 dict" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Add :SKAdNetworkItems:0:SKAdNetworkIdentifier string cstr6suwn9.skadnetwork" "$PLIST"
+          # Additional recommended SKAdNetwork identifiers (Google AdMob iOS SDK buyers)
+          SKAD_IDS=(
+            "4fzdc2evr5.skadnetwork"
+            "2fnua5tdw4.skadnetwork"
+            "ydx93a7ass.skadnetwork"
+            "p78axxw29g.skadnetwork"
+            "v72qych5uu.skadnetwork"
+            "ludvb6z3bs.skadnetwork"
+            "cp8zw746q7.skadnetwork"
+            "3sh42y64q3.skadnetwork"
+            "c6k4g5qg8m.skadnetwork"
+            "s39g8k73mm.skadnetwork"
+            "3qy4746246.skadnetwork"
+            "hs6bdukanm.skadnetwork"
+            "mlmmfzh3r3.skadnetwork"
+            "v4nxqhlyqp.skadnetwork"
+            "wzmmz9fp6w.skadnetwork"
+            "su67r6k2v3.skadnetwork"
+            "yclnxrl5pm.skadnetwork"
+            "t38b2kh725.skadnetwork"
+            "7ug5zh24hu.skadnetwork"
+            "gta9lk7p23.skadnetwork"
+            "vutu7akeur.skadnetwork"
+            "y5ghdn5j9k.skadnetwork"
+            "v9wttpbfk9.skadnetwork"
+            "n38lu8286q.skadnetwork"
+            "47vhws6wlr.skadnetwork"
+            "kbd757ywx3.skadnetwork"
+            "9t245vhmpl.skadnetwork"
+            "a2p9lx4jpn.skadnetwork"
+            "22mmun2rn5.skadnetwork"
+            "44jx6755aq.skadnetwork"
+            "tl55sbb4fm.skadnetwork"
+            "2u9pt9hc89.skadnetwork"
+            "8s468mfl3y.skadnetwork"
+            "ppxm28t8ap.skadnetwork"
+            "uw77j35x4d.skadnetwork"
+            "pwa73g5rt2.skadnetwork"
+            "578prtvx9j.skadnetwork"
+            "4dzt52r2t5.skadnetwork"
+            "e5fvkxwrpn.skadnetwork"
+            "8c4e2ghe7u.skadnetwork"
+            "3rd42ekr43.skadnetwork"
+            "3qcr597p9d.skadnetwork"
+          )
+          idx=1
+          for skad in "${SKAD_IDS[@]}"; do
+            /usr/libexec/PlistBuddy -c "Add :SKAdNetworkItems:$idx dict" "$PLIST"
+            /usr/libexec/PlistBuddy -c "Add :SKAdNetworkItems:$idx:SKAdNetworkIdentifier string $skad" "$PLIST"
+            idx=$((idx + 1))
+          done
+
+      - name: 4. Dependency installation (Flutter pub get)
+        script: |
+          set -euo pipefail
+          flutter pub get
+
+      - name: 5. CocoaPods installation
+        script: |
+          set -euo pipefail
+          find ios -name "Podfile.lock" -delete || true
+          cd ios && pod install --repo-update
+
+      - name: 6. Static analysis (Dart & Flutter analyze)
+        script: |
+          set -euo pipefail
+          dart analyze lib test
+          flutter analyze --no-pub lib test
+
+      - name: 7. Run Flutter unit & widget test suite
+        script: |
+          set -euo pipefail
+          flutter test --no-pub
+
+      - name: 8. Configure Xcode code signing & provisioning profiles
+        script: |
+          set -euo pipefail
+          xcode-project use-profiles
+
+      - name: 9. Build & export signed iOS Release IPA + dSYMs
+        script: |
+          set -euo pipefail
+          flutter build ipa --release \
+            --dart-define=REVENUECAT_IOS_API_KEY="$REVENUECAT_IOS_API_KEY" \
+            --dart-define=ADMOB_IOS_APP_ID="$ADMOB_IOS_APP_ID" \
+            --dart-define=ADMOB_IOS_BANNER_ID="$ADMOB_IOS_BANNER_ID" \
+            --dart-define=ADMOB_IOS_INTERSTITIAL_ID="$ADMOB_IOS_INTERSTITIAL_ID" \
+            --export-options-plist=/Users/builder/export_options.plist
+
+    artifacts:
+      - meowoirs_flutter/build/ios/ipa/*.ipa
+      - meowoirs_flutter/build/ios/archive/Runner.xcarchive/dSYMs/*.dSYM
+      - /tmp/xcodebuild_logs/*.log
+      - meowoirs_flutter/flutter_drive.log
+
+    publishing:
+      email:
+        recipients:
+          - limanexsoftware@outlook.com
+        notify:
+          success: true
+          failure: true
+      # TestFlight upload MUST stay disabled until the first IPA archive succeeds
+      # and the user explicitly approves TestFlight / App Store Connect distribution:
+      # app_store_connect:
+      #   auth: integration
+      #   submit_to_testflight: true

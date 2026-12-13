@@ -1,8 +1,8 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import '../core/localization/app_localizations.dart';
 import '../core/theme/meowoirs_theme.dart';
 import '../data/models/cat.dart';
+import '../services/photo_picker/local_photo_storage.dart';
 
 /// Visually substantial card for the 2-column Cats collection grid.
 /// Direct parity with CatCard.kt.
@@ -64,6 +64,7 @@ class CatCard extends StatelessWidget {
                   ),
                   child: cat.photoUri != null && cat.photoUri!.isNotEmpty
                       ? _buildCatImage(
+                          context,
                           cat.photoUri!,
                           cat.name,
                           accentColor,
@@ -97,51 +98,63 @@ class CatCard extends StatelessWidget {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Container(
-                              width: 6,
-                              height: 6,
-                              decoration: BoxDecoration(
-                                color: accentColor,
-                                shape: BoxShape.circle,
+                        Flexible(
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Container(
+                                width: 6,
+                                height: 6,
+                                decoration: BoxDecoration(
+                                  color: accentColor,
+                                  shape: BoxShape.circle,
+                                ),
                               ),
-                            ),
-                            SizedBox(width: spacing.extraSmall),
-                            Text(
-                              typeLabel,
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .labelSmall
-                                  ?.copyWith(
-                                    color: colors.textSecondary,
-                                  ),
-                            ),
-                          ],
+                              SizedBox(width: spacing.extraSmall),
+                              Flexible(
+                                child: Text(
+                                  typeLabel,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .labelSmall
+                                      ?.copyWith(
+                                        color: colors.textSecondary,
+                                      ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
 
-                        if (memoryCount != null && memoryCount! > 0)
-                          Container(
-                            padding: EdgeInsets.symmetric(
-                              horizontal: spacing.extraSmall + 2,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: colors.cardBorder.withValues(alpha: 0.5),
-                              borderRadius: shapes.fullRadius,
-                            ),
-                            child: Text(
-                              l10n.catCardMemoryCount(memoryCount!),
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .labelSmall
-                                  ?.copyWith(
-                                    color: colors.textSecondary,
-                                    fontSize: 10,
-                                  ),
+                        if (memoryCount != null && memoryCount! > 0) ...[
+                          SizedBox(width: spacing.extraSmall),
+                          Flexible(
+                            child: Container(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: spacing.extraSmall + 2,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: colors.cardBorder.withValues(alpha: 0.5),
+                                borderRadius: shapes.fullRadius,
+                              ),
+                              child: Text(
+                                l10n.catCardMemoryCount(memoryCount!),
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .labelSmall
+                                    ?.copyWith(
+                                      color: colors.textSecondary,
+                                      fontSize: 10,
+                                    ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
                             ),
                           ),
+                        ],
                       ],
                     ),
                   ],
@@ -155,6 +168,7 @@ class CatCard extends StatelessWidget {
   }
 
   Widget _buildCatImage(
+    BuildContext context,
     String uri,
     String catName,
     Color accentColor,
@@ -170,11 +184,16 @@ class CatCard extends StatelessWidget {
               _buildFallbackIcon(accentColor, accentContainerColor),
         );
       }
-      final file = File(uri);
-      if (file.existsSync()) {
+      final file = LocalPhotoStorage.resolveExistingFileSync(uri);
+      if (file != null) {
+        final dpr = MediaQuery.devicePixelRatioOf(context).clamp(1.0, 3.0);
+        final cardWidth =
+            MediaQuery.sizeOf(context).width.clamp(320.0, 720.0) / 2;
+        final targetCacheWidth = (cardWidth * dpr).round();
         return Image.file(
           file,
           fit: BoxFit.cover,
+          cacheWidth: targetCacheWidth,
           semanticLabel: catName,
           errorBuilder: (_, __, ___) =>
               _buildFallbackIcon(accentColor, accentContainerColor),

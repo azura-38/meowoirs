@@ -1,5 +1,5 @@
-import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import '../../../core/config/app_config.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/theme/meowoirs_theme.dart';
 import '../../legal/legal_document.dart';
@@ -14,21 +14,26 @@ class OnboardingPage4 extends StatelessWidget {
     this.onPrivacyToggle,
     this.onTermsToggle,
     this.onCombinedLegalToggle,
+    this.onDiagnosticsToggle,
     required this.onOpenDocument,
     required this.onStart,
+    this.showKvkkNotice = false,
   });
 
   final OnboardingUiState uiState;
   final ValueChanged<bool>? onPrivacyToggle;
   final ValueChanged<bool>? onTermsToggle;
   final ValueChanged<bool>? onCombinedLegalToggle;
+  final ValueChanged<bool>? onDiagnosticsToggle;
   final ValueChanged<LegalDocument> onOpenDocument;
   final VoidCallback onStart;
+  final bool showKvkkNotice;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.meowoirsColors;
     final spacing = context.meowoirsSpacing;
+    final shapes = context.meowoirsShapes;
     final l10n = AppLocalizations.of(context);
 
     final chapText = l10n.onboardingStep4Chap;
@@ -36,14 +41,12 @@ class OnboardingPage4 extends StatelessWidget {
     final descText = l10n.onboardingStep4Desc;
     final featureTitle = l10n.onboardingStep4FeatureTitle;
     final featureDesc = l10n.onboardingStep4FeatureDesc;
-    final combinedCheckboxText = l10n.onboardingStep4CombinedCheckbox;
-    final privacyLinkText = l10n.onboardingStep4PrivacyLink;
-    final termsLinkText = l10n.onboardingStep4TermsLink;
     final startText = l10n.onboardingStep4Start;
     final footerText = l10n.onboardingStep4Footer;
 
-    final isChecked = uiState.combinedLegalAccepted ||
-        (uiState.privacyAccepted && uiState.termsAccepted);
+    final privacyChecked =
+        uiState.privacyAccepted || uiState.combinedLegalAccepted;
+    final termsChecked = uiState.termsAccepted || uiState.combinedLegalAccepted;
 
     return SingleChildScrollView(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
@@ -65,13 +68,17 @@ class OnboardingPage4 extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 6),
-                Text(
-                  chapText,
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 11,
-                    letterSpacing: 2,
-                    color: colors.orange,
+                Flexible(
+                  child: Text(
+                    chapText,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 11,
+                      letterSpacing: 2,
+                      color: colors.orange,
+                    ),
                   ),
                 ),
               ],
@@ -99,6 +106,34 @@ class OnboardingPage4 extends StatelessWidget {
 
           const SizedBox(height: 8),
 
+          // Legal Version Badge
+          Container(
+            key: const Key('onboarding_legal_version_badge'),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+            decoration: BoxDecoration(
+              color: colors.accentLavenderContainer,
+              borderRadius: shapes.fullRadius,
+            ),
+            child: Text(
+              AppConfig.hasFinalizedLegalEffectiveDate
+                  ? l10n.legalConsentVersionBadge(
+                      AppConfig.currentLegalVersion,
+                      AppConfig.currentLegalEffectiveDate,
+                    )
+                  : l10n.legalConsentVersionBadgePending(
+                      AppConfig.currentLegalVersion,
+                      AppConfig.currentLegalEffectiveDate,
+                    ),
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                color: colors.textPrimary,
+                fontWeight: FontWeight.w600,
+              ),
+              textAlign: TextAlign.center,
+            ),
+          ),
+
+          const SizedBox(height: 8),
+
           // Description
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -113,7 +148,7 @@ class OnboardingPage4 extends StatelessWidget {
             ),
           ),
 
-          const SizedBox(height: 20),
+          const SizedBox(height: 16),
 
           // Feature Card: "Cihazında Kalır"
           OnboardingFeatureCard(
@@ -123,34 +158,179 @@ class OnboardingPage4 extends StatelessWidget {
             iconTint: colors.sage,
           ),
 
-          const SizedBox(height: 24),
+          const SizedBox(height: 18),
 
-          // SINGLE Combined Legal Checkbox with Inline Tappable Links
-          _buildCombinedLegalCheckbox(
-            context: context,
-            checked: isChecked,
-            onChanged: (val) {
-              if (onCombinedLegalToggle != null) {
-                onCombinedLegalToggle!(val);
-              } else {
-                onPrivacyToggle?.call(val);
-                onTermsToggle?.call(val);
-              }
-            },
-            fullText: combinedCheckboxText,
-            privacyKeyword: privacyLinkText,
-            termsKeyword: termsLinkText,
-            onPrivacyClicked: () => onOpenDocument(LegalDocument.privacyPolicy),
-            onTermsClicked: () => onOpenDocument(LegalDocument.termsOfService),
+          // Explicit Required Privacy Policy & Terms of Service Checkboxes + Document Links
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: colors.cardBackground,
+              borderRadius: shapes.largeRadius,
+              border: Border.all(color: colors.cardBorder),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _OnboardingConsentRow(
+                  checkboxKey: const Key('onboarding_privacy_checkbox'),
+                  documentLinkKey: const Key('onboarding_open_privacy'),
+                  checked: privacyChecked,
+                  label: l10n.legalConsentPrivacyCheckbox,
+                  documentTitle: LegalDocument.privacyPolicy.localizedTitle(
+                    l10n,
+                  ),
+                  onToggle: () {
+                    final nextVal = !privacyChecked;
+                    if (onPrivacyToggle != null) {
+                      onPrivacyToggle!(nextVal);
+                    } else if (onCombinedLegalToggle != null && !nextVal) {
+                      onCombinedLegalToggle!(false);
+                    }
+                  },
+                  onOpenDocument: () =>
+                      onOpenDocument(LegalDocument.privacyPolicy),
+                ),
+                Divider(color: colors.cardBorder, height: 18),
+                _OnboardingConsentRow(
+                  checkboxKey: const Key('onboarding_terms_checkbox'),
+                  documentLinkKey: const Key('onboarding_open_terms'),
+                  checked: termsChecked,
+                  label: l10n.legalConsentTermsCheckbox,
+                  documentTitle: LegalDocument.termsOfService.localizedTitle(
+                    l10n,
+                  ),
+                  onToggle: () {
+                    final nextVal = !termsChecked;
+                    if (onTermsToggle != null) {
+                      onTermsToggle!(nextVal);
+                    } else if (onCombinedLegalToggle != null && !nextVal) {
+                      onCombinedLegalToggle!(false);
+                    }
+                  },
+                  onOpenDocument: () =>
+                      onOpenDocument(LegalDocument.termsOfService),
+                ),
+                if (showKvkkNotice) ...[
+                  Divider(color: colors.cardBorder, height: 18),
+                  InkWell(
+                    key: const Key('onboarding_open_kvkk'),
+                    onTap: () => onOpenDocument(LegalDocument.kvkkNotice),
+                    borderRadius: shapes.smallRadius,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        vertical: 6,
+                        horizontal: 4,
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.description_outlined,
+                            size: 18,
+                            color: colors.orange,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              LegalDocument.kvkkNotice.localizedTitle(l10n),
+                              style: Theme.of(context).textTheme.bodyMedium
+                                  ?.copyWith(
+                                    color: colors.orange,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                            ),
+                          ),
+                          Icon(
+                            Icons.chevron_right_rounded,
+                            size: 18,
+                            color: colors.textTertiary,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
           ),
 
-          const SizedBox(height: 26),
+          const SizedBox(height: 12),
 
-          // CTA Button: "Meowoirs'e Başla →" (Disabled until combined acceptance checked)
+          // Separate Optional Diagnostics Consent (unchecked by default)
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: colors.cardBackground,
+              borderRadius: shapes.largeRadius,
+              border: Border.all(color: colors.cardBorder),
+            ),
+            child: Semantics(
+              button: true,
+              checked: uiState.diagnosticsConsentEnabled,
+              label: l10n.diagnosticsConsentCheckbox,
+              child: InkWell(
+                key: const Key('onboarding_diagnostics_checkbox'),
+                onTap: () => onDiagnosticsToggle?.call(
+                  !uiState.diagnosticsConsentEnabled,
+                ),
+                borderRadius: BorderRadius.circular(8),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        margin: const EdgeInsets.only(top: 2),
+                        width: 22,
+                        height: 22,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: uiState.diagnosticsConsentEnabled
+                              ? colors.orange
+                              : colors.cardBackground,
+                          border: Border.all(
+                            color: uiState.diagnosticsConsentEnabled
+                                ? colors.orange
+                                : colors.cardBorder,
+                            width: 1.5,
+                          ),
+                        ),
+                        child: uiState.diagnosticsConsentEnabled
+                            ? const Icon(
+                                Icons.check,
+                                size: 14,
+                                color: Colors.white,
+                              )
+                            : null,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          l10n.diagnosticsConsentCheckbox,
+                          style: TextStyle(
+                            fontSize: 13,
+                            height: 19 / 13,
+                            color: colors.textPrimary,
+                            fontWeight: uiState.diagnosticsConsentEnabled
+                                ? FontWeight.w600
+                                : FontWeight.w400,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+
+          const SizedBox(height: 22),
+
+          // CTA Button: "Meowoirs'e Başla →" (Disabled until both checkboxes accepted)
           SizedBox(
             width: double.infinity,
             height: 54,
             child: ElevatedButton(
+              key: const Key('onboarding_start_button'),
               onPressed: uiState.canStart ? onStart : null,
               style: ElevatedButton.styleFrom(
                 backgroundColor: colors.orange,
@@ -163,12 +343,16 @@ class OnboardingPage4 extends StatelessWidget {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Text(
-                    startText,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w600,
-                      fontSize: 16,
-                      letterSpacing: 0.5,
+                  Flexible(
+                    child: Text(
+                      startText,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w600,
+                        fontSize: 16,
+                        letterSpacing: 0.5,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
                 ],
@@ -182,19 +366,19 @@ class OnboardingPage4 extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(
-                Icons.shield_outlined,
-                size: 13,
-                color: colors.textTertiary,
-              ),
+              Icon(Icons.shield_outlined, size: 13, color: colors.textTertiary),
               const SizedBox(width: 5),
-              Text(
-                footerText,
-                style: TextStyle(
-                  fontWeight: FontWeight.w500,
-                  fontSize: 11,
-                  letterSpacing: 2,
-                  color: colors.textTertiary,
+              Flexible(
+                child: Text(
+                  footerText,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w500,
+                    fontSize: 11,
+                    letterSpacing: 2,
+                    color: colors.textTertiary,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
               ),
             ],
@@ -205,127 +389,104 @@ class OnboardingPage4 extends StatelessWidget {
       ),
     );
   }
+}
 
-  Widget _buildCombinedLegalCheckbox({
-    required BuildContext context,
-    required bool checked,
-    required ValueChanged<bool> onChanged,
-    required String fullText,
-    required String privacyKeyword,
-    required String termsKeyword,
-    required VoidCallback onPrivacyClicked,
-    required VoidCallback onTermsClicked,
-  }) {
+class _OnboardingConsentRow extends StatelessWidget {
+  const _OnboardingConsentRow({
+    required this.checkboxKey,
+    required this.documentLinkKey,
+    required this.checked,
+    required this.label,
+    required this.documentTitle,
+    required this.onToggle,
+    required this.onOpenDocument,
+  });
+
+  final Key checkboxKey;
+  final Key documentLinkKey;
+  final bool checked;
+  final String label;
+  final String documentTitle;
+  final VoidCallback onToggle;
+  final VoidCallback onOpenDocument;
+
+  @override
+  Widget build(BuildContext context) {
     final colors = context.meowoirsColors;
 
-    final spans = <TextSpan>[];
-    final privIndex = fullText.indexOf(privacyKeyword);
-    final termsIndex = fullText.indexOf(termsKeyword);
-
-    if (privIndex != -1 && termsIndex != -1) {
-      if (privIndex < termsIndex) {
-        spans.add(TextSpan(text: fullText.substring(0, privIndex)));
-        spans.add(TextSpan(
-          text: privacyKeyword,
-          style: TextStyle(
-            fontWeight: FontWeight.w600,
-            decoration: TextDecoration.underline,
-            color: colors.orange,
-          ),
-          recognizer: TapGestureRecognizer()..onTap = onPrivacyClicked,
-        ));
-        spans.add(TextSpan(
-          text: fullText.substring(
-              privIndex + privacyKeyword.length, termsIndex),
-        ));
-        spans.add(TextSpan(
-          text: termsKeyword,
-          style: TextStyle(
-            fontWeight: FontWeight.w600,
-            decoration: TextDecoration.underline,
-            color: colors.orange,
-          ),
-          recognizer: TapGestureRecognizer()..onTap = onTermsClicked,
-        ));
-        spans.add(TextSpan(
-          text: fullText.substring(termsIndex + termsKeyword.length),
-        ));
-      } else {
-        spans.add(TextSpan(text: fullText.substring(0, termsIndex)));
-        spans.add(TextSpan(
-          text: termsKeyword,
-          style: TextStyle(
-            fontWeight: FontWeight.w600,
-            decoration: TextDecoration.underline,
-            color: colors.orange,
-          ),
-          recognizer: TapGestureRecognizer()..onTap = onTermsClicked,
-        ));
-        spans.add(TextSpan(
-          text: fullText.substring(
-              termsIndex + termsKeyword.length, privIndex),
-        ));
-        spans.add(TextSpan(
-          text: privacyKeyword,
-          style: TextStyle(
-            fontWeight: FontWeight.w600,
-            decoration: TextDecoration.underline,
-            color: colors.orange,
-          ),
-          recognizer: TapGestureRecognizer()..onTap = onPrivacyClicked,
-        ));
-        spans.add(TextSpan(
-          text: fullText.substring(privIndex + privacyKeyword.length),
-        ));
-      }
-    } else {
-      spans.add(TextSpan(text: fullText));
-    }
-
-    return Semantics(
-      label: fullText,
-      checked: checked,
-      child: InkWell(
-        onTap: () => onChanged(!checked),
-        borderRadius: BorderRadius.circular(8),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 4),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                margin: const EdgeInsets.only(top: 2),
-                width: 22,
-                height: 22,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: checked ? colors.orange : colors.cardBackground,
-                  border: Border.all(
-                    color: checked ? colors.orange : colors.cardBorder,
-                    width: 1.5,
-                  ),
-                ),
-                child: checked
-                    ? const Icon(Icons.check, size: 14, color: Colors.white)
-                    : null,
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: RichText(
-                  text: TextSpan(
-                    style: TextStyle(
-                      fontSize: 13,
-                      height: 19 / 13,
-                      color: colors.textPrimary,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Semantics(
+          button: true,
+          checked: checked,
+          label: label,
+          child: InkWell(
+            key: checkboxKey,
+            onTap: onToggle,
+            borderRadius: BorderRadius.circular(8),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    margin: const EdgeInsets.only(top: 2),
+                    width: 22,
+                    height: 22,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: checked ? colors.orange : colors.cardBackground,
+                      border: Border.all(
+                        color: checked ? colors.orange : colors.cardBorder,
+                        width: 1.5,
+                      ),
                     ),
-                    children: spans,
+                    child: checked
+                        ? const Icon(Icons.check, size: 14, color: Colors.white)
+                        : null,
                   ),
-                ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      label,
+                      style: TextStyle(
+                        fontSize: 13,
+                        height: 19 / 13,
+                        color: colors.textPrimary,
+                        fontWeight: checked ? FontWeight.w600 : FontWeight.w400,
+                      ),
+                    ),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
         ),
-      ),
+        const SizedBox(height: 2),
+        Padding(
+          padding: const EdgeInsets.only(left: 34),
+          child: TextButton.icon(
+            key: documentLinkKey,
+            onPressed: onOpenDocument,
+            style: TextButton.styleFrom(
+              foregroundColor: colors.orange,
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              minimumSize: const Size(44, 36),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            icon: const Icon(Icons.description_outlined, size: 15),
+            label: Text(
+              documentTitle,
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                decoration: TextDecoration.underline,
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

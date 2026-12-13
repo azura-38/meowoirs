@@ -1,5 +1,3 @@
-import 'dart:io';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -15,10 +13,7 @@ import 'legal_text_renderer.dart';
 /// scrolling, full light/dark theme support, public authoritative web links,
 /// and in-flow UMP privacy options management for the Privacy Policy.
 class LegalDocumentViewerDialog extends StatefulWidget {
-  const LegalDocumentViewerDialog({
-    super.key,
-    required this.document,
-  });
+  const LegalDocumentViewerDialog({super.key, required this.document});
 
   final LegalDocument document;
 
@@ -41,8 +36,6 @@ class _LegalDocumentViewerDialogState extends State<LegalDocumentViewerDialog> {
   String? _documentText;
   bool _isLoading = true;
   bool _hasError = false;
-  PrivacyOptionsRequirementStatus _privacyStatus =
-      PrivacyOptionsRequirementStatus.unknown;
 
   @override
   void initState() {
@@ -50,23 +43,8 @@ class _LegalDocumentViewerDialogState extends State<LegalDocumentViewerDialog> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         _loadDocument();
-        _loadPrivacyStatus();
       }
     });
-  }
-
-  Future<void> _loadPrivacyStatus() async {
-    if (kIsWeb || (!Platform.isAndroid && !Platform.isIOS)) return;
-    try {
-      final status = await ConsentInformation.instance
-          .getPrivacyOptionsRequirementStatus()
-          .timeout(const Duration(milliseconds: 500));
-      if (mounted) {
-        setState(() => _privacyStatus = status);
-      }
-    } catch (_) {
-      // Keep unknown state — card will be hidden
-    }
   }
 
   Future<void> _loadDocument() async {
@@ -76,8 +54,9 @@ class _LegalDocumentViewerDialogState extends State<LegalDocumentViewerDialog> {
     });
 
     try {
-      final content = await DefaultAssetBundle.of(context)
-          .loadString(widget.document.assetPath);
+      final content = await DefaultAssetBundle.of(
+        context,
+      ).loadString(widget.document.assetPath);
       if (mounted) {
         setState(() {
           _documentText = content;
@@ -95,9 +74,13 @@ class _LegalDocumentViewerDialogState extends State<LegalDocumentViewerDialog> {
   }
 
   Future<void> _launchWebUrl() async {
-    final uri = Uri.parse(widget.document.webUrl);
-    if (await canLaunchUrl(uri)) {
-      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    try {
+      final uri = Uri.parse(widget.document.webUrl);
+      if (await canLaunchUrl(uri)) {
+        await launchUrl(uri, mode: LaunchMode.externalApplication);
+      }
+    } catch (_) {
+      // Gracefully ignore URL launch failures when no browser handler is available.
     }
   }
 
@@ -112,6 +95,10 @@ class _LegalDocumentViewerDialogState extends State<LegalDocumentViewerDialog> {
         return Icons.policy_outlined;
       case LegalDocument.legalDisclaimer:
         return Icons.gavel_outlined;
+      case LegalDocument.gdprNotice:
+        return Icons.public_outlined;
+      case LegalDocument.kvkkNotice:
+        return Icons.description_outlined;
     }
   }
 
@@ -126,8 +113,6 @@ class _LegalDocumentViewerDialogState extends State<LegalDocumentViewerDialog> {
 
     final documentTitle = widget.document.localizedTitle(l10n);
     final isPrivacyDoc = widget.document == LegalDocument.privacyPolicy;
-    final showUmpCard = isPrivacyDoc &&
-        _privacyStatus == PrivacyOptionsRequirementStatus.required;
 
     return Dialog(
       backgroundColor: Theme.of(context).cardColor,
@@ -136,9 +121,7 @@ class _LegalDocumentViewerDialogState extends State<LegalDocumentViewerDialog> {
         horizontal: spacing.medium,
         vertical: spacing.mediumLarge,
       ),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(24),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
       clipBehavior: Clip.antiAlias,
       child: ConstrainedBox(
         constraints: BoxConstraints(
@@ -159,9 +142,7 @@ class _LegalDocumentViewerDialogState extends State<LegalDocumentViewerDialog> {
               ),
               decoration: BoxDecoration(
                 color: colors.surfaceContainer,
-                border: Border(
-                  bottom: BorderSide(color: colors.cardBorder),
-                ),
+                border: Border(bottom: BorderSide(color: colors.cardBorder)),
               ),
               child: Row(
                 children: [
@@ -183,9 +164,9 @@ class _LegalDocumentViewerDialogState extends State<LegalDocumentViewerDialog> {
                     child: Text(
                       documentTitle,
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.bold,
-                            color: colors.textPrimary,
-                          ),
+                        fontWeight: FontWeight.bold,
+                        color: colors.textPrimary,
+                      ),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -208,7 +189,7 @@ class _LegalDocumentViewerDialogState extends State<LegalDocumentViewerDialog> {
                 spacing,
                 shapes,
                 l10n,
-                showUmpCard,
+                isPrivacyDoc,
               ),
             ),
 
@@ -220,15 +201,17 @@ class _LegalDocumentViewerDialogState extends State<LegalDocumentViewerDialog> {
               ),
               decoration: BoxDecoration(
                 color: colors.surfaceContainer,
-                border: Border(
-                  top: BorderSide(color: colors.cardBorder),
-                ),
+                border: Border(top: BorderSide(color: colors.cardBorder)),
               ),
               child: Row(
                 children: [
                   TextButton.icon(
                     onPressed: _launchWebUrl,
-                    icon: Icon(Icons.open_in_browser, size: 16, color: colors.orange),
+                    icon: Icon(
+                      Icons.open_in_browser,
+                      size: 16,
+                      color: colors.orange,
+                    ),
                     label: Text(
                       'Web',
                       style: TextStyle(
@@ -269,7 +252,7 @@ class _LegalDocumentViewerDialogState extends State<LegalDocumentViewerDialog> {
     MeowoirsSpacing spacing,
     MeowoirsShapes shapes,
     AppLocalizations l10n,
-    bool showUmpCard,
+    bool isPrivacyDoc,
   ) {
     if (_isLoading) {
       return Center(
@@ -360,78 +343,106 @@ class _LegalDocumentViewerDialogState extends State<LegalDocumentViewerDialog> {
           ),
           SizedBox(height: spacing.medium),
 
-          // UMP Privacy Options In-Flow Action (Conditional on actual SDK state)
-          if (showUmpCard) ...[
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: colors.surfaceContainer,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: colors.cardBorder),
-              ),
-              child: Row(
-                children: [
-                  Icon(Icons.shield_outlined, size: 22, color: colors.sage),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+          // UMP Privacy Options In-Flow Action (Single source of truth: AdManager)
+          if (isPrivacyDoc)
+            ValueListenableBuilder<int>(
+              valueListenable: AdManager.instance.diagnosticsRevisionNotifier,
+              builder: (context, _, _) {
+                if (AdManager.instance.privacyOptionsStatus !=
+                    PrivacyOptionsRequirementStatus.required) {
+                  return const SizedBox.shrink();
+                }
+                return Padding(
+                  padding: EdgeInsets.only(bottom: spacing.medium),
+                  child: Container(
+                    key: const Key('ump_privacy_options_card'),
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: colors.surfaceContainer,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: colors.cardBorder),
+                    ),
+                    child: Row(
                       children: [
-                        Text(
-                          l10n.settingsAdPrivacy,
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 13,
-                            color: colors.textPrimary,
+                        Icon(
+                          Icons.shield_outlined,
+                          size: 22,
+                          color: colors.sage,
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                l10n.settingsAdPrivacy,
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 13,
+                                  color: colors.textPrimary,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                l10n.umpPrivacySubtitle,
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: colors.textSecondary,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
-                        const SizedBox(height: 2),
-                        Text(
-                          l10n.umpPrivacySubtitle,
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: colors.textSecondary,
+                        SizedBox(
+                          height: 48,
+                          child: TextButton(
+                            onPressed: () {
+                              AdManager.instance.showPrivacyOptions(
+                                onComplete: (isAvailable, error) {
+                                  if (!context.mounted) return;
+                                  if (error != null && error.isNotEmpty) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                        key: const Key(
+                                          'ump_privacy_options_error_snackbar',
+                                        ),
+                                        content: Text(
+                                          l10n.errorGenericOperation,
+                                        ),
+                                        duration: const Duration(seconds: 2),
+                                      ),
+                                    );
+                                  } else if (!isAvailable) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                        content: Text(l10n.umpNotRequired),
+                                        duration: const Duration(seconds: 2),
+                                      ),
+                                    );
+                                  }
+                                },
+                              );
+                            },
+                            style: TextButton.styleFrom(
+                              foregroundColor: colors.orange,
+                            ),
+                            child: Text(
+                              l10n.actionEdit,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
                           ),
                         ),
                       ],
                     ),
                   ),
-                  SizedBox(
-                    height: 48,
-                    child: TextButton(
-                      onPressed: () {
-                        AdManager.instance.showPrivacyOptions(
-                          onComplete: (isAvailable, error) {
-                            if (!isAvailable && context.mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text(l10n.umpNotRequired),
-                                  duration: const Duration(seconds: 2),
-                                ),
-                              );
-                            }
-                          },
-                        );
-                      },
-                      style: TextButton.styleFrom(
-                        foregroundColor: colors.orange,
-                      ),
-                      child: Text(
-                        l10n.actionEdit,
-                        style: const TextStyle(fontWeight: FontWeight.bold),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+                );
+              },
             ),
-            SizedBox(height: spacing.medium),
-          ],
 
           // Parsed and Rendered Legal Content
-          LegalTextRenderer(
-            elements: LegalTextParser.parse(_documentText!),
-          ),
+          LegalTextRenderer(elements: LegalTextParser.parse(_documentText!)),
           SizedBox(height: spacing.medium),
         ],
       ),

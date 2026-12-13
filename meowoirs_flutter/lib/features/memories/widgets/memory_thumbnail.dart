@@ -1,6 +1,6 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import '../../../core/theme/meowoirs_theme.dart';
+import '../../../services/photo_picker/local_photo_storage.dart';
 
 /// Reusable memory thumbnail widget supporting network, file, and graceful fallback.
 class MemoryThumbnail extends StatelessWidget {
@@ -44,13 +44,20 @@ class MemoryThumbnail extends StatelessWidget {
         );
       } else {
         try {
-          final file = File(uri);
-          if (file.existsSync()) {
+          final file = LocalPhotoStorage.resolveExistingFileSync(uri);
+          if (file != null) {
+            final dpr = MediaQuery.devicePixelRatioOf(context).clamp(1.0, 3.0);
+            final logicalWidth =
+                (width != null && width!.isFinite && width! > 0)
+                    ? width!
+                    : 200.0;
+            final targetCacheWidth = (logicalWidth * dpr).round();
             content = Image.file(
               file,
               fit: fit,
               width: width,
               height: height,
+              cacheWidth: targetCacheWidth,
               errorBuilder: (_, __, ___) => _buildFallback(context),
             );
           } else {

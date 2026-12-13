@@ -23,10 +23,7 @@ import 'debug_tap_detector.dart';
 /// SettingsScreen: Appearance, Privacy & Legal, Language, Reach Us, and Application Info.
 /// Redesigned to reflect the premium personal cat memory archive aesthetic.
 class SettingsScreen extends ConsumerStatefulWidget {
-  const SettingsScreen({
-    super.key,
-    required this.onBack,
-  });
+  const SettingsScreen({super.key, required this.onBack});
 
   final VoidCallback onBack;
 
@@ -36,6 +33,7 @@ class SettingsScreen extends ConsumerStatefulWidget {
 
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   late final DebugTapDetector _debugTapDetector;
+  bool _isUpdatingDiagnosticsConsent = false;
 
   @override
   void initState() {
@@ -45,7 +43,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   }
 
   void _handleAppInfoTap(AppLocalizations loc) {
-    if (!AppConfig.meowoirsDebugPanelEnabled) return;
+    // Release/Profile builds can never unlock diagnostics (kDebugMode gate).
+    if (!AppConfig.isDebugCenterAccessible) return;
 
     final isUnlocked = _debugTapDetector.onUserTap();
     if (isUnlocked) {
@@ -57,9 +56,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         ),
       );
       Navigator.of(context).push(
-        MaterialPageRoute(
-          builder: (context) => const DebugCenterScreen(),
-        ),
+        MaterialPageRoute(builder: (context) => const DebugCenterScreen()),
       );
     }
   }
@@ -160,8 +157,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 title: Text(
                   lang.displayName,
                   style: TextStyle(
-                    fontWeight:
-                        isSelected ? FontWeight.bold : FontWeight.normal,
+                    fontWeight: isSelected
+                        ? FontWeight.bold
+                        : FontWeight.normal,
                     color: isSelected ? colors.orange : colors.textPrimary,
                   ),
                 ),
@@ -326,8 +324,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     String umpState = 'Unknown';
     if (!kIsWeb && (Platform.isAndroid || Platform.isIOS)) {
       try {
-        final consentStatus =
-            await ConsentInformation.instance.getConsentStatus();
+        final consentStatus = await ConsentInformation.instance
+            .getConsentStatus();
         umpState = consentStatus.name;
       } catch (_) {}
     }
@@ -358,34 +356,66 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   }
 
   Future<void> _sendEmail(
-      String subject, String body, AppLocalizations loc) async {
+    String subject,
+    String body,
+    AppLocalizations loc,
+  ) async {
     final uri = Uri(
       scheme: 'mailto',
       path: AppConfig.supportEmail,
-      queryParameters: {
-        'subject': subject,
-        if (body.isNotEmpty) 'body': body,
-      },
+      queryParameters: {'subject': subject, if (body.isNotEmpty) 'body': body},
     );
     try {
       if (await canLaunchUrl(uri)) {
         await launchUrl(uri);
       } else {
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(loc.reachUsNoEmailApp),
-            ),
-          );
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text(loc.reachUsNoEmailApp)));
         }
       }
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(loc.reachUsNoEmailApp),
-          ),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(loc.reachUsNoEmailApp)));
+      }
+    }
+  }
+
+  Future<void> _handleDiagnosticsConsentChanged(
+    bool nextValue,
+    AppLocalizations loc,
+  ) async {
+    if (_isUpdatingDiagnosticsConsent) return;
+    setState(() => _isUpdatingDiagnosticsConsent = true);
+
+    try {
+      final prefsRepo = ref.read(preferencesRepositoryProvider);
+      final requiredVersion = ref.read(requiredLegalVersionProvider);
+      await prefsRepo.setDiagnosticsConsentEnabled(nextValue);
+      final persisted = prefsRepo.isDiagnosticsConsentEnabled();
+      await CrashlyticsService.instance.updateDiagnosticsConsent(
+        persisted,
+        hasAcceptedRequiredLegalVersion: prefsRepo
+            .hasAcceptedRequiredLegalVersion(requiredVersion),
+      );
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              key: const Key('settings_diagnostics_persist_error_snackbar'),
+              content: Text(loc.errorGenericOperation),
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isUpdatingDiagnosticsConsent = false);
       }
     }
   }
@@ -400,10 +430,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final themeMode =
         ref.watch(themeModeStreamProvider).value ?? AppThemeMode.system;
     final prefs = ref.watch(preferencesRepositoryProvider);
+    final diagnosticsEnabled =
+        ref.watch(diagnosticsConsentStreamProvider).value ??
+        prefs.isDiagnosticsConsentEnabled();
     final currentLangCode = prefs.languageCode;
     final currentLang = supportedLanguages
-        .firstWhere((l) => l.code == currentLangCode,
-            orElse: () => supportedLanguages.first)
+        .firstWhere(
+          (l) => l.code == currentLangCode,
+          orElse: () => supportedLanguages.first,
+        )
         .displayName;
 
     final themeLabel = switch (themeMode) {
@@ -460,7 +495,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ),
               SizedBox(height: spacing.large),
 
-              // 2. Gizlilik ve Yasal (Privacy & Legal) — STRICTLY ONLY 3 PRIMARY DOCUMENTS
+              // 2. Gizlilik ve Yasal (Privacy & Legal) — 7 global documents + conditional KVKK Notice
               _SettingsSection(
                 title: loc.settingsPrivacyLegal,
                 icon: Icons.shield_outlined,
@@ -484,6 +519,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   ),
                   Divider(color: colors.cardBorder, height: 1, indent: 56),
                   _SettingsRow(
+                    key: const Key('settings_open_gdpr'),
+                    icon: Icons.public_outlined,
+                    label: LegalDocument.gdprNotice.localizedTitle(loc),
+                    onTap: () => LegalDocumentViewerDialog.show(
+                      context,
+                      LegalDocument.gdprNotice,
+                    ),
+                  ),
+                  Divider(color: colors.cardBorder, height: 1, indent: 56),
+                  _SettingsRow(
                     icon: Icons.gavel_outlined,
                     label: loc.legalDisclaimer,
                     onTap: () => LegalDocumentViewerDialog.show(
@@ -491,11 +536,120 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       LegalDocument.legalDisclaimer,
                     ),
                   ),
+                  Divider(color: colors.cardBorder, height: 1, indent: 56),
+                  _SettingsRow(
+                    key: const Key('settings_open_third_party_services'),
+                    icon: Icons.hub_outlined,
+                    label: LegalDocument.thirdPartyServices.localizedTitle(loc),
+                    onTap: () => LegalDocumentViewerDialog.show(
+                      context,
+                      LegalDocument.thirdPartyServices,
+                    ),
+                  ),
+                  Divider(color: colors.cardBorder, height: 1, indent: 56),
+                  _SettingsRow(
+                    key: const Key('settings_open_data_deletion'),
+                    icon: Icons.delete_outline,
+                    label: LegalDocument.dataDeletion.localizedTitle(loc),
+                    onTap: () => LegalDocumentViewerDialog.show(
+                      context,
+                      LegalDocument.dataDeletion,
+                    ),
+                  ),
+                  Divider(color: colors.cardBorder, height: 1, indent: 56),
+                  _SettingsRow(
+                    key: const Key('settings_open_advertising_consent'),
+                    icon: Icons.campaign_outlined,
+                    label: LegalDocument.advertisingAndConsent.localizedTitle(
+                      loc,
+                    ),
+                    onTap: () => LegalDocumentViewerDialog.show(
+                      context,
+                      LegalDocument.advertisingAndConsent,
+                    ),
+                  ),
+                  if (ref.watch(kvkkNoticeVisibleProvider)) ...[
+                    Divider(color: colors.cardBorder, height: 1, indent: 56),
+                    _SettingsRow(
+                      key: const Key('settings_open_kvkk'),
+                      icon: Icons.description_outlined,
+                      label: loc.legalTitleKvkkNotice,
+                      onTap: () => LegalDocumentViewerDialog.show(
+                        context,
+                        LegalDocument.kvkkNotice,
+                      ),
+                    ),
+                  ],
                 ],
               ),
               SizedBox(height: spacing.large),
 
-              // 3. Dil (Language)
+              // 3. Tanılama ve Çökme Raporları (Optional Diagnostics & Crash Reports)
+              _SettingsSection(
+                title: loc.settingsDiagnosticsSectionTitle,
+                icon: Icons.analytics_outlined,
+                children: [
+                  Padding(
+                    padding: EdgeInsets.all(spacing.medium),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Container(
+                          width: 36,
+                          height: 36,
+                          decoration: BoxDecoration(
+                            color: colors.surfaceContainer,
+                            borderRadius: shapes.smallRadius,
+                          ),
+                          child: Icon(
+                            Icons.bug_report_outlined,
+                            size: 20,
+                            color: colors.sage,
+                          ),
+                        ),
+                        SizedBox(width: spacing.medium),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                loc.settingsDiagnosticsToggleTitle,
+                                style: Theme.of(context).textTheme.bodyLarge
+                                    ?.copyWith(
+                                      fontWeight: FontWeight.w500,
+                                      color: colors.textPrimary,
+                                    ),
+                              ),
+                              SizedBox(height: spacing.extraSmall),
+                              Text(
+                                loc.settingsDiagnosticsToggleDescription,
+                                style: Theme.of(context).textTheme.bodySmall
+                                    ?.copyWith(
+                                      color: colors.textSecondary,
+                                      height: 1.4,
+                                    ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        SizedBox(width: spacing.small),
+                        Switch.adaptive(
+                          key: const Key('settings_diagnostics_switch'),
+                          value: diagnosticsEnabled,
+                          activeTrackColor: colors.orange,
+                          onChanged: _isUpdatingDiagnosticsConsent
+                              ? null
+                              : (val) =>
+                                    _handleDiagnosticsConsentChanged(val, loc),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              SizedBox(height: spacing.large),
+
+              // 4. Dil (Language)
               _SettingsSection(
                 title: loc.settingsLanguage,
                 icon: Icons.language_outlined,
@@ -572,12 +726,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                   SizedBox(height: spacing.xxSmall),
                                   Text(
                                     versionString,
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .bodySmall
-                                        ?.copyWith(
-                                          color: colors.textSecondary,
-                                        ),
+                                    style: Theme.of(context).textTheme.bodySmall
+                                        ?.copyWith(color: colors.textSecondary),
                                   ),
                                 ],
                               ),
@@ -624,15 +774,17 @@ class _SettingsSection extends StatelessWidget {
             children: [
               Icon(icon, size: 16, color: colors.orange),
               SizedBox(width: spacing.extraSmall),
-              Semantics(
-                header: true,
-                child: Text(
-                  title,
-                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: 0.5,
-                        color: colors.orange,
-                      ),
+              Expanded(
+                child: Semantics(
+                  header: true,
+                  child: Text(
+                    title,
+                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 0.5,
+                      color: colors.orange,
+                    ),
+                  ),
                 ),
               ),
             ],
@@ -643,9 +795,7 @@ class _SettingsSection extends StatelessWidget {
           padding: EdgeInsets.zero,
           child: ClipRRect(
             borderRadius: shapes.largeRadius,
-            child: Column(
-              children: children,
-            ),
+            child: Column(children: children),
           ),
         ),
       ],
@@ -655,6 +805,7 @@ class _SettingsSection extends StatelessWidget {
 
 class _SettingsRow extends StatelessWidget {
   const _SettingsRow({
+    super.key,
     required this.icon,
     required this.label,
     this.value,
@@ -701,17 +852,17 @@ class _SettingsRow extends StatelessWidget {
                   child: Text(
                     label,
                     style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                          fontWeight: FontWeight.w500,
-                          color: colors.textPrimary,
-                        ),
+                      fontWeight: FontWeight.w500,
+                      color: colors.textPrimary,
+                    ),
                   ),
                 ),
                 if (value != null) ...[
                   Text(
                     value!,
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: colors.textSecondary,
-                        ),
+                      color: colors.textSecondary,
+                    ),
                   ),
                   SizedBox(width: spacing.extraSmall),
                 ],

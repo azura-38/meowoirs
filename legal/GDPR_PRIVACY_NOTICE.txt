@@ -1,0 +1,124 @@
+MEOWOIRS GDPR PRIVACY NOTICE
+
+Publisher: Hakkı Burak Özkan
+Publisher Type: Independent Individual Developer (Studio / Brand Name: LIMANEX)
+Country: Republic of Türkiye
+Official Support Contact: limanexsoftware@outlook.com
+Website: https://limanexstudio.com
+Public URL: https://limanexstudio.com/gdpr/meowoirs
+
+Version: 1.2
+Effective Date: 9 December 2026
+Last Updated: 9 December 2026
+
+(Note: This notice provides GDPR-oriented transparency disclosures for individuals in the European Union, European Economic Area, and the United Kingdom where UK GDPR applies alongside national rules. It is separate from the Turkish KVKK Privacy Notice at https://limanexstudio.com/kvkk/meowoirs and does not certify verified regulatory compliance.)
+
+================================================================================
+1. TERRITORIAL SCOPE & GDPR APPLICABILITY ASSESSMENT
+================================================================================
+The publisher of Meowoirs (com.limanex.meowoirs) is an independent individual developer residing in the Republic of Türkiye and is not established within the European Union or European Economic Area.
+
+Whether the EU General Data Protection Regulation (GDPR) or UK GDPR applies to specific processing depends on factual criteria rather than global store availability alone:
+- Offering Services to People in the EU/EEA (GDPR Article 3(2)(a)): Meowoirs is distributed globally via app stores with multiple European language localizations (including English, German, Spanish, French, Italian, Dutch, Polish, and Portuguese) and supports localized store pricing for optional Meowoirs Premium subscriptions. Depending on targeting and commercial context, offering paid subscriptions or localized apps to EU/EEA users may engage GDPR Article 3(2)(a); definitive legal applicability remains subject to independent legal review.
+- Monitoring Behaviour Within the EU/EEA (GDPR Article 3(2)(b)): When free-tier users in the EU, EEA, or UK consent to advertising or consent measurement through Google Mobile Ads (AdMob) and Google User Messaging Platform (UMP), ad-related identifiers, IP-derived signals, and ad-interaction metrics may fall within Article 3(2)(b) assessment depending on ad configuration.
+
+This notice is published proactively so EU/EEA and UK users receive clear GDPR-structured information even where legal applicability or controller-processor role allocation with store and SDK providers requires further legal evaluation.
+
+================================================================================
+2. DATA CONTROLLER IDENTITY & CONTACT DETAILS
+================================================================================
+- Controller / Publisher: Hakkı Burak Özkan, acting as an independent individual developer under the studio/brand name LIMANEX (no registered company or corporate legal entity exists at this time).
+- Country of Residence: Republic of Türkiye.
+- Contact Email: limanexsoftware@outlook.com.
+- Data Protection Officer & EU/UK Representative: No Data Protection Officer (GDPR Article 37) or EU/UK representative (GDPR Article 27) has been appointed at this stage. Whether an Article 27 representative is legally required (including evaluation of occasional, low-risk processing criteria) is an open item requiring independent legal review.
+
+================================================================================
+3. CATEGORIES OF DATA & ON-DEVICE SEPARATION
+================================================================================
+Meowoirs has no user accounts, cloud sync, or publisher backend database. Your personal journal content (cat names, categories, notes, mood tags, local photos, and local settings) stays strictly on your device and is never sent to publisher servers, Firebase, AdMob, or RevenueCat.
+
+External personal or technical data processing occurs only in the limited contexts summarized below (indicative GDPR Article 6 mappings remain subject to independent legal review):
+
+1. On-device journal content, photos & app settings:
+   - Data Categories: Cat profiles, journal entries, mood tags, private photo copies, local preferences, local launch counters for ad pacing, legal consent timestamps, and optional diagnostics preference (off by default).
+   - Purpose & Trigger: Core offline cat journal functionality and local settings enforcement on your device.
+   - Indicative Legal Basis: Processed solely locally on your device; not transmitted off-device to the Publisher.
+   - Recipients & Safeguards Status: None (device only). Never uploaded to publisher servers, Firebase, AdMob, or RevenueCat.
+
+2. Meowoirs Premium subscriptions & billing (RevenueCat + Store Billing):
+   - Data Categories: App-scoped technical customer identifier (not claimed legally anonymous), purchase receipt and transaction metadata, active premium entitlement status, product identifier (reference plans: USD $4.99 monthly with an eligible 3-day free trial, USD $13.50 every 3 months with no free trial, USD $26.00 every 6 months with no free trial), platform, and app version (no payment card details).
+   - Purpose & Trigger: Delivering, verifying, and restoring optional ad-free Premium subscriptions and granting early or immediate access to upcoming Premium features (such as Memory Collage) if and when released in future updates; initialized only after mandatory legal consent.
+   - Indicative Legal Basis: Performance of a contract or pre-contractual steps (Article 6(1)(b)) and/or legitimate interest in entitlement and fraud verification (Article 6(1)(f)), subject to legal review.
+   - Recipients & Safeguards Status: RevenueCat Inc., Google LLC (Google Play Billing), Apple Inc. (App Store). Cross-border transfer mechanism and controller/processor role allocation remain pending legal review.
+
+3. Free-tier advertising & regional consent (Google AdMob + Google UMP):
+   - Data Categories: Advertising consent status (Google UMP); for free-tier users when UMP permits ads: IP address, device and operating-system metadata, ad interaction metrics, and Android Advertising ID (subject to consent and OS settings; Meowoirs does not request Apple App Tracking Transparency / IDFA tracking on iOS). Advertising is suppressed when Premium is active or while subscription status is unresolved.
+   - Purpose & Trigger: Checking EEA/UK consent requirements and serving banner or occasional interstitial ads strictly to free-tier users.
+   - Indicative Legal Basis: Explicit consent via Google UMP where required for ads or device signals (Article 6(1)(a)) or legitimate interest where applicable (Article 6(1)(f)), subject to legal and regional consent-framework verification.
+   - Recipients & Safeguards Status: Google Ireland Limited and Google LLC. International transfer safeguards and controller responsibilities remain subject to Google terms and independent legal review.
+
+4. Optional crash diagnostics (Firebase Crashlytics & Firebase Installations):
+   - Data Categories: Stack traces, sanitized technical error summaries (excluding cat names, journal notes, mood reflections, photo references, file paths, and database query values), Firebase Installation ID (FID — a technical identifier not guaranteed to be legally anonymous), device model, operating-system version, and app version.
+   - Purpose & Trigger: Measuring application stability and crashes strictly in published production versions ONLY after mandatory legal acceptance AND separate optional user opt-in in onboarding, the legal gate, or Settings (off by default).
+   - Indicative Legal Basis: Explicit optional opt-in consent (Article 6(1)(a)), withdrawable anytime in Settings under Diagnostics & Crash Reports.
+   - Recipients & Safeguards Status: Google LLC / Firebase. Pre-consent automatic startup and default data/crash collection are disabled in the app configuration; live physical-device network checks and GDPR Chapter V transfer safeguards remain pending verification and legal review.
+
+5. Voluntary support & bug-report emails:
+   - Data Categories: Your email address, message content, and optional technical diagnostic summary (app version, device/OS version, sanitized last error summary, and advertising/consent state — no cat names, notes, moods, or photos).
+   - Purpose & Trigger: Responding to support or bug-report inquiries initiated by you through your device email client.
+   - Indicative Legal Basis: Steps requested by the user (Article 6(1)(b)) or legitimate interest in answering user inquiries (Article 6(1)(f)), subject to legal review.
+   - Recipients & Safeguards Status: Received by Hakkı Burak Özkan (limanexsoftware@outlook.com) and the respective email service providers.
+
+================================================================================
+4. SPECIAL-CATEGORY DATA CONSIDERATIONS
+================================================================================
+Meowoirs is strictly a pet memory journal and is not a medical, healthcare, biometric, or human clinical application. The Publisher does not ask for, require, or intentionally collect any GDPR Article 9 special-category personal data (such as human health information, racial or ethnic origin, religious beliefs, or biometric identifiers).
+
+However, because journal entries and photo attachments allow free-form personal writing and image selection, you could theoretically enter notes touching on personal life events or sensitive topics. Any such notes and photos remain stored strictly locally on your device and are never uploaded to publisher servers or third-party analytics or advertising SDKs. Please do not include sensitive personal or human health information in voluntary support emails sent to limanexsoftware@outlook.com.
+
+================================================================================
+5. INTERNATIONAL DATA TRANSFERS
+================================================================================
+Your local cat profiles, journal notes, and photos stay on your device. When external services operate (RevenueCat, Google Play Billing, Apple App Store, Google AdMob, Google UMP, Firebase Crashlytics, and Firebase Installations), technical, subscription, advertising, or diagnostic data may be processed in countries outside the EU, EEA, or UK (such as the United States or Türkiye) where data protection laws may differ from EU/UK standards.
+
+Unverified Transfer Mechanism Notice: At this stage, the Publisher does not claim an independent adequacy decision, completed Transfer Impact Assessment (TIA), or independently verified Standard Contractual Clauses (SCCs) or UK International Data Transfer Addendum audit across every provider flow. Applicable GDPR Chapter V transfer mechanisms rely on each provider's published data processing terms and remain under ongoing legal review.
+
+================================================================================
+6. DATA RETENTION CRITERIA
+================================================================================
+- On-Device Content: Cat profiles, memories, photos, and settings remain on your device until you delete them in the app, clear app data, or uninstall Meowoirs (subject on iOS to any OS-level device or iCloud backups you enable).
+- Optional Crash Reports: When you turn off optional diagnostics in Settings -> Diagnostics & Crash Reports, the app immediately stops forwarding new technical errors, disables Crashlytics collection, and requests deletion of unsent local reports. Fixed server-side retention schedules for Firebase/Google, RevenueCat, Google Play, and Apple App Store are set by those providers and are not independently verified or guaranteed by the Publisher.
+- Support Emails: Retained only as long as reasonably necessary to resolve and respond to your inquiry, or deleted earlier upon your request unless retention is required by law.
+
+================================================================================
+7. YOUR GDPR RIGHTS & HOW TO EXERCISE THEM
+================================================================================
+To the extent GDPR or UK GDPR applies to your data, you may have the following rights (subject to statutory scope and exemptions under Articles 15-22 and Article 7(3)):
+- Right of Access (Art. 15), Rectification (Art. 16) & Erasure (Art. 17): You can view, edit, and delete all local cat profiles and journal entries directly inside Meowoirs on your device. For voluntary support emails held by the Publisher, you may request access, correction, or deletion by emailing limanexsoftware@outlook.com.
+- Right to Restriction (Art. 18), Portability (Art. 20) & Objection (Art. 21): You may object to or request restriction of processing based on legitimate interests, or request portability where applicable (no remote journal account or cloud export exists because journal data stays locally on your device).
+- Automated Decision-Making (Art. 22): The Publisher does not carry out solely automated decision-making producing legal or similarly significant effects.
+- Right to Withdraw Consent at Any Time (Art. 7(3)): Where processing relies on consent, you may withdraw it at any time without affecting the lawfulness of prior processing: toggle off Diagnostics & Crash Reports in app Settings, or review ad-consent choices via Settings -> Privacy Policy Privacy Options (when applicable).
+- Right to Lodge a Complaint with a Supervisory Authority (Art. 77): If you are in the EU/EEA, you have the right to lodge a complaint with a competent EU/EEA Data Protection Authority (for example, in the Member State of your habitual residence or place of work). In the United Kingdom, the supervisory authority is the Information Commissioner's Office (ICO).
+
+Request Submission & Identity Verification: Email requests to limanexsoftware@outlook.com. Because Meowoirs does not create user accounts or collect your name on servers, the Publisher cannot access, verify, or delete data stored solely on your physical device—only you control device-local data. For email-based support data requests, the Publisher verifies ownership proportionately (typically by responding through the same email address used to send the inquiry) without asking for unnecessary government ID documents.
+
+================================================================================
+8. SECURITY & DATA BREACH HANDLING
+================================================================================
+On your device, Meowoirs relies on standard Android and iOS application sandboxing and device screen-lock protections managed by you; no storage medium or software system can be guaranteed completely immune from unauthorized access or hardware failure. Automatic Android cloud backup and device-to-device data transfer are disabled for local journal files in the app configuration.
+
+In the event of a personal data breach affecting information under the Publisher's control (such as the support email inbox), the Publisher will assess risk and notify relevant supervisory authorities and affected individuals where required under applicable law.
+
+================================================================================
+9. THIRD-PARTY PRIVACY DOCUMENTATION & RELATED NOTICES
+================================================================================
+- RevenueCat Privacy Policy: https://www.revenuecat.com/privacy
+- Google Privacy Policy: https://policies.google.com/privacy
+- Firebase Privacy and Security: https://firebase.google.com/support/privacy
+- Apple Privacy Policy: https://www.apple.com/legal/privacy/
+
+Related Meowoirs Documents:
+- Privacy Policy: https://limanexstudio.com/privacy/meowoirs
+- KVKK Privacy Notice (Türkiye · Turkish): https://limanexstudio.com/kvkk/meowoirs
+- Terms of Service: https://limanexstudio.com/terms/meowoirs
+- Legal & Veterinary Health Disclaimer: https://limanexstudio.com/disclaimer/meowoirs

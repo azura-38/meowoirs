@@ -17,9 +17,7 @@ import 'package:meowoirs/data/repositories/drift_meowoirs_repository.dart';
 import 'package:meowoirs/data/repositories/preferences_repository.dart';
 import 'package:meowoirs/widgets/meowoirs_fab.dart';
 
-Widget createTestApp({
-  required ProviderContainer container,
-}) {
+Widget createTestApp({required ProviderContainer container}) {
   return UncontrolledProviderScope(
     container: container,
     child: Consumer(
@@ -30,7 +28,9 @@ Widget createTestApp({
 
         Locale? locale;
         if (languageCode != null && languageCode.isNotEmpty) {
-          final isSupported = supportedLanguages.any((l) => l.code == languageCode);
+          final isSupported = supportedLanguages.any(
+            (l) => l.code == languageCode,
+          );
           locale = isSupported ? Locale(languageCode) : const Locale('tr');
         } else {
           locale = const Locale('tr');
@@ -44,10 +44,10 @@ Widget createTestApp({
           themeMode: switch (themeMode) {
             null => ThemeMode.system,
             _ => switch (themeMode) {
-                AppThemeMode.light => ThemeMode.light,
-                AppThemeMode.dark => ThemeMode.dark,
-                AppThemeMode.system => ThemeMode.system,
-              },
+              AppThemeMode.light => ThemeMode.light,
+              AppThemeMode.dark => ThemeMode.dark,
+              AppThemeMode.system => ThemeMode.system,
+            },
           },
           locale: locale,
           localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -94,19 +94,28 @@ void main() {
 
   group('Phase 5 — Routing & Main Scaffold Verification', () {
     // 1. Onboarding false redirects to /onboarding
-    testWidgets('1. When onboarding is false, router redirects to /onboarding', (tester) async {
-      await prefsRepo.resetOnboarding();
+    testWidgets(
+      '1. When onboarding is false, router redirects to /onboarding',
+      (tester) async {
+        await prefsRepo.resetOnboarding();
+        await prefsRepo.acceptLegalConsent(version: '1.2');
 
-      await tester.pumpWidget(createTestApp(container: container));
-      await tester.pumpAndSettle();
+        await tester.pumpWidget(createTestApp(container: container));
+        await tester.pumpAndSettle();
 
-      expect(find.text('Devam Et →'), findsOneWidget); // Onboarding Page 1 CTA button
-      expect(find.text('CİLT I — BÖLÜM 01'), findsOneWidget);
-    });
+        expect(
+          find.text('Devam Et →'),
+          findsOneWidget,
+        ); // Onboarding Page 1 CTA button
+        expect(find.text('CİLT I — BÖLÜM 01'), findsOneWidget);
+      },
+    );
 
     // 2. Onboarding true redirects to / (Home)
-    testWidgets('2. When onboarding is true, router lands on Home screen', (tester) async {
-      await prefsRepo.completeOnboarding('1');
+    testWidgets('2. When onboarding is true, router lands on Home screen', (
+      tester,
+    ) async {
+      await prefsRepo.completeOnboarding('1.2');
 
       await tester.pumpWidget(createTestApp(container: container));
       await tester.pumpAndSettle();
@@ -116,56 +125,64 @@ void main() {
     });
 
     // 3. Exactly 4 bottom navigation destinations
-    testWidgets('3. Bottom navigation contains exactly 4 destinations with Turkish labels', (tester) async {
-      await prefsRepo.completeOnboarding('1');
+    testWidgets(
+      '3. Bottom navigation contains exactly 4 destinations with Turkish labels',
+      (tester) async {
+        await prefsRepo.completeOnboarding('1.2');
 
-      await tester.pumpWidget(createTestApp(container: container));
-      await tester.pumpAndSettle();
+        await tester.pumpWidget(createTestApp(container: container));
+        await tester.pumpAndSettle();
 
-      final navBar = tester.widget<NavigationBar>(find.byType(NavigationBar));
-      expect(navBar.destinations.length, 4);
+        final navBar = tester.widget<NavigationBar>(find.byType(NavigationBar));
+        expect(navBar.destinations.length, 4);
 
-      expect(find.text('ANA SAYFA'), findsOneWidget);
-      expect(find.text('KEDİLER'), findsOneWidget);
-      expect(find.text('ANILAR'), findsOneWidget);
-      expect(find.text('PROFİL'), findsOneWidget);
-    });
+        expect(find.text('ANA SAYFA'), findsOneWidget);
+        expect(find.text('KEDİLER'), findsOneWidget);
+        expect(find.text('ANILAR'), findsOneWidget);
+        expect(find.text('PROFİL'), findsOneWidget);
+      },
+    );
 
     // 4. Correct tab navigation across the 4 tabs
-    testWidgets('4. Switching tabs updates navigation shell branch and preserved state', (tester) async {
-      await prefsRepo.completeOnboarding('1');
+    testWidgets(
+      '4. Switching tabs updates navigation shell branch and preserved state',
+      (tester) async {
+        await prefsRepo.completeOnboarding('1.2');
 
-      await tester.pumpWidget(createTestApp(container: container));
-      await tester.pumpAndSettle();
+        await tester.pumpWidget(createTestApp(container: container));
+        await tester.pumpAndSettle();
 
-      // Tap KEDİLER tab
-      await tester.tap(find.text('KEDİLER'));
-      await tester.pumpAndSettle();
-      expect(find.text('Kedilerim'), findsWidgets);
+        // Tap KEDİLER tab
+        await tester.tap(find.text('KEDİLER'));
+        await tester.pumpAndSettle();
+        expect(find.text('Kedilerim'), findsWidgets);
 
-      // Tap ANILAR tab
-      await tester.tap(find.text('ANILAR'));
-      await tester.pumpAndSettle();
-      expect(find.text('Anılar'), findsWidgets);
+        // Tap ANILAR tab
+        await tester.tap(find.text('ANILAR'));
+        await tester.pumpAndSettle();
+        expect(find.text('Anılar'), findsWidgets);
 
-      // Tap PROFİL tab
-      await tester.tap(find.text('PROFİL'));
-      await tester.pumpAndSettle();
-      expect(find.text('PROFİL'), findsWidgets);
+        // Tap PROFİL tab
+        await tester.tap(find.text('PROFİL'));
+        await tester.pumpAndSettle();
+        expect(find.text('PROFİL'), findsWidgets);
 
-      // Tap ANA SAYFA tab
-      await tester.tap(find.text('ANA SAYFA'));
-      await tester.pumpAndSettle();
-      expect(find.text('Meowoirs'), findsWidgets);
-    });
+        // Tap ANA SAYFA tab
+        await tester.tap(find.text('ANA SAYFA'));
+        await tester.pumpAndSettle();
+        expect(find.text('Meowoirs'), findsWidgets);
+      },
+    );
 
     // 5. Profile -> My Story
-    testWidgets('5. Navigating from Profile to My Story and back', (tester) async {
+    testWidgets('5. Navigating from Profile to My Story and back', (
+      tester,
+    ) async {
       tester.view.physicalSize = const Size(1080, 2400);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
 
-      await prefsRepo.completeOnboarding('1');
+      await prefsRepo.completeOnboarding('1.2');
 
       await tester.pumpWidget(createTestApp(container: container));
       await tester.pumpAndSettle();
@@ -183,7 +200,10 @@ void main() {
 
       // Now on My Story screen
       expect(find.text('Hikâyem'), findsWidgets);
-      expect(find.text('Sen ve kedilerin arasında biriken küçük anlar.'), findsOneWidget);
+      expect(
+        find.text('Sen ve kedilerin arasında biriken küçük anlar.'),
+        findsOneWidget,
+      );
 
       // Back navigation returns to Profile
       final backButton = find.byType(BackButton);
@@ -199,12 +219,14 @@ void main() {
     });
 
     // 6. FAB -> Add Memory
-    testWidgets('6. Tapping global FAB navigates to Add Memory', (tester) async {
+    testWidgets('6. Tapping global FAB navigates to Add Memory', (
+      tester,
+    ) async {
       tester.view.physicalSize = const Size(1080, 2400);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
 
-      await prefsRepo.completeOnboarding('1');
+      await prefsRepo.completeOnboarding('1.2');
 
       await tester.pumpWidget(createTestApp(container: container));
       await tester.pumpAndSettle();
@@ -219,12 +241,14 @@ void main() {
     });
 
     // 7. Add Memory does NOT show FAB
-    testWidgets('7. Add Memory screen does not show FAB or Bottom Navigation', (tester) async {
+    testWidgets('7. Add Memory screen does not show FAB or Bottom Navigation', (
+      tester,
+    ) async {
       tester.view.physicalSize = const Size(1080, 2400);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
 
-      await prefsRepo.completeOnboarding('1');
+      await prefsRepo.completeOnboarding('1.2');
 
       await tester.pumpWidget(createTestApp(container: container));
       await tester.pumpAndSettle();
@@ -238,12 +262,14 @@ void main() {
     });
 
     // 8. Settings does NOT show FAB
-    testWidgets('8. Settings screen does not show FAB or Bottom Navigation', (tester) async {
+    testWidgets('8. Settings screen does not show FAB or Bottom Navigation', (
+      tester,
+    ) async {
       tester.view.physicalSize = const Size(1080, 2400);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
 
-      await prefsRepo.completeOnboarding('1');
+      await prefsRepo.completeOnboarding('1.2');
 
       await tester.pumpWidget(createTestApp(container: container));
       await tester.pumpAndSettle();
@@ -265,40 +291,47 @@ void main() {
     });
 
     // 9. RouteUiPolicy centralization tests
-    test('9. RouteUiPolicy centralization verifies FAB and bottom nav policies', () {
-      expect(RouteUiPolicy.isTopLevel('/'), isTrue);
-      expect(RouteUiPolicy.isTopLevel('/cats'), isTrue);
-      expect(RouteUiPolicy.isTopLevel('/memories'), isTrue);
-      expect(RouteUiPolicy.isTopLevel('/profile'), isTrue);
+    test(
+      '9. RouteUiPolicy centralization verifies FAB and bottom nav policies',
+      () {
+        expect(RouteUiPolicy.isTopLevel('/'), isTrue);
+        expect(RouteUiPolicy.isTopLevel('/cats'), isTrue);
+        expect(RouteUiPolicy.isTopLevel('/memories'), isTrue);
+        expect(RouteUiPolicy.isTopLevel('/profile'), isTrue);
 
-      expect(RouteUiPolicy.shouldShowBottomNav('/cats/add'), isFalse);
-      expect(RouteUiPolicy.shouldShowBottomNav('/memories/add'), isFalse);
-      expect(RouteUiPolicy.shouldShowBottomNav('/settings'), isFalse);
-      expect(RouteUiPolicy.shouldShowBottomNav('/story'), isFalse);
+        expect(RouteUiPolicy.shouldShowBottomNav('/cats/add'), isFalse);
+        expect(RouteUiPolicy.shouldShowBottomNav('/memories/add'), isFalse);
+        expect(RouteUiPolicy.shouldShowBottomNav('/settings'), isFalse);
+        expect(RouteUiPolicy.shouldShowBottomNav('/story'), isFalse);
 
-      expect(RouteUiPolicy.shouldShowFab('/'), isTrue);
-      expect(RouteUiPolicy.shouldShowFab('/cats'), isTrue);
-      expect(RouteUiPolicy.shouldShowFab('/memories'), isTrue);
-      expect(RouteUiPolicy.shouldShowFab('/settings'), isFalse);
-      expect(RouteUiPolicy.shouldShowFab('/memories/add'), isFalse);
-      expect(RouteUiPolicy.shouldShowFab('/cats/add'), isFalse);
-      expect(RouteUiPolicy.shouldShowFab('/onboarding'), isFalse);
-    });
+        expect(RouteUiPolicy.shouldShowFab('/'), isTrue);
+        expect(RouteUiPolicy.shouldShowFab('/cats'), isTrue);
+        expect(RouteUiPolicy.shouldShowFab('/memories'), isTrue);
+        expect(RouteUiPolicy.shouldShowFab('/settings'), isFalse);
+        expect(RouteUiPolicy.shouldShowFab('/memories/add'), isFalse);
+        expect(RouteUiPolicy.shouldShowFab('/cats/add'), isFalse);
+        expect(RouteUiPolicy.shouldShowFab('/onboarding'), isFalse);
+      },
+    );
 
     // 10. Valid cat route
-    testWidgets('10. Valid cat detail route displays cat information', (tester) async {
+    testWidgets('10. Valid cat detail route displays cat information', (
+      tester,
+    ) async {
       tester.view.physicalSize = const Size(1080, 2400);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
 
-      await prefsRepo.completeOnboarding('1');
-      await repo.addCat(const Cat(
-        id: 'cat_valid_1',
-        name: 'Süslü',
-        type: CatType.home,
-        note: 'Çok oyuncu',
-        createdAt: 1000,
-      ));
+      await prefsRepo.completeOnboarding('1.2');
+      await repo.addCat(
+        const Cat(
+          id: 'cat_valid_1',
+          name: 'Süslü',
+          type: CatType.home,
+          note: 'Çok oyuncu',
+          createdAt: 1000,
+        ),
+      );
 
       await tester.pumpWidget(createTestApp(container: container));
       await tester.pumpAndSettle();
@@ -312,8 +345,10 @@ void main() {
     });
 
     // 11. Invalid cat route shows friendly not-found UI without crashing
-    testWidgets('11. Invalid cat ID shows friendly not-found UI', (tester) async {
-      await prefsRepo.completeOnboarding('1');
+    testWidgets('11. Invalid cat ID shows friendly not-found UI', (
+      tester,
+    ) async {
+      await prefsRepo.completeOnboarding('1.2');
 
       await tester.pumpWidget(createTestApp(container: container));
       await tester.pumpAndSettle();
@@ -326,20 +361,26 @@ void main() {
     });
 
     // 12. Valid memory route
-    testWidgets('12. Valid memory detail route displays memory details', (tester) async {
+    testWidgets('12. Valid memory detail route displays memory details', (
+      tester,
+    ) async {
       tester.view.physicalSize = const Size(1080, 2400);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
 
-      await prefsRepo.completeOnboarding('1');
-      await repo.addCat(const Cat(id: 'c1', name: 'Pamuk', type: CatType.home, createdAt: 100));
-      await repo.addMemory(const Memory(
-        id: 'mem_valid_1',
-        catId: 'c1',
-        catName: 'Pamuk',
-        note: 'Kutuda uyudu',
-        createdAt: 200,
-      ));
+      await prefsRepo.completeOnboarding('1.2');
+      await repo.addCat(
+        const Cat(id: 'c1', name: 'Pamuk', type: CatType.home, createdAt: 100),
+      );
+      await repo.addMemory(
+        const Memory(
+          id: 'mem_valid_1',
+          catId: 'c1',
+          catName: 'Pamuk',
+          note: 'Kutuda uyudu',
+          createdAt: 200,
+        ),
+      );
 
       await tester.pumpWidget(createTestApp(container: container));
       await tester.pumpAndSettle();
@@ -352,8 +393,10 @@ void main() {
     });
 
     // 13. Invalid memory route shows friendly not-found UI without crashing
-    testWidgets('13. Invalid memory ID shows friendly not-found UI', (tester) async {
-      await prefsRepo.completeOnboarding('1');
+    testWidgets('13. Invalid memory ID shows friendly not-found UI', (
+      tester,
+    ) async {
+      await prefsRepo.completeOnboarding('1.2');
 
       await tester.pumpWidget(createTestApp(container: container));
       await tester.pumpAndSettle();
@@ -366,24 +409,35 @@ void main() {
     });
 
     // 14. Theme integration updates MaterialApp.router
-    testWidgets('14. Changing theme mode persists and updates MaterialApp.router themeMode', (tester) async {
-      await prefsRepo.completeOnboarding('1');
+    testWidgets(
+      '14. Changing theme mode persists and updates MaterialApp.router themeMode',
+      (tester) async {
+        await prefsRepo.completeOnboarding('1.2');
 
-      await tester.pumpWidget(createTestApp(container: container));
-      await tester.pumpAndSettle();
+        await tester.pumpWidget(createTestApp(container: container));
+        await tester.pumpAndSettle();
 
-      expect(tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode, ThemeMode.system);
+        expect(
+          tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode,
+          ThemeMode.system,
+        );
 
-      // Change to dark mode
-      await prefsRepo.updateThemeMode(AppThemeMode.dark);
-      await tester.pumpAndSettle();
+        // Change to dark mode
+        await prefsRepo.updateThemeMode(AppThemeMode.dark);
+        await tester.pumpAndSettle();
 
-      expect(tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode, ThemeMode.dark);
-    });
+        expect(
+          tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode,
+          ThemeMode.dark,
+        );
+      },
+    );
 
     // 15. Language integration
-    testWidgets('15. Changing language persists and updates app locale', (tester) async {
-      await prefsRepo.completeOnboarding('1');
+    testWidgets('15. Changing language persists and updates app locale', (
+      tester,
+    ) async {
+      await prefsRepo.completeOnboarding('1.2');
 
       await tester.pumpWidget(createTestApp(container: container));
       await tester.pumpAndSettle();
@@ -398,8 +452,10 @@ void main() {
     });
 
     // 16. Route aliases
-    testWidgets('16. Compatibility route aliases redirect cleanly', (tester) async {
-      await prefsRepo.completeOnboarding('1');
+    testWidgets('16. Compatibility route aliases redirect cleanly', (
+      tester,
+    ) async {
+      await prefsRepo.completeOnboarding('1.2');
 
       await tester.pumpWidget(createTestApp(container: container));
       await tester.pumpAndSettle();
@@ -423,8 +479,10 @@ void main() {
     });
 
     // 17. Back navigation logic
-    testWidgets('17. Popping returns back to previous screen in stack', (tester) async {
-      await prefsRepo.completeOnboarding('1');
+    testWidgets('17. Popping returns back to previous screen in stack', (
+      tester,
+    ) async {
+      await prefsRepo.completeOnboarding('1.2');
 
       await tester.pumpWidget(createTestApp(container: container));
       await tester.pumpAndSettle();

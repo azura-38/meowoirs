@@ -43,7 +43,9 @@ class CatDao extends DatabaseAccessor<MeowoirsDatabase> with _$CatDaoMixin {
     final query = select(catsTable)
       ..where((t) => t.id.equals(catId))
       ..limit(1);
-    return query.watchSingleOrNull().map((entry) => entry != null ? _toDomain(entry) : null);
+    return query.watchSingleOrNull().map(
+      (entry) => entry != null ? _toDomain(entry) : null,
+    );
   }
 
   /// Single cat lookup by ID.
@@ -80,5 +82,21 @@ class CatDao extends DatabaseAccessor<MeowoirsDatabase> with _$CatDaoMixin {
   /// Delete cat by ID.
   Future<int> deleteCatById(String catId) {
     return (delete(catsTable)..where((t) => t.id.equals(catId))).go();
+  }
+
+  /// Delete all cat records.
+  Future<int> deleteAllCats() {
+    return delete(catsTable).go();
+  }
+
+  /// Returns all non-empty photo URIs stored in `cats`.
+  Future<List<String>> getAllPhotoUris() async {
+    final query = selectOnly(catsTable)..addColumns([catsTable.photoUri]);
+    final rows = await query.get();
+    return rows
+        .map((row) => row.read(catsTable.photoUri))
+        .whereType<String>()
+        .where((uri) => uri.trim().isNotEmpty)
+        .toList();
   }
 }

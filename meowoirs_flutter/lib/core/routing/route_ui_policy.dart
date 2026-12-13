@@ -36,11 +36,12 @@ class RouteUiPolicy {
   static bool shouldShowBannerAd(String location) {
     // Prohibited screens
     if (location == '/onboarding' ||
+        location == '/legal_consent' ||
         location == '/settings' ||
         location == '/other_apps' ||
         location == '/coming_soon' ||
+        location == '/premium' ||
         location.startsWith('/collage') ||
-        location.startsWith('/supporter') ||
         location.startsWith('/cats/add') ||
         location.startsWith('/add_cat') ||
         location.startsWith('/memories/add') ||
@@ -98,6 +99,12 @@ class RouteUiPolicy {
       return l10n.limanexAppsPageTitle;
     } else if (location == '/coming_soon') {
       return l10n.comingSoonPageTitle;
+    } else if (location == '/premium') {
+      return l10n.premiumBadge;
+    } else if (location.startsWith('/collage')) {
+      return l10n.collageTitle;
+    } else if (location == '/legal_consent') {
+      return l10n.legalConsentGateTitle;
     }
     return l10n.appName;
   }

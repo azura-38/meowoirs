@@ -1,8 +1,8 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import '../core/localization/app_localizations.dart';
 import '../core/theme/meowoirs_theme.dart';
 import '../data/models/cat.dart';
+import '../services/photo_picker/local_photo_storage.dart';
 
 /// Compact card for the "Kedilerin" horizontal row on the Home screen.
 /// Direct parity with CatPreviewCard.kt.
@@ -57,7 +57,7 @@ class CatPreviewCard extends StatelessWidget {
                   ),
                   clipBehavior: Clip.antiAlias,
                   child: cat.photoUri != null && cat.photoUri!.isNotEmpty
-                      ? _buildCatImage(cat.photoUri!, badgeColor)
+                      ? _buildCatImage(context, cat.photoUri!, badgeColor)
                       : Icon(
                           Icons.pets_outlined,
                           size: 26,
@@ -119,7 +119,11 @@ class CatPreviewCard extends StatelessWidget {
     );
   }
 
-  Widget _buildCatImage(String uri, Color fallbackColor) {
+  Widget _buildCatImage(
+    BuildContext context,
+    String uri,
+    Color fallbackColor,
+  ) {
     try {
       if (uri.startsWith('http://') || uri.startsWith('https://')) {
         return Image.network(
@@ -129,11 +133,14 @@ class CatPreviewCard extends StatelessWidget {
               Icon(Icons.pets_outlined, size: 26, color: fallbackColor),
         );
       }
-      final file = File(uri);
-      if (file.existsSync()) {
+      final file = LocalPhotoStorage.resolveExistingFileSync(uri);
+      if (file != null) {
+        final dpr = MediaQuery.devicePixelRatioOf(context).clamp(1.0, 3.0);
+        final targetWidth = (60 * dpr).round();
         return Image.file(
           file,
           fit: BoxFit.cover,
+          cacheWidth: targetWidth,
           errorBuilder: (_, __, ___) =>
               Icon(Icons.pets_outlined, size: 26, color: fallbackColor),
         );

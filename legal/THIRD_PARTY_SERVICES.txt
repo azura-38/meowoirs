@@ -1,0 +1,59 @@
+MEOWOIRS - THIRD-PARTY SERVICES DISCLOSURE
+
+Publisher: Hakkı Burak Özkan (Independent Individual Developer; LIMANEX brand/studio)
+Official Support Contact: limanexsoftware@outlook.com
+Website: https://limanexstudio.com
+Consolidated Privacy Policy URL: https://limanexstudio.com/privacy/meowoirs
+
+Version: 1.2
+Effective Date: 9 December 2026
+Last Updated: 9 December 2026
+
+(Note: This disclosure complements the consolidated Privacy Policy at https://limanexstudio.com/privacy/meowoirs and lists every external SDK or service provider integrated into Meowoirs. Local cat profiles, memories, notes, mood reflections, and photos remain on your Device and are never shared with any third-party service below.)
+
+================================================================================
+1. REVENUECAT SUBSCRIPTION SERVICE
+================================================================================
+1. Purpose in Meowoirs: Fetches subscription product plans, executes purchase/restore flows with the app store, and synchronizes your active premium entitlement status so Premium subscribers receive an ad-free experience and early or immediate access to upcoming Premium features if and when released.
+2. Data Processed: App-scoped technical RevenueCat customer/user identifier (no legal anonymity guarantee; classification as personal or pseudonymous data remains subject to legal review), active/expired entitlement status, store transaction/receipt tokens, product identifier, platform, and app version metadata. Does NOT receive cat names, memories, journal notes, or photos.
+3. When Initialized / Used: Configured at startup only after required legal consent acceptance (Legal Version 1.2 or later), and refreshed on purchase, restore purchases, or foreground app resume.
+4. Subject to Legal Consent: Yes—blocked before mandatory legal acceptance is recorded.
+5. Official Privacy URL: https://www.revenuecat.com/privacy
+
+================================================================================
+2. GOOGLE PLAY BILLING (AND APPLE IN-APP PURCHASE / STOREKIT FOR iOS)
+================================================================================
+1. Purpose in Meowoirs: Google Play Billing (and Apple In-App Purchase on supported iOS versions) processes optional auto-renewing Premium subscription transactions, free trials (where eligible), cancellations, renewals, and purchase restorations directly through the user's app store account.
+2. Data Processed: Store account transaction metadata, localized purchase pricing, subscription status, and platform payment processing controlled exclusively by Google Play (Android) or Apple App Store (supported iOS versions). Meowoirs never collects or stores payment card details.
+3. When Initialized / Used: Invoked only when loading store offerings or when you initiate a purchase, restore, or manage-subscription action after legal acceptance.
+4. Subject to Legal Consent: Yes—app access and billing SDK initialization require prior acceptance of the Privacy Policy and Terms of Service.
+5. Official Privacy URLs:
+   - Google Privacy Policy: https://policies.google.com/privacy
+   - Apple Privacy Policy: https://www.apple.com/legal/privacy/
+
+================================================================================
+3. GOOGLE MOBILE ADS (ADMOB)
+================================================================================
+1. Purpose in Meowoirs: Displays banner advertisements and occasional interstitial advertisements to free-tier (non-Premium) users. Rewarded video ads, native ads, and app-open ads are not implemented.
+2. Data Processed: May process Android Advertising ID (subject to UMP consent and OS settings), IP address, device and network metadata, and ad performance/interaction signals. Does NOT receive local cat profiles, memories, or photos. On iOS, Apple App Tracking Transparency (ATT) permission is not requested and the iOS advertising identifier (IDFA) is not accessed for cross-app tracking.
+3. When Initialized / Used: Never initialized when a premium entitlement is active, and kept fail-closed while entitlement status is unknown, loading, or errored. For confirmed free-tier users, initialized only after required legal consent AND when Google UMP reports that ads are permitted.
+4. Subject to Legal Consent: Yes—strictly requires both Legal Consent gate acceptance and Google UMP ad permission.
+5. Official Privacy URL: https://policies.google.com/technologies/ads
+
+================================================================================
+4. GOOGLE USER MESSAGING PLATFORM (UMP)
+================================================================================
+1. Purpose in Meowoirs: Checks regional privacy consent requirements, presents consent and privacy-options forms when required, and enforces ad-permission checks prior to any free-tier ad initialization.
+2. Data Processed: Consent query metadata, app/SDK version, general network/region signals used to determine EEA/UK or regional privacy status, and user consent choices.
+3. When Initialized / Used: Requested after required legal consent acceptance, and re-opened on user demand from the Privacy Policy viewer (Settings -> Privacy Policy) whenever Privacy Options are required.
+4. Subject to Legal Consent: Yes—blocked before Legal Consent acceptance.
+5. Official Privacy URL: https://policies.google.com/privacy
+
+================================================================================
+5. FIREBASE CRASHLYTICS & FIREBASE INSTALLATIONS
+================================================================================
+1. Purpose in Meowoirs: Collects crash reports and sanitized non-fatal technical error summaries (excluding raw error messages, file paths, and database query parameters) to help improve application stability.
+2. Data Processed: Stack traces, sanitized error summaries, Firebase Installation ID (FID), OS version, device model, and application version. Local cat names, journal entries, mood tags, and photos are explicitly excluded. FID is a technical installation identifier and is NOT claimed to be legally anonymous data; its classification as pseudonymous or personal data remains subject to legal review.
+3. When Initialized / Used: On Android and iOS, automatic Firebase startup and default data/crash collection are disabled in the app configuration. Crashlytics collection is managed separately and runs strictly in published production versions ONLY when BOTH required legal acceptance (Version 1.2) AND the separate optional diagnostics toggle (which defaults to off) are enabled. Turning the toggle off in Settings -> Diagnostics & Crash Reports immediately stops app-level forwarding, disables Crashlytics collection, and requests deletion of unsent local reports (though an already initialized Firebase session remains loaded until app restart, and live physical-device network/in-flight cancellation behavior cannot be guaranteed without hardware measurement).
+4. Subject to Legal Consent & Optional Diagnostics Preference: Yes—requires BOTH mandatory legal consent AND optional diagnostics opt-in, which can be toggled anytime in Settings -> Diagnostics & Crash Reports.
+5. Official Privacy URL: https://firebase.google.com/support/privacy

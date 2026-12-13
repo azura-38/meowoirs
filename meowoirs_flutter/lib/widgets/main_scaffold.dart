@@ -31,8 +31,20 @@ class MainScaffold extends StatelessWidget {
     final showBanner = RouteUiPolicy.shouldShowBannerAd(currentLocation);
     final title = RouteUiPolicy.getTitle(context, currentLocation);
 
-    if (isTopLevel) {
-      AdManager.instance.checkAndShowLaunchInterstitial();
+    if (AdManager.isSafeRouteForInterstitial(currentLocation)) {
+      final router = GoRouter.maybeOf(context);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final liveRoute =
+            router?.routerDelegate.currentConfiguration.uri.path ??
+            currentLocation;
+        AdManager.instance.checkAndShowLaunchInterstitial(
+          currentRoute: liveRoute,
+          currentRouteProvider: () =>
+              router?.routerDelegate.currentConfiguration.uri.path ??
+              AdManager.instance.activeRoute ??
+              currentLocation,
+        );
+      });
     }
 
     return Scaffold(

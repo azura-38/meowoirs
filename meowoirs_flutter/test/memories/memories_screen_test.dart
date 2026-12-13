@@ -41,10 +41,7 @@ Widget createDirectMemoriesWidget({
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       home: MediaQuery(
-        data: MediaQueryData(
-          size: viewportSize,
-          textScaler: textScaler,
-        ),
+        data: MediaQueryData(size: viewportSize, textScaler: textScaler),
         child: Scaffold(
           body: MemoriesScreen(
             onNavigateToCatDetail: onNavigateToCatDetail ?? (_) {},
@@ -94,7 +91,10 @@ void main() {
   setUp(() async {
     SharedPreferences.setMockInitialValues({
       'onboarding_completed': true,
-      'accepted_legal_version': '1.0',
+      'accepted_legal_version': '1.2',
+      'accepted_privacy_policy_version': '1.2',
+      'accepted_terms_version': '1.2',
+      'accepted_legal_at': '2026-11-24T00:00:00.000Z',
     });
     final prefs = await SharedPreferences.getInstance();
     prefsRepo = PreferencesRepository(prefs);
@@ -172,8 +172,9 @@ void main() {
   }
 
   group('Memories Screen Parity & Core Rendering', () {
-    testWidgets('1. Screen renders with editorial header title and subtitle',
-        (tester) async {
+    testWidgets('1. Screen renders with editorial header title and subtitle', (
+      tester,
+    ) async {
       await pumpContainer(
         tester,
         createDirectMemoriesWidget(container: container),
@@ -184,31 +185,33 @@ void main() {
     });
 
     testWidgets(
-        '2. Loading state renders centered CircularProgressIndicator with orange color',
-        (tester) async {
-      final loadingContainer = ProviderContainer(
-        overrides: [
-          memoriesUiStateProvider.overrideWithValue(
-            const MemoriesUiState(isLoading: true),
-          ),
-        ],
-      );
-      addTearDown(loadingContainer.dispose);
+      '2. Loading state renders centered CircularProgressIndicator with orange color',
+      (tester) async {
+        final loadingContainer = ProviderContainer(
+          overrides: [
+            memoriesUiStateProvider.overrideWithValue(
+              const MemoriesUiState(isLoading: true),
+            ),
+          ],
+        );
+        addTearDown(loadingContainer.dispose);
 
-      await tester.pumpWidget(
-        createDirectMemoriesWidget(container: loadingContainer),
-      );
-      await tester.pump();
+        await tester.pumpWidget(
+          createDirectMemoriesWidget(container: loadingContainer),
+        );
+        await tester.pump();
 
-      expect(find.byType(CircularProgressIndicator), findsOneWidget);
-      final indicator = tester.widget<CircularProgressIndicator>(
-        find.byType(CircularProgressIndicator),
-      );
-      expect(indicator.color, const Color(0xFFE8753D));
-    });
+        expect(find.byType(CircularProgressIndicator), findsOneWidget);
+        final indicator = tester.widget<CircularProgressIndicator>(
+          find.byType(CircularProgressIndicator),
+        );
+        expect(indicator.color, const Color(0xFFE8753D));
+      },
+    );
 
-    testWidgets('3. Error state renders friendly error card without crash',
-        (tester) async {
+    testWidgets('3. Error state renders friendly error card without crash', (
+      tester,
+    ) async {
       final errorContainer = ProviderContainer(
         overrides: [
           memoriesUiStateProvider.overrideWithValue(
@@ -230,100 +233,109 @@ void main() {
       expect(find.text('Anılar yüklenemedi'), findsOneWidget);
       expect(
         find.text(
-            'Anılar yüklenirken bir sorun oluştu. Lütfen tekrar deneyin.'),
+          'Anılar yüklenirken bir sorun oluştu. Lütfen tekrar deneyin.',
+        ),
         findsOneWidget,
       );
       expect(find.text('Tekrar Dene'), findsOneWidget);
     });
 
     testWidgets(
-        '4. Global empty state renders with AutoStories icon and text when archive is empty',
-        (tester) async {
-      await pumpContainer(
-        tester,
-        createDirectMemoriesWidget(container: container),
-      );
+      '4. Global empty state renders with AutoStories icon and text when archive is empty',
+      (tester) async {
+        await pumpContainer(
+          tester,
+          createDirectMemoriesWidget(container: container),
+        );
 
-      expect(find.byIcon(Icons.auto_stories_outlined), findsOneWidget);
-      expect(find.text('Henüz bir anın yok.'), findsOneWidget);
-      expect(
-        find.text('Kedilerinle geçirdiğin küçük anlar burada birikecek.'),
-        findsOneWidget,
-      );
-      expect(find.text('İlk Anını Ekle'), findsOneWidget);
-    });
-
-    testWidgets(
-        '5. Global empty state button invokes onNavigateToAddMemory with null',
-        (tester) async {
-      String? navigatedCatId = 'not_null';
-      await pumpContainer(
-        tester,
-        createDirectMemoriesWidget(
-          container: container,
-          onNavigateToAddMemory: (catId) => navigatedCatId = catId,
-        ),
-      );
-
-      await tester.tap(find.text('İlk Anını Ekle'));
-      await tester.pump(const Duration(milliseconds: 50));
-
-      expect(navigatedCatId, isNull);
-    });
+        expect(find.byIcon(Icons.auto_stories_outlined), findsOneWidget);
+        expect(find.text('Henüz bir anın yok.'), findsOneWidget);
+        expect(
+          find.text('Kedilerinle geçirdiğin küçük anlar burada birikecek.'),
+          findsOneWidget,
+        );
+        expect(find.text('İlk Anını Ekle'), findsOneWidget);
+      },
+    );
 
     testWidgets(
-        '6. Filter empty state renders when selected cat has 0 memories',
-        (tester) async {
-      final cat = makeCat(id: 'c1', name: 'Pamuk');
-      final otherMem = makeMemory(
-        id: 'm1',
-        catId: 'c2',
-        catName: 'Duman',
-        note: 'Duman uyuyor',
-      );
-      await repo.addCat(cat);
-      await repo.addMemory(otherMem);
+      '5. Global empty state button invokes onNavigateToAddMemory with null',
+      (tester) async {
+        String? navigatedCatId = 'not_null';
+        await pumpContainer(
+          tester,
+          createDirectMemoriesWidget(
+            container: container,
+            onNavigateToAddMemory: (catId) => navigatedCatId = catId,
+          ),
+        );
 
-      container.read(selectedCatFilterIdProvider.notifier).state = 'c1';
+        await tester.tap(find.text('İlk Anını Ekle'));
+        await tester.pump(const Duration(milliseconds: 50));
 
-      await pumpContainer(
-        tester,
-        createDirectMemoriesWidget(container: container),
-      );
-
-      expect(find.byIcon(Icons.pets_outlined), findsOneWidget);
-      expect(find.text('Pamuk için henüz bir anın yok.'), findsOneWidget);
-      expect(
-        find.text('Onunla geçirdiğin küçük bir anı sakla.'),
-        findsOneWidget,
-      );
-      expect(find.text('Anı Ekle'), findsOneWidget);
-    });
+        expect(navigatedCatId, isNull);
+      },
+    );
 
     testWidgets(
-        '7. Filter empty state button invokes onNavigateToAddMemory with selected catId',
-        (tester) async {
-      final cat = makeCat(id: 'c_pamuk', name: 'Pamuk');
-      final otherMem = makeMemory(id: 'm_duman', catId: 'c_other', note: 'Not');
-      await repo.addCat(cat);
-      await repo.addMemory(otherMem);
+      '6. Filter empty state renders when selected cat has 0 memories',
+      (tester) async {
+        final cat = makeCat(id: 'c1', name: 'Pamuk');
+        final otherMem = makeMemory(
+          id: 'm1',
+          catId: 'c2',
+          catName: 'Duman',
+          note: 'Duman uyuyor',
+        );
+        await repo.addCat(cat);
+        await repo.addMemory(otherMem);
 
-      container.read(selectedCatFilterIdProvider.notifier).state = 'c_pamuk';
+        container.read(selectedCatFilterIdProvider.notifier).state = 'c1';
 
-      String? navigatedCatId;
-      await pumpContainer(
-        tester,
-        createDirectMemoriesWidget(
-          container: container,
-          onNavigateToAddMemory: (catId) => navigatedCatId = catId,
-        ),
-      );
+        await pumpContainer(
+          tester,
+          createDirectMemoriesWidget(container: container),
+        );
 
-      await tester.tap(find.text('Anı Ekle'));
-      await tester.pump(const Duration(milliseconds: 50));
+        expect(find.byIcon(Icons.pets_outlined), findsOneWidget);
+        expect(find.text('Pamuk için henüz bir anın yok.'), findsOneWidget);
+        expect(
+          find.text('Onunla geçirdiğin küçük bir anı sakla.'),
+          findsOneWidget,
+        );
+        expect(find.text('Anı Ekle'), findsOneWidget);
+      },
+    );
 
-      expect(navigatedCatId, 'c_pamuk');
-    });
+    testWidgets(
+      '7. Filter empty state button invokes onNavigateToAddMemory with selected catId',
+      (tester) async {
+        final cat = makeCat(id: 'c_pamuk', name: 'Pamuk');
+        final otherMem = makeMemory(
+          id: 'm_duman',
+          catId: 'c_other',
+          note: 'Not',
+        );
+        await repo.addCat(cat);
+        await repo.addMemory(otherMem);
+
+        container.read(selectedCatFilterIdProvider.notifier).state = 'c_pamuk';
+
+        String? navigatedCatId;
+        await pumpContainer(
+          tester,
+          createDirectMemoriesWidget(
+            container: container,
+            onNavigateToAddMemory: (catId) => navigatedCatId = catId,
+          ),
+        );
+
+        await tester.tap(find.text('Anı Ekle'));
+        await tester.pump(const Duration(milliseconds: 50));
+
+        expect(navigatedCatId, 'c_pamuk');
+      },
+    );
   });
 
   group('Memory Cards & Archive Content', () {
@@ -345,8 +357,9 @@ void main() {
       expect(find.text('“Güneşin altında uyuyakaldı.”'), findsOneWidget);
     });
 
-    testWidgets('9. Multiple memories render in correct newest-first order',
-        (tester) async {
+    testWidgets('9. Multiple memories render in correct newest-first order', (
+      tester,
+    ) async {
       final now = DateTime.now().millisecondsSinceEpoch;
       final mOld = makeMemory(
         id: 'm_old',
@@ -358,11 +371,7 @@ void main() {
         note: 'Orta anı',
         createdAt: now - 50000,
       );
-      final mNew = makeMemory(
-        id: 'm_new',
-        note: 'Yeni anı',
-        createdAt: now,
-      );
+      final mNew = makeMemory(id: 'm_new', note: 'Yeni anı', createdAt: now);
 
       await repo.addMemory(mOld);
       await repo.addMemory(mNew);
@@ -373,7 +382,9 @@ void main() {
         createDirectMemoriesWidget(container: container),
       );
 
-      final cards = tester.widgetList<MemoryCard>(find.byType(MemoryCard)).toList();
+      final cards = tester
+          .widgetList<MemoryCard>(find.byType(MemoryCard))
+          .toList();
       expect(cards.length, 3);
       expect(cards[0].memory.id, 'm_new');
       expect(cards[1].memory.id, 'm_mid');
@@ -392,8 +403,9 @@ void main() {
       expect(find.text('Tarçın'), findsWidgets);
     });
 
-    testWidgets('11. Memory card displays personal note in quotation marks',
-        (tester) async {
+    testWidgets('11. Memory card displays personal note in quotation marks', (
+      tester,
+    ) async {
       final mem = makeMemory(note: 'Sarı iplik yumağıyla oynadı.');
       await repo.addMemory(mem);
 
@@ -417,8 +429,9 @@ void main() {
       expect(find.text('Oyuncu'), findsOneWidget);
     });
 
-    testWidgets('13. Memory card displays user mood chip with heart symbol',
-        (tester) async {
+    testWidgets('13. Memory card displays user mood chip with heart symbol', (
+      tester,
+    ) async {
       final mem = makeMemory(userMood: 'Neşeli');
       await repo.addMemory(mem);
 
@@ -444,85 +457,93 @@ void main() {
       expect(find.textContaining('2025'), findsOneWidget);
     });
 
-    testWidgets('15. Memory card photo fallback renders when photoUri is null',
-        (tester) async {
-      final mem = makeMemory(photoUri: null);
-      await repo.addMemory(mem);
+    testWidgets(
+      '15. Memory card photo fallback renders when photoUri is null',
+      (tester) async {
+        final mem = makeMemory(photoUri: null);
+        await repo.addMemory(mem);
 
-      await pumpContainer(
-        tester,
-        createDirectMemoriesWidget(container: container),
-      );
+        await pumpContainer(
+          tester,
+          createDirectMemoriesWidget(container: container),
+        );
 
-      expect(find.byIcon(Icons.camera_alt_outlined), findsOneWidget);
-    });
-
-    testWidgets('16. Memory card photo fallback renders when photoUri is empty',
-        (tester) async {
-      final mem = makeMemory(photoUri: '');
-      await repo.addMemory(mem);
-
-      await pumpContainer(
-        tester,
-        createDirectMemoriesWidget(container: container),
-      );
-
-      expect(find.byIcon(Icons.camera_alt_outlined), findsOneWidget);
-    });
+        expect(find.byIcon(Icons.camera_alt_outlined), findsOneWidget);
+      },
+    );
 
     testWidgets(
-        '17. Memory card photo fallback renders safely when photo file is missing',
-        (tester) async {
-      final mem = makeMemory(photoUri: '/path/does/not/exist/cat.jpg');
-      await repo.addMemory(mem);
+      '16. Memory card photo fallback renders when photoUri is empty',
+      (tester) async {
+        final mem = makeMemory(photoUri: '');
+        await repo.addMemory(mem);
 
-      await pumpContainer(
-        tester,
-        createDirectMemoriesWidget(container: container),
-      );
+        await pumpContainer(
+          tester,
+          createDirectMemoriesWidget(container: container),
+        );
 
-      expect(find.byIcon(Icons.camera_alt_outlined), findsOneWidget);
-    });
-
-    testWidgets(
-        '18. Memory card photo fallback renders safely on invalid photo URI',
-        (tester) async {
-      final mem = makeMemory(photoUri: 'invalid://broken?uri');
-      await repo.addMemory(mem);
-
-      await pumpContainer(
-        tester,
-        createDirectMemoriesWidget(container: container),
-      );
-
-      expect(find.byIcon(Icons.camera_alt_outlined), findsOneWidget);
-    });
+        expect(find.byIcon(Icons.camera_alt_outlined), findsOneWidget);
+      },
+    );
 
     testWidgets(
-        '19. Tapping memory card invokes onNavigateToMemoryDetail with memoryId',
-        (tester) async {
-      final mem = makeMemory(id: 'target_mem_id', note: 'Tıklanacak anı');
-      await repo.addMemory(mem);
+      '17. Memory card photo fallback renders safely when photo file is missing',
+      (tester) async {
+        final mem = makeMemory(photoUri: '/path/does/not/exist/cat.jpg');
+        await repo.addMemory(mem);
 
-      String? selectedId;
-      await pumpContainer(
-        tester,
-        createDirectMemoriesWidget(
-          container: container,
-          onNavigateToMemoryDetail: (id) => selectedId = id,
-        ),
-      );
+        await pumpContainer(
+          tester,
+          createDirectMemoriesWidget(container: container),
+        );
 
-      await tester.tap(find.byType(MemoryCard));
-      await tester.pump(const Duration(milliseconds: 50));
+        expect(find.byIcon(Icons.camera_alt_outlined), findsOneWidget);
+      },
+    );
 
-      expect(selectedId, 'target_mem_id');
-    });
+    testWidgets(
+      '18. Memory card photo fallback renders safely on invalid photo URI',
+      (tester) async {
+        final mem = makeMemory(photoUri: 'invalid://broken?uri');
+        await repo.addMemory(mem);
+
+        await pumpContainer(
+          tester,
+          createDirectMemoriesWidget(container: container),
+        );
+
+        expect(find.byIcon(Icons.camera_alt_outlined), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      '19. Tapping memory card invokes onNavigateToMemoryDetail with memoryId',
+      (tester) async {
+        final mem = makeMemory(id: 'target_mem_id', note: 'Tıklanacak anı');
+        await repo.addMemory(mem);
+
+        String? selectedId;
+        await pumpContainer(
+          tester,
+          createDirectMemoriesWidget(
+            container: container,
+            onNavigateToMemoryDetail: (id) => selectedId = id,
+          ),
+        );
+
+        await tester.tap(find.byType(MemoryCard));
+        await tester.pump(const Duration(milliseconds: 50));
+
+        expect(selectedId, 'target_mem_id');
+      },
+    );
   });
 
   group('Cat Filtering Parity', () {
-    testWidgets('20. Cat filter chips are hidden when there are no cats',
-        (tester) async {
+    testWidgets('20. Cat filter chips are hidden when there are no cats', (
+      tester,
+    ) async {
       final mem = makeMemory(note: 'Kedi olmadan anı');
       await repo.addMemory(mem);
 
@@ -535,25 +556,26 @@ void main() {
     });
 
     testWidgets(
-        '21. Cat filter chips render "Tümü" and available cats when cats exist',
-        (tester) async {
-      final cat1 = makeCat(id: 'c1', name: 'Limon');
-      final cat2 = makeCat(id: 'c2', name: 'Duman');
-      await repo.addCat(cat1);
-      await repo.addCat(cat2);
+      '21. Cat filter chips render "Tümü" and available cats when cats exist',
+      (tester) async {
+        final cat1 = makeCat(id: 'c1', name: 'Limon');
+        final cat2 = makeCat(id: 'c2', name: 'Duman');
+        await repo.addCat(cat1);
+        await repo.addCat(cat2);
 
-      final mem = makeMemory(catId: 'c1', catName: 'Limon');
-      await repo.addMemory(mem);
+        final mem = makeMemory(catId: 'c1', catName: 'Limon');
+        await repo.addMemory(mem);
 
-      await pumpContainer(
-        tester,
-        createDirectMemoriesWidget(container: container),
-      );
+        await pumpContainer(
+          tester,
+          createDirectMemoriesWidget(container: container),
+        );
 
-      expect(find.text('Tümü'), findsOneWidget);
-      expect(find.text('Limon'), findsWidgets);
-      expect(find.text('Duman'), findsOneWidget);
-    });
+        expect(find.text('Tümü'), findsOneWidget);
+        expect(find.text('Limon'), findsWidgets);
+        expect(find.text('Duman'), findsOneWidget);
+      },
+    );
 
     testWidgets('22. "Tümü" chip is selected by default', (tester) async {
       final cat = makeCat(id: 'c1', name: 'Limon');
@@ -575,8 +597,9 @@ void main() {
       expect(limonChip.isSelected, isFalse);
     });
 
-    testWidgets('23. Selecting cat chip filters memories to only that cat',
-        (tester) async {
+    testWidgets('23. Selecting cat chip filters memories to only that cat', (
+      tester,
+    ) async {
       final cat1 = makeCat(id: 'c1', name: 'Limon');
       final cat2 = makeCat(id: 'c2', name: 'Duman');
       await repo.addCat(cat1);
@@ -602,8 +625,9 @@ void main() {
       expect(find.text('“Duman anısı”'), findsNothing);
     });
 
-    testWidgets('24. Selecting "Tümü" restores all memories after filtering',
-        (tester) async {
+    testWidgets('24. Selecting "Tümü" restores all memories after filtering', (
+      tester,
+    ) async {
       final cat1 = makeCat(id: 'c1', name: 'Limon');
       final cat2 = makeCat(id: 'c2', name: 'Duman');
       await repo.addCat(cat1);
@@ -631,38 +655,41 @@ void main() {
       expect(find.text('“Duman anısı”'), findsOneWidget);
     });
 
-    testWidgets('25. Switching between different cat filter chips works cleanly',
-        (tester) async {
-      final cat1 = makeCat(id: 'c1', name: 'Limon');
-      final cat2 = makeCat(id: 'c2', name: 'Duman');
-      await repo.addCat(cat1);
-      await repo.addCat(cat2);
+    testWidgets(
+      '25. Switching between different cat filter chips works cleanly',
+      (tester) async {
+        final cat1 = makeCat(id: 'c1', name: 'Limon');
+        final cat2 = makeCat(id: 'c2', name: 'Duman');
+        await repo.addCat(cat1);
+        await repo.addCat(cat2);
 
-      final mem1 = makeMemory(id: 'm1', catId: 'c1', note: 'Limon anısı');
-      final mem2 = makeMemory(id: 'm2', catId: 'c2', note: 'Duman anısı');
-      await repo.addMemory(mem1);
-      await repo.addMemory(mem2);
+        final mem1 = makeMemory(id: 'm1', catId: 'c1', note: 'Limon anısı');
+        final mem2 = makeMemory(id: 'm2', catId: 'c2', note: 'Duman anısı');
+        await repo.addMemory(mem1);
+        await repo.addMemory(mem2);
 
-      await pumpContainer(
-        tester,
-        createDirectMemoriesWidget(container: container),
-      );
+        await pumpContainer(
+          tester,
+          createDirectMemoriesWidget(container: container),
+        );
 
-      await tester.tap(find.widgetWithText(MeowoirsChip, 'Limon'));
-      await tester.pump(const Duration(milliseconds: 100));
-      expect(find.text('“Limon anısı”'), findsOneWidget);
-      expect(find.text('“Duman anısı”'), findsNothing);
+        await tester.tap(find.widgetWithText(MeowoirsChip, 'Limon'));
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(find.text('“Limon anısı”'), findsOneWidget);
+        expect(find.text('“Duman anısı”'), findsNothing);
 
-      await tester.tap(find.widgetWithText(MeowoirsChip, 'Duman'));
-      await tester.pump(const Duration(milliseconds: 100));
-      expect(find.text('“Limon anısı”'), findsNothing);
-      expect(find.text('“Duman anısı”'), findsOneWidget);
-    });
+        await tester.tap(find.widgetWithText(MeowoirsChip, 'Duman'));
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(find.text('“Limon anısı”'), findsNothing);
+        expect(find.text('“Duman anısı”'), findsOneWidget);
+      },
+    );
   });
 
   group('Reactive Updates & Lifecycle', () {
-    testWidgets('26. Reactive create: inserted memory appears automatically',
-        (tester) async {
+    testWidgets('26. Reactive create: inserted memory appears automatically', (
+      tester,
+    ) async {
       await pumpContainer(
         tester,
         createDirectMemoriesWidget(container: container),
@@ -680,51 +707,56 @@ void main() {
       expect(find.text('“Yeni anı otomatik geldi”'), findsOneWidget);
     });
 
-    testWidgets('27. Reactive edit: updated memory updates card automatically',
-        (tester) async {
-      final mem = makeMemory(id: 'm_edit', note: 'İlk versiyon notu');
-      await repo.addMemory(mem);
+    testWidgets(
+      '27. Reactive edit: updated memory updates card automatically',
+      (tester) async {
+        final mem = makeMemory(id: 'm_edit', note: 'İlk versiyon notu');
+        await repo.addMemory(mem);
 
-      await pumpContainer(
-        tester,
-        createDirectMemoriesWidget(container: container),
-      );
+        await pumpContainer(
+          tester,
+          createDirectMemoriesWidget(container: container),
+        );
 
-      expect(find.text('“İlk versiyon notu”'), findsOneWidget);
+        expect(find.text('“İlk versiyon notu”'), findsOneWidget);
 
-      final updated = mem.copyWith(note: 'İkinci versiyon güncellendi');
-      await repo.updateMemory(updated);
+        final updated = mem.copyWith(note: 'İkinci versiyon güncellendi');
+        await repo.updateMemory(updated);
 
-      await tester.pump(const Duration(milliseconds: 100));
-      await tester.pump(const Duration(milliseconds: 100));
+        await tester.pump(const Duration(milliseconds: 100));
+        await tester.pump(const Duration(milliseconds: 100));
 
-      expect(find.text('“İkinci versiyon güncellendi”'), findsOneWidget);
-      expect(find.text('“İlk versiyon notu”'), findsNothing);
-    });
+        expect(find.text('“İkinci versiyon güncellendi”'), findsOneWidget);
+        expect(find.text('“İlk versiyon notu”'), findsNothing);
+      },
+    );
 
-    testWidgets('28. Reactive delete: deleted memory disappears automatically',
-        (tester) async {
-      final mem = makeMemory(id: 'm_del', note: 'Silinecek anı');
-      await repo.addMemory(mem);
+    testWidgets(
+      '28. Reactive delete: deleted memory disappears automatically',
+      (tester) async {
+        final mem = makeMemory(id: 'm_del', note: 'Silinecek anı');
+        await repo.addMemory(mem);
 
-      await pumpContainer(
-        tester,
-        createDirectMemoriesWidget(container: container),
-      );
+        await pumpContainer(
+          tester,
+          createDirectMemoriesWidget(container: container),
+        );
 
-      expect(find.text('“Silinecek anı”'), findsOneWidget);
+        expect(find.text('“Silinecek anı”'), findsOneWidget);
 
-      await repo.deleteMemory(mem.id);
+        await repo.deleteMemory(mem.id);
 
-      await tester.pump(const Duration(milliseconds: 100));
-      await tester.pump(const Duration(milliseconds: 100));
+        await tester.pump(const Duration(milliseconds: 100));
+        await tester.pump(const Duration(milliseconds: 100));
 
-      expect(find.text('“Silinecek anı”'), findsNothing);
-      expect(find.text('Henüz bir anın yok.'), findsOneWidget);
-    });
+        expect(find.text('“Silinecek anı”'), findsNothing);
+        expect(find.text('Henüz bir anın yok.'), findsOneWidget);
+      },
+    );
 
-    testWidgets('29. Cat deletion preserves orphan memories in archive',
-        (tester) async {
+    testWidgets('29. Cat deletion preserves orphan memories in archive', (
+      tester,
+    ) async {
       final cat = makeCat(id: 'cat_bye', name: 'Pamuk');
       await repo.addCat(cat);
 
@@ -754,35 +786,37 @@ void main() {
       expect(find.text('Pamuk'), findsWidgets);
     });
 
-    testWidgets('30. Cat renaming updates denormalized catName across memory cards',
-        (tester) async {
-      final cat = makeCat(id: 'c_rename', name: 'Eski İsim');
-      await repo.addCat(cat);
+    testWidgets(
+      '30. Cat renaming updates denormalized catName across memory cards',
+      (tester) async {
+        final cat = makeCat(id: 'c_rename', name: 'Eski İsim');
+        await repo.addCat(cat);
 
-      final mem = makeMemory(
-        id: 'm_rename',
-        catId: 'c_rename',
-        catName: 'Eski İsim',
-        note: 'Adı değişecek kedi anısı',
-      );
-      await repo.addMemory(mem);
+        final mem = makeMemory(
+          id: 'm_rename',
+          catId: 'c_rename',
+          catName: 'Eski İsim',
+          note: 'Adı değişecek kedi anısı',
+        );
+        await repo.addMemory(mem);
 
-      await pumpContainer(
-        tester,
-        createDirectMemoriesWidget(container: container),
-      );
+        await pumpContainer(
+          tester,
+          createDirectMemoriesWidget(container: container),
+        );
 
-      expect(find.text('Eski İsim'), findsWidgets);
+        expect(find.text('Eski İsim'), findsWidgets);
 
-      // Rename cat and sync memories
-      final renamedCat = cat.copyWith(name: 'Yeni İsim');
-      await repo.updateCat(renamedCat);
+        // Rename cat and sync memories
+        final renamedCat = cat.copyWith(name: 'Yeni İsim');
+        await repo.updateCat(renamedCat);
 
-      await tester.pump(const Duration(milliseconds: 100));
-      await tester.pump(const Duration(milliseconds: 100));
+        await tester.pump(const Duration(milliseconds: 100));
+        await tester.pump(const Duration(milliseconds: 100));
 
-      expect(find.text('Yeni İsim'), findsWidgets);
-    });
+        expect(find.text('Yeni İsim'), findsWidgets);
+      },
+    );
   });
 
   group('Cross-Screen Navigation & Integration', () {
@@ -811,8 +845,9 @@ void main() {
       expect(find.text('Anı Ekle'), findsWidgets);
     });
 
-    testWidgets('32. Memory card click in Memories routes to Memory Detail',
-        (tester) async {
+    testWidgets('32. Memory card click in Memories routes to Memory Detail', (
+      tester,
+    ) async {
       final mem = makeMemory(id: 'mem_nav_test', note: 'Detaya gidilecek anı');
       await repo.addMemory(mem);
 
@@ -835,8 +870,9 @@ void main() {
       expect(find.text('Anı Detayı'), findsOneWidget);
     });
 
-    testWidgets('33. Home screen MemoryCard routes to Memory Detail',
-        (tester) async {
+    testWidgets('33. Home screen MemoryCard routes to Memory Detail', (
+      tester,
+    ) async {
       final cat = makeCat(id: 'cat_h', name: 'Minnoş');
       await repo.addCat(cat);
       final mem = makeMemory(
@@ -865,8 +901,9 @@ void main() {
       expect(find.text('Anı Detayı'), findsOneWidget);
     });
 
-    testWidgets('34. Cat Detail screen MemoryCard routes to Memory Detail',
-        (tester) async {
+    testWidgets('34. Cat Detail screen MemoryCard routes to Memory Detail', (
+      tester,
+    ) async {
       final cat = makeCat(id: 'cat_cd', name: 'Duman');
       await repo.addCat(cat);
       final mem = makeMemory(
@@ -918,73 +955,82 @@ void main() {
       );
     });
 
-    testWidgets('36. MemoryCard has button and label semantics when clickable',
-        (tester) async {
-      final mem = makeMemory(catName: 'Mişa', note: 'Özel an');
-      await repo.addMemory(mem);
+    testWidgets(
+      '36. MemoryCard has button and label semantics when clickable',
+      (tester) async {
+        final mem = makeMemory(catName: 'Mişa', note: 'Özel an');
+        await repo.addMemory(mem);
 
-      await pumpContainer(
-        tester,
-        createDirectMemoriesWidget(container: container),
-      );
+        await pumpContainer(
+          tester,
+          createDirectMemoriesWidget(container: container),
+        );
 
-      expect(
-        find.byWidgetPredicate(
-          (w) =>
-              w is Semantics &&
-              w.properties.button == true &&
-              (w.properties.label?.contains('Mişa ile kaydedilmiş anıyı aç') ??
-                  false),
-        ),
-        findsOneWidget,
-      );
-    });
+        expect(
+          find.byWidgetPredicate(
+            (w) =>
+                w is Semantics &&
+                w.properties.button == true &&
+                (w.properties.label?.contains(
+                      'Mişa ile kaydedilmiş anıyı aç',
+                    ) ??
+                    false),
+          ),
+          findsOneWidget,
+        );
+      },
+    );
 
-    testWidgets('37. Dark mode renders correctly without contrast or theme error',
-        (tester) async {
-      final mem = makeMemory(note: 'Gece modu testi');
-      await repo.addMemory(mem);
+    testWidgets(
+      '37. Dark mode renders correctly without contrast or theme error',
+      (tester) async {
+        final mem = makeMemory(note: 'Gece modu testi');
+        await repo.addMemory(mem);
 
-      await pumpContainer(
-        tester,
-        createDirectMemoriesWidget(
-          container: container,
-          themeMode: ThemeMode.dark,
-        ),
-      );
+        await pumpContainer(
+          tester,
+          createDirectMemoriesWidget(
+            container: container,
+            themeMode: ThemeMode.dark,
+          ),
+        );
 
-      expect(find.text('“Gece modu testi”'), findsOneWidget);
-    });
+        expect(find.text('“Gece modu testi”'), findsOneWidget);
+      },
+    );
 
-    testWidgets('38. Small viewport (320x533) renders without RenderFlex overflow',
-        (tester) async {
-      tester.view.physicalSize = const Size(320, 533);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
+    testWidgets(
+      '38. Small viewport (320x533) renders without RenderFlex overflow',
+      (tester) async {
+        tester.view.physicalSize = const Size(320, 533);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
 
-      final cat = makeCat(name: 'Minik');
-      await repo.addCat(cat);
-      final mem = makeMemory(note: 'Küçük ekran testi');
-      await repo.addMemory(mem);
+        final cat = makeCat(name: 'Minik');
+        await repo.addCat(cat);
+        final mem = makeMemory(note: 'Küçük ekran testi');
+        await repo.addMemory(mem);
 
-      await tester.pumpWidget(
-        createDirectMemoriesWidget(
-          container: container,
-          viewportSize: const Size(320, 533),
-        ),
-      );
-      await tester.pump(const Duration(milliseconds: 100));
-      await tester.pump(const Duration(milliseconds: 100));
+        await tester.pumpWidget(
+          createDirectMemoriesWidget(
+            container: container,
+            viewportSize: const Size(320, 533),
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 100));
+        await tester.pump(const Duration(milliseconds: 100));
 
-      expect(tester.takeException(), isNull);
-      await tester.drag(find.byType(ListView), const Offset(0, -200));
-      await tester.pump(const Duration(milliseconds: 100));
-      expect(find.text('“Küçük ekran testi”'), findsOneWidget);
-    });
+        expect(tester.takeException(), isNull);
+        await tester.drag(find.byType(ListView), const Offset(0, -200));
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(find.text('“Küçük ekran testi”'), findsOneWidget);
+      },
+    );
 
-    testWidgets('39. Large text scaling (1.5x) renders without overflow',
-        (tester) async {
+    testWidgets('39. Large text scaling (1.5x) renders without overflow', (
+      tester,
+    ) async {
       final mem = makeMemory(note: 'Büyük font testi');
       await repo.addMemory(mem);
 
@@ -1000,8 +1046,9 @@ void main() {
       expect(find.text('“Büyük font testi”'), findsOneWidget);
     });
 
-    testWidgets('40. English localization renders correct strings',
-        (tester) async {
+    testWidgets('40. English localization renders correct strings', (
+      tester,
+    ) async {
       final cat = makeCat(name: 'Luna');
       await repo.addCat(cat);
 
@@ -1023,8 +1070,9 @@ void main() {
       expect(find.text('Add Your First Memory'), findsOneWidget);
     });
 
-    testWidgets('41. Long memory text is capped at 3 lines with ellipsis',
-        (tester) async {
+    testWidgets('41. Long memory text is capped at 3 lines with ellipsis', (
+      tester,
+    ) async {
       final longNote = 'A' * 500;
       final mem = makeMemory(note: longNote);
       await repo.addMemory(mem);
@@ -1039,66 +1087,79 @@ void main() {
       expect(textWidget.overflow, TextOverflow.ellipsis);
     });
 
-    testWidgets('42. Bottom padding of ListView guarantees 100dp clearance for FAB',
-        (tester) async {
-      await pumpContainer(
-        tester,
-        createDirectMemoriesWidget(container: container),
-      );
+    testWidgets(
+      '42. Bottom padding of ListView guarantees 100dp clearance for FAB',
+      (tester) async {
+        await pumpContainer(
+          tester,
+          createDirectMemoriesWidget(container: container),
+        );
 
-      final listView = tester.widget<ListView>(find.byType(ListView));
-      final padding = listView.padding as EdgeInsets;
-      expect(padding.bottom, 100);
-    });
+        final listView = tester.widget<ListView>(find.byType(ListView));
+        final padding = listView.padding as EdgeInsets;
+        expect(padding.bottom, 100);
+      },
+    );
 
-    testWidgets('43. Memory card renders cat mood sticker beside localized mood label',
-        (tester) async {
-      final mem = makeMemory(
-        catMood: 'Mutlu',
-        userMood: 'Huzurlu',
-        note: 'Sticker test memory',
-      );
-      await repo.addMemory(mem);
+    testWidgets(
+      '43. Memory card renders cat mood sticker beside localized mood label',
+      (tester) async {
+        final mem = makeMemory(
+          catMood: 'Mutlu',
+          userMood: 'Huzurlu',
+          note: 'Sticker test memory',
+        );
+        await repo.addMemory(mem);
 
-      await pumpContainer(
-        tester,
-        createDirectMemoriesWidget(
-          container: container,
-          locale: const Locale('en'),
-        ),
-      );
+        await pumpContainer(
+          tester,
+          createDirectMemoriesWidget(
+            container: container,
+            locale: const Locale('en'),
+          ),
+        );
 
-      // Verify localized label in English
-      expect(find.text('Happy'), findsOneWidget);
-      expect(find.text('♡ Peaceful'), findsOneWidget);
+        // Verify localized label in English
+        expect(find.text('Happy'), findsOneWidget);
+        expect(find.text('♡ Peaceful'), findsOneWidget);
 
-      // Verify sticker image is rendered
-      final imageFinders = find.byWidgetPredicate(
-        (w) => w is Image && w.image is AssetImage && (w.image as AssetImage).assetName == 'assets/images/moods/cat_mood_happy.png',
-      );
-      expect(imageFinders, findsOneWidget);
-    });
+        // Verify sticker image is rendered
+        final imageFinders = find.byWidgetPredicate(
+          (w) =>
+              w is Image &&
+              w.image is AssetImage &&
+              (w.image as AssetImage).assetName ==
+                  'assets/images/moods/cat_mood_happy.png',
+        );
+        expect(imageFinders, findsOneWidget);
+      },
+    );
 
-    testWidgets('44. Memory card with null or unsupported mood renders without sticker and without crash',
-        (tester) async {
-      final mem = makeMemory(
-        catMood: null,
-        userMood: null,
-        note: 'No mood memory',
-      );
-      await repo.addMemory(mem);
+    testWidgets(
+      '44. Memory card with null or unsupported mood renders without sticker and without crash',
+      (tester) async {
+        final mem = makeMemory(
+          catMood: null,
+          userMood: null,
+          note: 'No mood memory',
+        );
+        await repo.addMemory(mem);
 
-      await pumpContainer(
-        tester,
-        createDirectMemoriesWidget(container: container),
-      );
+        await pumpContainer(
+          tester,
+          createDirectMemoriesWidget(container: container),
+        );
 
-      expect(tester.takeException(), isNull);
-      expect(find.text('“No mood memory”'), findsOneWidget);
-      final moodImageFinders = find.byWidgetPredicate(
-        (w) => w is Image && w.image is AssetImage && (w.image as AssetImage).assetName.contains('moods/cat_mood_'),
-      );
-      expect(moodImageFinders, findsNothing);
-    });
+        expect(tester.takeException(), isNull);
+        expect(find.text('“No mood memory”'), findsOneWidget);
+        final moodImageFinders = find.byWidgetPredicate(
+          (w) =>
+              w is Image &&
+              w.image is AssetImage &&
+              (w.image as AssetImage).assetName.contains('moods/cat_mood_'),
+        );
+        expect(moodImageFinders, findsNothing);
+      },
+    );
   });
 }

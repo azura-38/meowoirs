@@ -1,0 +1,165 @@
+MEOWOIRS PRIVACY POLICY
+
+Publisher: Hakkı Burak Özkan
+Publisher Type: Independent Individual Developer (Studio / Brand Name: LIMANEX)
+Country: Türkiye
+Official Support Contact: limanexsoftware@outlook.com
+Website: https://limanexstudio.com
+Public URL: https://limanexstudio.com/privacy/meowoirs
+
+Version: 1.2
+Effective Date: 9 December 2026
+Last Updated: 9 December 2026
+
+(Note: This consolidated Privacy Policy incorporates Meowoirs' Data Deletion & Retention, Third-Party Services, and Advertising & Consent disclosures. For detailed per-provider disclosures, see the Third-Party Services section in app Settings. For EU, EEA, and UK disclosures, see the GDPR Privacy Notice at https://limanexstudio.com/gdpr/meowoirs. For Turkish disclosures under Law No. 6698, see the Turkish KVKK Privacy Notice in app Settings or at https://limanexstudio.com/kvkk/meowoirs.)
+
+================================================================================
+1. INTRODUCTION & ARCHITECTURAL PRINCIPLE
+================================================================================
+Welcome to Meowoirs ("Application"). Meowoirs is a local-first, personal cat memory and life-story journal for supported Android and iOS devices (com.limanex.meowoirs), published by Hakkı Burak Özkan operating independently under the LIMANEX brand/studio name (there is no registered company or corporate legal entity at this time). Meowoirs is not a veterinary, medical, social networking, or pet-management platform.
+
+Meowoirs separates your local personal content from third-party SDK technical, subscription, diagnostic, and advertising processing:
+1. User-Generated Content Stays Local: Cat profiles, memories, journal notes, mood selections, preferences, and local photo copies/references remain strictly on your Device and are never uploaded to publisher servers, Firebase, Google AdMob, or RevenueCat.
+2. Third-Party SDK Technical & Subscription Data: Integrated external SDKs—RevenueCat (paired with Google Play Billing / App Store In-App Purchase), Google Mobile Ads (AdMob) for free-tier users, Google User Messaging Platform (UMP), Firebase Crashlytics, and Firebase Installations—process technical, subscription entitlement, diagnostic, or advertising-related signals directly with those providers only when enabled in accordance with applicable build mode, legal consent gates, and your subscription status.
+3. Voluntary Support Emails: You choose whether to send any email to limanexsoftware@outlook.com.
+
+================================================================================
+2. WHAT MEOWOIRS STORES LOCALLY ON YOUR DEVICE
+================================================================================
+Meowoirs stores user-created records locally in an on-device app database, stores local photo copies in the Application's private local storage directory, and stores preferences in local app settings storage on your device:
+
+1. Cat Profiles (local on-device database):
+   - Cat identifier, cat name, category (home or street cat), optional local photo reference, optional profile note, and creation timestamp.
+
+2. Memories / Journal Entries (local on-device database):
+   - Memory identifier, associated cat identifier, cat name snapshot, journal note text, optional local photo reference, cat mood selection, user mood reflection, and creation timestamp.
+
+3. App Preferences, Ad Pacing & Legal Consent Records (local app settings storage):
+   - User nickname, selected avatar identifier, favorite cat identifier, theme mode preference, interface language code, and memories view mode preference.
+   - Local integer launch counters kept strictly on-device to pace interstitial advertisements for free-tier users on a 5-to-7 launch cycle (never shown on launches 1-4).
+   - Setup completion state, active versioned legal consent acceptance records (accepted Privacy Policy version, Terms of Service version, overall legal consent version, and UTC acceptance timestamp), and locally stored prior accepted-version history.
+   - Optional technical error and crash diagnostics preference, stored independently from mandatory legal acceptance and defaulting to off for all fresh and upgraded installations.
+
+================================================================================
+3. WHAT MEOWOIRS DOES NOT COLLECT OR OPERATE REMOTELY
+================================================================================
+Meowoirs does not provide user accounts, logins, passwords, publisher-operated cloud synchronization, a remote journal database, social networking, chat, user-to-user messaging, or cloud backups of your journal. The Publisher does not collect or store on publisher servers:
+- User accounts, logins, real names, or phone numbers entered in the journal.
+- Cat profiles, journal text, mood reflections, or attached photos.
+- Payment card or bank account details (all purchases are processed directly by Google Play or Apple App Store).
+- Address book contacts, microphone audio, hardware GPS location, or veterinary medical records.
+
+================================================================================
+4. PHOTO PRIVACY & DEVICE PHOTO PICKER
+================================================================================
+- Platform Photo Picker: Meowoirs invokes your operating system's built-in photo selector when you choose to attach an image to a cat profile or memory. Meowoirs does not declare camera permission or broad Android external storage media-scan permissions. On iOS, the system requests photo library access only when selecting images.
+- Local Storage Only: Meowoirs stores the local photo reference in its on-device database and may copy newly selected images into Meowoirs' private local photo storage so attachments remain visible even if temporary system picker caches are cleared. Photos are never uploaded to publisher servers, Firebase, Google AdMob, or RevenueCat.
+- Gallery Originals & Availability: Deleting a memory never deletes the original photo from your device gallery. Continued photo display depends on local file persistence and operating-system storage access.
+
+================================================================================
+5. DATA DELETION & RETENTION (CONSOLIDATED)
+================================================================================
+5.1. In-App Deletion & No Cloud Account Deletion:
+- Memories: Deleting a memory removes that record from the local on-device database and cleans up app-private unreferenced photo copies created by Meowoirs. It does not overwrite physical storage sectors and does not delete original gallery files.
+- Cat Profiles: Deleting a cat profile removes that cat record from local storage (and clears your Favorite Cat preference if it matched). Associated memories remain preserved in local storage with the recorded cat name snapshot.
+- Ending or canceling a Meowoirs Premium subscription never deletes your locally stored cat profiles, memories, or photos.
+- Because Meowoirs has no publisher-operated user accounts or cloud journal storage, there is no remote journal account deletion mechanism—all personal content is controlled directly on your Device.
+
+5.2. Uninstalling, Clearing App Data & Platform Backups:
+- Because there is no remote journal server or cloud sync, uninstalling Meowoirs or clearing application storage removes locally stored database records, app-private photos, and settings files according to operating-system behavior.
+- Android Backup Exclusion: On Android, Meowoirs explicitly disables Android Auto Backup and excludes local database and app settings files from cloud backup and device-to-device data transfer in the app configuration.
+- iOS Backups: On iOS, local data resides in the iOS app sandbox and any iCloud or encrypted local backup behavior is governed solely by your iOS operating system and device settings, not operated or guaranteed by the Publisher.
+
+5.3. Retention Overview & Backup Responsibility:
+- Local Content: Retained on your Device until deleted in-app, cleared in OS settings, or uninstalled (subject on iOS to user-configured OS backups). You remain solely responsible for maintaining independent backups of irreplaceable notes and photos.
+- Voluntary Support Emails: Emails sent to limanexsoftware@outlook.com are kept only as long as needed to troubleshoot and respond, or until deleted upon request.
+- Third-Party SDK & Store Records: Subscription/receipt records managed by Google Play, Apple App Store, or RevenueCat, and diagnostic/advertising data processed by Google LLC / Firebase, are retained according to those providers' policies and legal obligations.
+
+================================================================================
+6. THIRD-PARTY SERVICES, SUBSCRIPTIONS, DIAGNOSTICS & SUPPORT
+================================================================================
+Meowoirs integrates external SDKs solely for optional Premium subscription management, free-tier advertising and consent management, and production technical stability, without sharing your local cat profiles, journal notes, or photos:
+
+A. RevenueCat & App Store Billing (Google Play Billing / Apple In-App Purchase):
+   - Purpose: Manages optional Meowoirs Premium subscription plans, purchase and restore requests, and verification of your active premium entitlement status so Premium subscribers receive an ad-free experience and early or immediate access to upcoming Premium features (such as Memory Collage) if and when released in future updates.
+   - Data Processed: Technical app-scoped RevenueCat customer/user identifier, transaction metadata, platform and app version metadata, and store purchase receipt/entitlement status provided via Google Play Billing (or Apple App Store on supported iOS versions). RevenueCat does not receive your cat profiles, journal entries, or photos, and Meowoirs never collects or stores your payment card details. No guarantee of legal anonymity is claimed for technical customer identifiers, whose classification as personal or pseudonymous data under applicable privacy laws remains subject to legal review.
+   - Initialization & Consent Gate: Initialized only after required legal acceptance in Meowoirs. When RevenueCat confirms an active premium entitlement, the app suppresses advertising SDK initialization and all ad requests.
+
+B. Google Mobile Ads (AdMob):
+   - Purpose: Displays banner advertisements and occasional interstitial advertisements for free-tier (non-Premium) users using Google test ad unit IDs in development/test versions and platform-separated production AdMob IDs configured independently for Android and iOS published versions. Rewarded video ads are not implemented in Meowoirs.
+   - Data Processed: May process technical and advertising signals—such as Android Advertising ID (subject to UMP consent and system settings), IP address, general device information, and ad interaction metrics—under Google's policies. Local cat names, notes, moods, and photos are never sent to AdMob.
+   - Premium Ad-Free & iOS ATT Status: When your premium entitlement is active, Google Mobile Ads is not initialized and no ad requests are sent. When entitlement status is unresolved or fails at startup, Meowoirs remains fail-closed (blocking ad requests) rather than flashing ads. On iOS, Meowoirs does not request Apple App Tracking Transparency (ATT) permission and does not access the iOS advertising identifier (IDFA) for cross-app tracking.
+
+C. Google User Messaging Platform (UMP):
+   - Used to request consent information updates, determine whether regional privacy consent or privacy options apply before ads may be requested, and display consent forms where required.
+   - Free-tier ad initialization and ad requests execute only after required legal acceptance and when UMP reports that ads are permitted. UMP consent state operates independently of subscription entitlement so expiring subscriptions respect prior privacy choices cleanly.
+
+D. Firebase Crashlytics & Firebase Installations:
+   - App Configuration & Consent Gate: On Android, automatic Firebase startup and default data/crash collection are disabled in the app configuration (and automatic Crashlytics collection is disabled by default on iOS as well). Crashlytics is managed separately from global Firebase automatic collection and activates at runtime strictly in published production versions ONLY when BOTH required Legal Version 1.2 acceptance AND the separate optional diagnostics toggle (which defaults to off and is independent from mandatory legal acceptance) are enabled.
+   - Revocation & In-App Control: You can enable or disable optional technical error and crash reporting at any time during setup, in the Legal Consent gate, or in Settings -> Diagnostics & Crash Reports. When turned off in-app, Meowoirs immediately halts new app-level error forwarding, restores prior application error handlers, disables Crashlytics collection, and requests deletion of unsent local reports (if Firebase was already initialized during the active session). Note that an already initialized Firebase session cannot be unloaded mid-process until app restart, and live physical-device network or in-flight cancellation behavior is not claimed as verified until measured on hardware.
+   - Data Processed & Non-Anonymity Caveat: Processes crash reports and sanitized non-fatal technical error summaries (which strip raw messages, file paths, and database query values), along with Firebase Installation ID (FID), stack traces, OS version, device model, and application version. FID is a technical installation identifier and is NOT guaranteed to be legally anonymous data; its classification (e.g., personal or pseudonymous data) remains subject to legal review.
+   - Strict Local Content Exclusion: Cat names, journal notes, mood selections, and photo references are intentionally excluded from Crashlytics payloads.
+
+E. Voluntarily Sent Support & Bug-Report Emails:
+   - Using the optional "Report a Bug / Support" feature in Settings opens your device's email client addressed to limanexsoftware@outlook.com with an optional prefilled technical summary (app version, device model/OS version, sanitized last error summary, and AdMob/UMP consent state—no cat names, notes, moods, or photos). Transmission occurs only if you choose to send the email.
+
+F. External Links:
+   - Meowoirs contains optional links to https://limanexstudio.com, public legal URLs, store subscription management pages, and other LIMANEX applications (such as VitaCase). Opening an external link leaves Meowoirs and is governed by that destination's privacy policy and terms.
+
+Note on External Service Operation: Integrated third-party services operate their own infrastructure under their own privacy policies and terms outside the Publisher's direct operational control, without limiting any non-waivable statutory data protection obligations.
+
+Official Third-Party Privacy Documentation:
+- RevenueCat Privacy Policy: https://www.revenuecat.com/privacy
+- Google Privacy Policy: https://policies.google.com/privacy
+- Google Ads Technologies: https://policies.google.com/technologies/ads
+- Firebase Privacy and Security: https://firebase.google.com/support/privacy
+- Apple Privacy Policy: https://www.apple.com/legal/privacy/
+
+================================================================================
+7. ADVERTISING, PREMIUM SUBSCRIPTIONS, OFFLINE USE & PRIVACY CHOICES
+================================================================================
+- Optional Premium Ad-Free Experience: Purchasing an optional auto-renewing Meowoirs Premium subscription removes banner and interstitial ads while the premium entitlement remains active.
+- Free-Tier Display & Pacing Rules: For free-tier users, banner ads appear on designated browsing views (hidden on setup screens, forms, Settings, Paywall, and legal consent screens). Interstitial ads are paced strictly on-device via local 5-to-7 launch counters (never shown on launches 1-4) and shown only on safe browsing routes. Rewarded video ads are not used.
+- Offline Availability vs. Connectivity: Core local journaling (viewing/creating/editing cat profiles, memories, moods, and locally stored photos) remains usable offline. An internet connection is required to load store offerings, purchase or restore Premium subscriptions, update UMP privacy consent, display free-tier ads, or upload production Crashlytics diagnostics. If RevenueCat cannot verify entitlement at startup due to lack of connectivity, Meowoirs stays fail-closed (no ads) until connectivity and status verification succeed.
+- In-App UMP Privacy & Diagnostics Options: Where Privacy Options are required for your region/session, you can review or change ad consent choices from the Privacy Policy viewer (accessible via Settings -> Privacy Policy). You can also independently enable or disable optional technical error and crash reporting at any time in Settings -> Diagnostics & Crash Reports (off by default).
+- Device System Controls: You may reset or limit advertising identifiers in Android Settings (Google -> Ads) or manage Apple Advertising controls in iOS Settings.
+
+================================================================================
+8. GENERAL AUDIENCE & FACTUAL AGE POLICY
+================================================================================
+Meowoirs is a general-audience, family-friendly cat memory journaling application and is not specifically designed for children under 13.
+
+To keep disclosures strictly accurate regarding current application behavior:
+- Meowoirs does not currently include an in-app age verification screen, technical blocking of users under 13, a verifiable parental consent mechanism, or child-specific automated advertising controls.
+- Use of the Application by minors should occur under parent or legal guardian supervision where required by applicable local law.
+- Parents or legal guardians with privacy questions or requests (such as deleting any support email voluntarily sent to us) may contact limanexsoftware@outlook.com.
+
+================================================================================
+9. INTERNATIONAL DATA PROCESSING, GDPR, KVKK & APPLICABLE RIGHTS
+================================================================================
+Local journal records remain stored on your physical Device. However, integrated external services (RevenueCat, Google Play / Apple App Store billing, Google AdMob, Google UMP, Firebase Crashlytics, and Firebase Installations) may process technical, subscription, diagnostic, or advertising-related data on servers located outside Türkiye and outside your country of residence.
+
+No blanket international data transfer certification, pre-completed standard contractual transfer verification, fixed provider retention schedule, or independent regulatory audit is claimed at this stage; cross-border transfer mechanisms, provider retention periods, legal bases under Law No. 6698 (KVKK) and EU/UK GDPR, and the legal classification of Firebase Installation ID (FID) and RevenueCat technical customer identifiers under KVKK, EU/UK GDPR, or other regional laws require ongoing legal review and assessment alongside each provider's service terms.
+
+Regional Disclosures:
+- EU, EEA, and UK Privacy Notice (GDPR): https://limanexstudio.com/gdpr/meowoirs
+- Turkish KVKK Privacy Notice (Türkiye): https://limanexstudio.com/kvkk/meowoirs
+- Legal & Veterinary Disclaimer: https://limanexstudio.com/disclaimer/meowoirs
+
+Depending on applicable law, you may:
+- View, edit, and delete local journal entries directly inside Meowoirs on your Device.
+- Toggle optional technical error and crash reporting anytime via Settings -> Diagnostics & Crash Reports.
+- Manage UMP privacy options in-app (when required) and OS advertising controls in device settings.
+- Manage or cancel active subscriptions directly via your Google Play or Apple App Store account settings.
+- Contact limanexsoftware@outlook.com for privacy inquiries or support-email deletion requests.
+
+================================================================================
+10. SECURITY PRACTICES, UPDATES & CONTACT
+================================================================================
+Meowoirs relies on standard Android and iOS application sandboxing and device lock protections controlled by you; no storage medium or software can be guaranteed completely immune from unauthorized access or hardware failure. You remain responsible for device-level security and maintaining independent backups of irreplaceable local data. For terms governing general user responsibility, third-party services, limitation of liability, and proportionate indemnification (each subject to mandatory Turkish and EU/UK consumer and privacy laws), please also review the Meowoirs Terms of Service at https://limanexstudio.com/terms/meowoirs. When material updates are made to legal terms, the Legal Version and Effective Date will be updated in the Application and at https://limanexstudio.com/privacy/meowoirs, and the Application requires reviewing and accepting the updated version before continuing.
+
+Legal Publisher: Hakkı Burak Özkan (Independent Individual Developer; LIMANEX brand/studio only)
+Country: Republic of Türkiye
+Email: limanexsoftware@outlook.com
+Website: https://limanexstudio.com
+Public Privacy Policy: https://limanexstudio.com/privacy/meowoirs
