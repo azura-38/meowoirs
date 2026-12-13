@@ -299,3 +299,98 @@ workflows:
       #   credentials: $GCLOUD_SERVICE_ACCOUNT_CREDENTIALS
       #   track: internal
       #   submit_as_draft: true
+
+  meowoirs-ios-simulator-preview:
+    name: MEOWOIRS iOS Simulator App Preview
+    max_build_duration: 60
+    working_directory: meowoirs_flutter
+    environment:
+      flutter: stable
+      xcode: latest
+      cocoapods: default
+      groups:
+        - meowoirs_ios_release_secrets
+      vars:
+        BUNDLE_ID: com.limanex.meowoirs
+    scripts:
+      - name: 1. Environment versions & secret validation
+        script: |
+          set -euo pipefail
+          flutter --version
+          xcodebuild -version
+          xcrun simctl list runtimes
+          for var_name in \
+            REVENUECAT_IOS_API_KEY \
+            FIREBASE_IOS_CONFIG; do
+            if [ -z "${!var_name:-}" ]; then
+              echo "ERROR: Missing required Codemagic environment variable: $var_name"
+              exit 1
+            fi
+          done
+          case "$REVENUECAT_IOS_API_KEY" in
+            appl_*) ;;
+            *)
+              echo "ERROR: REVENUECAT_IOS_API_KEY must be an iOS Public SDK key (appl_...)"
+              exit 1
+              ;;
+          esac
+
+      - name: 2. Dependency installation (Flutter pub get)
+        script: |
+          set -euo pipefail
+          flutter pub get
+
+      - name: 3. Static analysis (Dart & Flutter analyze)
+        script: |
+          set -euo pipefail
+          dart analyze lib test
+          flutter analyze --no-pub lib test
+
+      - name: 4. Run Flutter unit & widget test suite
+        script: |
+          set -euo pipefail
+          flutter test --no-pub
+
+      - name: 5. Restore Firebase iOS configuration & Simulator AdMob test App ID
+        script: |
+          set -euo pipefail
+          echo "$FIREBASE_IOS_CONFIG" | base64 --decode > ios/Runner/GoogleService-Info.plist
+          if [ ! -s ios/Runner/GoogleService-Info.plist ]; then
+            echo "ERROR: Failed to decode non-empty ios/Runner/GoogleService-Info.plist"
+            exit 1
+          fi
+          if ! grep -q "com.limanex.meowoirs" ios/Runner/GoogleService-Info.plist; then
+            echo "ERROR: Decoded ios/Runner/GoogleService-Info.plist does not match com.limanex.meowoirs"
+            exit 1
+          fi
+
+          # Official Google AdMob iOS test App ID for Debug Simulator execution (matches AdConfig.iosTestAppId)
+          PLIST="ios/Runner/Info.plist"
+          /usr/libexec/PlistBuddy -c "Delete :GADApplicationIdentifier" "$PLIST" 2>/dev/null || true
+          /usr/libexec/PlistBuddy -c "Add :GADApplicationIdentifier string ca-app-pub-3940256099942544~1458002511" "$PLIST"
+
+      - name: 6. CocoaPods installation
+        script: |
+          set -euo pipefail
+          cd ios
+          pod install
+
+      - name: 7. Build unsigned iOS Simulator app (.app)
+        script: |
+          set -euo pipefail
+          flutter build ios --debug --simulator \
+            --dart-define=REVENUECAT_IOS_API_KEY="$REVENUECAT_IOS_API_KEY"
+          test -d build/ios/iphonesimulator/Runner.app
+
+    artifacts:
+      - build/ios/iphonesimulator/Runner.app
+      - meowoirs_flutter/build/ios/iphonesimulator/Runner.app
+      - /tmp/xcodebuild_logs/*.log
+
+    publishing:
+      email:
+        recipients:
+          - limanexsoftware@outlook.com
+        notify:
+          success: true
+          failure: true
