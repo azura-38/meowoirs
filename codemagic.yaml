@@ -193,3 +193,109 @@ workflows:
       # app_store_connect:
       #   auth: integration
       #   submit_to_testflight: true
+
+  meowoirs-android-internal:
+    name: MEOWOIRS Android Internal Testing (Release AAB)
+    max_build_duration: 60
+    working_directory: meowoirs_flutter
+    environment:
+      flutter: stable
+      java: 17
+      groups:
+        # Required encrypted variables in Codemagic Environment Group `meowoirs_android_release_secrets`:
+        #   - ANDROID_KEYSTORE_BASE64 (base64-encoded existing Android upload keystore; NEVER commit)
+        #   - KEYSTORE_PASSWORD
+        #   - KEY_ALIAS
+        #   - KEY_PASSWORD
+        #   - FIREBASE_ANDROID_CONFIG (base64-encoded android/app/google-services.json)
+        #   - REVENUECAT_ANDROID_API_KEY (Public Android SDK key starting with goog_...)
+        - meowoirs_android_release_secrets
+    scripts:
+      - name: 1. Validate required Android signing & SDK environment variables
+        script: |
+          set -euo pipefail
+          for var_name in \
+            ANDROID_KEYSTORE_BASE64 \
+            KEYSTORE_PASSWORD \
+            KEY_ALIAS \
+            KEY_PASSWORD \
+            FIREBASE_ANDROID_CONFIG \
+            REVENUECAT_ANDROID_API_KEY; do
+            if [ -z "${!var_name:-}" ]; then
+              echo "ERROR: Missing required Codemagic environment variable: $var_name"
+              exit 1
+            fi
+          done
+          case "$REVENUECAT_ANDROID_API_KEY" in
+            goog_*) ;;
+            *)
+              echo "ERROR: REVENUECAT_ANDROID_API_KEY must be an Android Public SDK key (goog_...)"
+              exit 1
+              ;;
+          esac
+
+      - name: 2. Flutter setup & dependency installation (Flutter pub get)
+        script: |
+          set -euo pipefail
+          flutter --version
+          flutter pub get
+
+      - name: 3. Static analysis (Dart & Flutter analyze)
+        script: |
+          set -euo pipefail
+          dart analyze lib test
+          flutter analyze --no-pub lib test
+
+      - name: 4. Run Flutter unit & widget test suite
+        script: |
+          set -euo pipefail
+          flutter test --no-pub
+
+      - name: 5. Restore Android Firebase configuration & existing release keystore
+        script: |
+          set -euo pipefail
+          echo "$FIREBASE_ANDROID_CONFIG" | base64 --decode > android/app/google-services.json
+          if [ ! -s android/app/google-services.json ]; then
+            echo "ERROR: Failed to decode non-empty android/app/google-services.json"
+            exit 1
+          fi
+          if ! grep -q "com.limanex.meowoirs" android/app/google-services.json; then
+            echo "ERROR: Decoded android/app/google-services.json does not match com.limanex.meowoirs"
+            exit 1
+          fi
+
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > /tmp/meowoirs-release.keystore
+          chmod 600 /tmp/meowoirs-release.keystore
+          if [ ! -s /tmp/meowoirs-release.keystore ]; then
+            echo "ERROR: Failed to decode non-empty Android release keystore"
+            exit 1
+          fi
+          echo "KEYSTORE_FILE=/tmp/meowoirs-release.keystore" >> "$CM_ENV"
+
+      - name: 6. Build signed Android Release AAB
+        script: |
+          set -euo pipefail
+          test -s "$KEYSTORE_FILE"
+          test -s android/app/google-services.json
+          flutter build appbundle --release \
+            --dart-define=REVENUECAT_ANDROID_API_KEY="$REVENUECAT_ANDROID_API_KEY"
+
+    artifacts:
+      - meowoirs_flutter/build/app/outputs/bundle/release/app-release.aab
+      - build/app/outputs/bundle/release/app-release.aab
+      - meowoirs_flutter/build/app/outputs/mapping/release/mapping.txt
+      - build/app/outputs/mapping/release/mapping.txt
+
+    publishing:
+      email:
+        recipients:
+          - limanexsoftware@outlook.com
+        notify:
+          success: true
+          failure: true
+      # Google Play Internal Testing upload MUST stay disabled until the first AAB
+      # succeeds, is verified, and the user explicitly approves store upload:
+      # google_play:
+      #   credentials: $GCLOUD_SERVICE_ACCOUNT_CREDENTIALS
+      #   track: internal
+      #   submit_as_draft: true
