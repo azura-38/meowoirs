@@ -26,3 +26,7 @@ secrets.properties
 
 # OS generated
 Thumbs.db
+
+# Firebase private configuration files
+**/GoogleService-Info.plist
+**/google-services.json

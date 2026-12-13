@@ -214,8 +214,19 @@ void main() {
       );
       expect(manifestWithoutComments, isNot(contains('C617.1')));
 
-      // Never fabricate GoogleService-Info.plist without a real Firebase iOS app.
-      expect(googleServicePlist.existsSync(), isFalse);
+      // Keep GoogleService-Info.plist ignored from Git; when present locally
+      // (real Firebase iOS config), verify it targets com.limanex.meowoirs
+      // without printing secrets or using placeholder markers.
+      final flutterGitignore = File('.gitignore').readAsStringSync();
+      expect(
+        flutterGitignore,
+        contains('/ios/Runner/GoogleService-Info.plist'),
+      );
+      if (googleServicePlist.existsSync()) {
+        final plistContent = googleServicePlist.readAsStringSync();
+        expect(plistContent, contains('com.limanex.meowoirs'));
+        expect(plistContent, isNot(contains('PLACEHOLDER')));
+      }
     });
 
     test(

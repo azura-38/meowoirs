@@ -58,10 +58,26 @@ workflows:
               ;;
           esac
 
-      - name: 2. Flutter setup & restore Firebase iOS configuration
+      - name: 2. Flutter setup & dependency installation (Flutter pub get)
         script: |
           set -euo pipefail
           flutter --version
+          flutter pub get
+
+      - name: 3. Static analysis (Dart & Flutter analyze)
+        script: |
+          set -euo pipefail
+          dart analyze lib test
+          flutter analyze --no-pub lib test
+
+      - name: 4. Run Flutter unit & widget test suite
+        script: |
+          set -euo pipefail
+          flutter test --no-pub
+
+      - name: 5. Restore Firebase iOS configuration
+        script: |
+          set -euo pipefail
           echo "$FIREBASE_IOS_CONFIG" | base64 --decode > ios/Runner/GoogleService-Info.plist
           if [ ! -s ios/Runner/GoogleService-Info.plist ]; then
             echo "ERROR: Failed to decode non-empty ios/Runner/GoogleService-Info.plist"
@@ -72,7 +88,7 @@ workflows:
             exit 1
           fi
 
-      - name: 3. Inject iOS AdMob App ID & Google SKAdNetworkItems into Info.plist for CI build
+      - name: 6. Inject iOS AdMob App ID & Google SKAdNetworkItems into Info.plist for CI build
         script: |
           set -euo pipefail
           PLIST="ios/Runner/Info.plist"
@@ -135,27 +151,11 @@ workflows:
             idx=$((idx + 1))
           done
 
-      - name: 4. Dependency installation (Flutter pub get)
+      - name: 7. CocoaPods installation
         script: |
           set -euo pipefail
-          flutter pub get
-
-      - name: 5. CocoaPods installation
-        script: |
-          set -euo pipefail
-          find ios -name "Podfile.lock" -delete || true
-          cd ios && pod install --repo-update
-
-      - name: 6. Static analysis (Dart & Flutter analyze)
-        script: |
-          set -euo pipefail
-          dart analyze lib test
-          flutter analyze --no-pub lib test
-
-      - name: 7. Run Flutter unit & widget test suite
-        script: |
-          set -euo pipefail
-          flutter test --no-pub
+          cd ios
+          pod install
 
       - name: 8. Configure Xcode code signing & provisioning profiles
         script: |
@@ -175,8 +175,11 @@ workflows:
     artifacts:
       - meowoirs_flutter/build/ios/ipa/*.ipa
       - meowoirs_flutter/build/ios/archive/Runner.xcarchive/dSYMs/*.dSYM
+      - build/ios/ipa/*.ipa
+      - build/ios/archive/Runner.xcarchive/dSYMs/*.dSYM
       - /tmp/xcodebuild_logs/*.log
       - meowoirs_flutter/flutter_drive.log
+      - flutter_drive.log
 
     publishing:
       email:
