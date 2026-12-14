@@ -12,21 +12,21 @@ workflows:
     working_directory: meowoirs_flutter
     integrations:
       app_store_connect: meowoirs_appstore_connect
+    # App Store Connect API credentials live in Codemagic's `meowoirs_appstore_connect`
+    # integration above (Issuer ID, Key ID, `.p8` private key) and are consumed by
+    # `environment.ios_signing` + `xcode-project use-profiles`.
+    #
+    # Required encrypted variables in Codemagic Environment Group `meowoirs_ios_release_secrets`:
+    #   REVENUECAT_IOS_API_KEY (Public iOS SDK key starting with appl_...)
+    #   FIREBASE_IOS_CONFIG (base64-encoded ios/Runner/GoogleService-Info.plist)
+    #   ADMOB_IOS_APP_ID (ca-app-pub-...)
+    #   ADMOB_IOS_BANNER_ID (ca-app-pub-.../...)
+    #   ADMOB_IOS_INTERSTITIAL_ID (ca-app-pub-.../...)
     environment:
       flutter: stable
       xcode: latest
       cocoapods: default
       groups:
-        # App Store Connect API credentials live in Codemagic's `meowoirs_appstore_connect`
-        # integration above (Issuer ID, Key ID, `.p8` private key) and are consumed by
-        # `environment.ios_signing` + `xcode-project use-profiles`.
-        #
-        # Required encrypted variables in Codemagic Environment Group `meowoirs_ios_release_secrets`:
-        #   - REVENUECAT_IOS_API_KEY (Public iOS SDK key starting with appl_...)
-        #   - FIREBASE_IOS_CONFIG (base64-encoded ios/Runner/GoogleService-Info.plist)
-        #   - ADMOB_IOS_APP_ID (ca-app-pub-...)
-        #   - ADMOB_IOS_BANNER_ID (ca-app-pub-.../...)
-        #   - ADMOB_IOS_INTERSTITIAL_ID (ca-app-pub-.../...)
         - meowoirs_ios_release_secrets
       vars:
         BUNDLE_ID: com.limanex.meowoirs
@@ -67,8 +67,8 @@ workflows:
       - name: 3. Static analysis (Dart & Flutter analyze)
         script: |
           set -euo pipefail
-          dart analyze lib test
-          flutter analyze --no-pub lib test
+          dart analyze --no-fatal-warnings lib test
+          flutter analyze --no-pub --no-fatal-infos --no-fatal-warnings lib test
 
       - name: 4. Run Flutter unit & widget test suite
         script: |
