@@ -11,8 +11,8 @@ workflows:
     max_build_duration: 60
     working_directory: meowoirs_flutter
     integrations:
-      app_store_connect: meowoirs_appstore_connect
-    # App Store Connect API credentials live in Codemagic's `meowoirs_appstore_connect`
+      app_store_connect: MEOWOIRS Codemagic
+    # App Store Connect API credentials live in Codemagic's `MEOWOIRS Codemagic`
     # integration above (Issuer ID, Key ID, `.p8` private key) and are consumed by
     # `environment.ios_signing` + `xcode-project use-profiles`.
     #
