@@ -32,6 +32,7 @@ workflows:
         BUNDLE_ID: com.limanex.meowoirs
         XCODE_WORKSPACE: ios/Runner.xcworkspace
         XCODE_SCHEME: Runner
+        FLUTTER_SWIFT_PACKAGE_MANAGER: "false"
       ios_signing:
         distribution_type: app_store
         bundle_identifier: com.limanex.meowoirs
@@ -62,6 +63,7 @@ workflows:
         script: |
           set -euo pipefail
           flutter --version
+          flutter config --no-enable-swift-package-manager
           flutter pub get
 
       - name: 3. Static analysis (Dart & Flutter analyze)
@@ -155,7 +157,7 @@ workflows:
         script: |
           set -euo pipefail
           cd ios
-          pod install
+          pod install --repo-update
 
       - name: 8. Configure Xcode code signing & provisioning profiles
         script: |
