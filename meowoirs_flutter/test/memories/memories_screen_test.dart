@@ -205,7 +205,7 @@ void main() {
         final indicator = tester.widget<CircularProgressIndicator>(
           find.byType(CircularProgressIndicator),
         );
-        expect(indicator.color, const Color(0xFFE8753D));
+        expect(indicator.color, const Color(0xFFC05C3A));
       },
     );
 

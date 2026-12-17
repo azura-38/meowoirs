@@ -1048,6 +1048,17 @@ class $CollagesTableTable extends CollagesTable
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _editorStateJsonMeta = const VerificationMeta(
+    'editorStateJson',
+  );
+  @override
+  late final GeneratedColumn<String> editorStateJson = GeneratedColumn<String>(
+    'editor_state_json',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -1083,6 +1094,7 @@ class $CollagesTableTable extends CollagesTable
     memoryDateIso,
     includeAppBranding,
     exportedFilePath,
+    editorStateJson,
     createdAt,
     updatedAt,
   ];
@@ -1188,6 +1200,15 @@ class $CollagesTableTable extends CollagesTable
         ),
       );
     }
+    if (data.containsKey('editor_state_json')) {
+      context.handle(
+        _editorStateJsonMeta,
+        editorStateJson.isAcceptableOrUnknown(
+          data['editor_state_json']!,
+          _editorStateJsonMeta,
+        ),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -1257,6 +1278,10 @@ class $CollagesTableTable extends CollagesTable
         DriftSqlType.string,
         data['${effectivePrefix}exported_file_path'],
       ),
+      editorStateJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}editor_state_json'],
+      ),
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}created_at'],
@@ -1286,6 +1311,7 @@ class CollageEntry extends DataClass implements Insertable<CollageEntry> {
   final String? memoryDateIso;
   final bool includeAppBranding;
   final String? exportedFilePath;
+  final String? editorStateJson;
   final int createdAt;
   final int updatedAt;
   const CollageEntry({
@@ -1300,6 +1326,7 @@ class CollageEntry extends DataClass implements Insertable<CollageEntry> {
     this.memoryDateIso,
     required this.includeAppBranding,
     this.exportedFilePath,
+    this.editorStateJson,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -1324,6 +1351,9 @@ class CollageEntry extends DataClass implements Insertable<CollageEntry> {
     map['include_app_branding'] = Variable<bool>(includeAppBranding);
     if (!nullToAbsent || exportedFilePath != null) {
       map['exported_file_path'] = Variable<String>(exportedFilePath);
+    }
+    if (!nullToAbsent || editorStateJson != null) {
+      map['editor_state_json'] = Variable<String>(editorStateJson);
     }
     map['created_at'] = Variable<int>(createdAt);
     map['updated_at'] = Variable<int>(updatedAt);
@@ -1351,6 +1381,9 @@ class CollageEntry extends DataClass implements Insertable<CollageEntry> {
       exportedFilePath: exportedFilePath == null && nullToAbsent
           ? const Value.absent()
           : Value(exportedFilePath),
+      editorStateJson: editorStateJson == null && nullToAbsent
+          ? const Value.absent()
+          : Value(editorStateJson),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
     );
@@ -1375,6 +1408,7 @@ class CollageEntry extends DataClass implements Insertable<CollageEntry> {
       memoryDateIso: serializer.fromJson<String?>(json['memoryDateIso']),
       includeAppBranding: serializer.fromJson<bool>(json['includeAppBranding']),
       exportedFilePath: serializer.fromJson<String?>(json['exportedFilePath']),
+      editorStateJson: serializer.fromJson<String?>(json['editorStateJson']),
       createdAt: serializer.fromJson<int>(json['createdAt']),
       updatedAt: serializer.fromJson<int>(json['updatedAt']),
     );
@@ -1394,6 +1428,7 @@ class CollageEntry extends DataClass implements Insertable<CollageEntry> {
       'memoryDateIso': serializer.toJson<String?>(memoryDateIso),
       'includeAppBranding': serializer.toJson<bool>(includeAppBranding),
       'exportedFilePath': serializer.toJson<String?>(exportedFilePath),
+      'editorStateJson': serializer.toJson<String?>(editorStateJson),
       'createdAt': serializer.toJson<int>(createdAt),
       'updatedAt': serializer.toJson<int>(updatedAt),
     };
@@ -1411,6 +1446,7 @@ class CollageEntry extends DataClass implements Insertable<CollageEntry> {
     Value<String?> memoryDateIso = const Value.absent(),
     bool? includeAppBranding,
     Value<String?> exportedFilePath = const Value.absent(),
+    Value<String?> editorStateJson = const Value.absent(),
     int? createdAt,
     int? updatedAt,
   }) => CollageEntry(
@@ -1429,6 +1465,9 @@ class CollageEntry extends DataClass implements Insertable<CollageEntry> {
     exportedFilePath: exportedFilePath.present
         ? exportedFilePath.value
         : this.exportedFilePath,
+    editorStateJson: editorStateJson.present
+        ? editorStateJson.value
+        : this.editorStateJson,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
   );
@@ -1461,6 +1500,9 @@ class CollageEntry extends DataClass implements Insertable<CollageEntry> {
       exportedFilePath: data.exportedFilePath.present
           ? data.exportedFilePath.value
           : this.exportedFilePath,
+      editorStateJson: data.editorStateJson.present
+          ? data.editorStateJson.value
+          : this.editorStateJson,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
@@ -1480,6 +1522,7 @@ class CollageEntry extends DataClass implements Insertable<CollageEntry> {
           ..write('memoryDateIso: $memoryDateIso, ')
           ..write('includeAppBranding: $includeAppBranding, ')
           ..write('exportedFilePath: $exportedFilePath, ')
+          ..write('editorStateJson: $editorStateJson, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
@@ -1499,6 +1542,7 @@ class CollageEntry extends DataClass implements Insertable<CollageEntry> {
     memoryDateIso,
     includeAppBranding,
     exportedFilePath,
+    editorStateJson,
     createdAt,
     updatedAt,
   );
@@ -1517,6 +1561,7 @@ class CollageEntry extends DataClass implements Insertable<CollageEntry> {
           other.memoryDateIso == this.memoryDateIso &&
           other.includeAppBranding == this.includeAppBranding &&
           other.exportedFilePath == this.exportedFilePath &&
+          other.editorStateJson == this.editorStateJson &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt);
 }
@@ -1533,6 +1578,7 @@ class CollagesTableCompanion extends UpdateCompanion<CollageEntry> {
   final Value<String?> memoryDateIso;
   final Value<bool> includeAppBranding;
   final Value<String?> exportedFilePath;
+  final Value<String?> editorStateJson;
   final Value<int> createdAt;
   final Value<int> updatedAt;
   final Value<int> rowid;
@@ -1548,6 +1594,7 @@ class CollagesTableCompanion extends UpdateCompanion<CollageEntry> {
     this.memoryDateIso = const Value.absent(),
     this.includeAppBranding = const Value.absent(),
     this.exportedFilePath = const Value.absent(),
+    this.editorStateJson = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -1564,6 +1611,7 @@ class CollagesTableCompanion extends UpdateCompanion<CollageEntry> {
     this.memoryDateIso = const Value.absent(),
     this.includeAppBranding = const Value.absent(),
     this.exportedFilePath = const Value.absent(),
+    this.editorStateJson = const Value.absent(),
     required int createdAt,
     required int updatedAt,
     this.rowid = const Value.absent(),
@@ -1584,6 +1632,7 @@ class CollagesTableCompanion extends UpdateCompanion<CollageEntry> {
     Expression<String>? memoryDateIso,
     Expression<bool>? includeAppBranding,
     Expression<String>? exportedFilePath,
+    Expression<String>? editorStateJson,
     Expression<int>? createdAt,
     Expression<int>? updatedAt,
     Expression<int>? rowid,
@@ -1603,6 +1652,7 @@ class CollagesTableCompanion extends UpdateCompanion<CollageEntry> {
       if (includeAppBranding != null)
         'include_app_branding': includeAppBranding,
       if (exportedFilePath != null) 'exported_file_path': exportedFilePath,
+      if (editorStateJson != null) 'editor_state_json': editorStateJson,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (rowid != null) 'rowid': rowid,
@@ -1621,6 +1671,7 @@ class CollagesTableCompanion extends UpdateCompanion<CollageEntry> {
     Value<String?>? memoryDateIso,
     Value<bool>? includeAppBranding,
     Value<String?>? exportedFilePath,
+    Value<String?>? editorStateJson,
     Value<int>? createdAt,
     Value<int>? updatedAt,
     Value<int>? rowid,
@@ -1637,6 +1688,7 @@ class CollagesTableCompanion extends UpdateCompanion<CollageEntry> {
       memoryDateIso: memoryDateIso ?? this.memoryDateIso,
       includeAppBranding: includeAppBranding ?? this.includeAppBranding,
       exportedFilePath: exportedFilePath ?? this.exportedFilePath,
+      editorStateJson: editorStateJson ?? this.editorStateJson,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       rowid: rowid ?? this.rowid,
@@ -1681,6 +1733,9 @@ class CollagesTableCompanion extends UpdateCompanion<CollageEntry> {
     if (exportedFilePath.present) {
       map['exported_file_path'] = Variable<String>(exportedFilePath.value);
     }
+    if (editorStateJson.present) {
+      map['editor_state_json'] = Variable<String>(editorStateJson.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<int>(createdAt.value);
     }
@@ -1707,6 +1762,7 @@ class CollagesTableCompanion extends UpdateCompanion<CollageEntry> {
           ..write('memoryDateIso: $memoryDateIso, ')
           ..write('includeAppBranding: $includeAppBranding, ')
           ..write('exportedFilePath: $exportedFilePath, ')
+          ..write('editorStateJson: $editorStateJson, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')
@@ -1735,26 +1791,24 @@ abstract class _$MeowoirsDatabase extends GeneratedDatabase {
   ];
 }
 
-typedef $$CatsTableTableCreateCompanionBuilder =
-    CatsTableCompanion Function({
-      required String id,
-      required String name,
-      required String type,
-      Value<String?> photoUri,
-      Value<String?> note,
-      required int createdAt,
-      Value<int> rowid,
-    });
-typedef $$CatsTableTableUpdateCompanionBuilder =
-    CatsTableCompanion Function({
-      Value<String> id,
-      Value<String> name,
-      Value<String> type,
-      Value<String?> photoUri,
-      Value<String?> note,
-      Value<int> createdAt,
-      Value<int> rowid,
-    });
+typedef $$CatsTableTableCreateCompanionBuilder = CatsTableCompanion Function({
+  required String id,
+  required String name,
+  required String type,
+  Value<String?> photoUri,
+  Value<String?> note,
+  required int createdAt,
+  Value<int> rowid,
+});
+typedef $$CatsTableTableUpdateCompanionBuilder = CatsTableCompanion Function({
+  Value<String> id,
+  Value<String> name,
+  Value<String> type,
+  Value<String?> photoUri,
+  Value<String?> note,
+  Value<int> createdAt,
+  Value<int> rowid,
+});
 
 class $$CatsTableTableFilterComposer
     extends Composer<_$MeowoirsDatabase, $CatsTableTable> {
@@ -1930,7 +1984,16 @@ class $$CatsTableTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$CatsTableTable, CatEntry>(table),
+                  BaseReferences<_$MeowoirsDatabase, $CatsTableTable, CatEntry>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -2190,7 +2253,16 @@ class $$MemoriesTableTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$MemoriesTableTable, MemoryEntry>(table),
+                  BaseReferences<
+                    _$MeowoirsDatabase,
+                    $MemoriesTableTable,
+                    MemoryEntry
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -2227,6 +2299,7 @@ typedef $$CollagesTableTableCreateCompanionBuilder =
       Value<String?> memoryDateIso,
       Value<bool> includeAppBranding,
       Value<String?> exportedFilePath,
+      Value<String?> editorStateJson,
       required int createdAt,
       required int updatedAt,
       Value<int> rowid,
@@ -2244,6 +2317,7 @@ typedef $$CollagesTableTableUpdateCompanionBuilder =
       Value<String?> memoryDateIso,
       Value<bool> includeAppBranding,
       Value<String?> exportedFilePath,
+      Value<String?> editorStateJson,
       Value<int> createdAt,
       Value<int> updatedAt,
       Value<int> rowid,
@@ -2310,6 +2384,11 @@ class $$CollagesTableTableFilterComposer
 
   ColumnFilters<String> get exportedFilePath => $composableBuilder(
     column: $table.exportedFilePath,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get editorStateJson => $composableBuilder(
+    column: $table.editorStateJson,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -2388,6 +2467,11 @@ class $$CollagesTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get editorStateJson => $composableBuilder(
+    column: $table.editorStateJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -2457,6 +2541,11 @@ class $$CollagesTableTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<String> get editorStateJson => $composableBuilder(
+    column: $table.editorStateJson,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<int> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
 
@@ -2512,6 +2601,7 @@ class $$CollagesTableTableTableManager
                 Value<String?> memoryDateIso = const Value.absent(),
                 Value<bool> includeAppBranding = const Value.absent(),
                 Value<String?> exportedFilePath = const Value.absent(),
+                Value<String?> editorStateJson = const Value.absent(),
                 Value<int> createdAt = const Value.absent(),
                 Value<int> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -2527,6 +2617,7 @@ class $$CollagesTableTableTableManager
                 memoryDateIso: memoryDateIso,
                 includeAppBranding: includeAppBranding,
                 exportedFilePath: exportedFilePath,
+                editorStateJson: editorStateJson,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 rowid: rowid,
@@ -2544,6 +2635,7 @@ class $$CollagesTableTableTableManager
                 Value<String?> memoryDateIso = const Value.absent(),
                 Value<bool> includeAppBranding = const Value.absent(),
                 Value<String?> exportedFilePath = const Value.absent(),
+                Value<String?> editorStateJson = const Value.absent(),
                 required int createdAt,
                 required int updatedAt,
                 Value<int> rowid = const Value.absent(),
@@ -2559,12 +2651,22 @@ class $$CollagesTableTableTableManager
                 memoryDateIso: memoryDateIso,
                 includeAppBranding: includeAppBranding,
                 exportedFilePath: exportedFilePath,
+                editorStateJson: editorStateJson,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$CollagesTableTable, CollageEntry>(table),
+                  BaseReferences<
+                    _$MeowoirsDatabase,
+                    $CollagesTableTable,
+                    CollageEntry
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),

@@ -11,6 +11,7 @@ import '../../widgets/meowoirs_button.dart';
 import '../../widgets/meowoirs_card.dart';
 import '../../widgets/meowoirs_section_header.dart';
 import '../../widgets/subtle_motion.dart';
+import '../collage/collage_screen.dart';
 
 /// Editorial Home Screen representing the emotional center of Meowoirs.
 /// Exact parity with HomeScreen.kt and HomeViewModel.kt in Kotlin reference.
@@ -22,6 +23,7 @@ class HomeScreen extends ConsumerWidget {
     this.onNavigateToAddMemory,
     this.onNavigateToAddCat,
     this.onNavigateToMemoryDetail,
+    this.onNavigateToCollage,
   });
 
   final void Function(String catId)? onNavigateToCatDetail;
@@ -29,6 +31,7 @@ class HomeScreen extends ConsumerWidget {
   final VoidCallback? onNavigateToAddMemory;
   final VoidCallback? onNavigateToAddCat;
   final void Function(String memoryId)? onNavigateToMemoryDetail;
+  final VoidCallback? onNavigateToCollage;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -102,6 +105,17 @@ class HomeScreen extends ConsumerWidget {
         onNavigateToAddCat ?? () => context.push('/add_cat');
     final navigateToMemoryDetail = onNavigateToMemoryDetail ??
         (memoryId) => context.push('/memory_detail/$memoryId');
+    final navigateToCollage = onNavigateToCollage ??
+        () {
+          final router = GoRouter.maybeOf(context);
+          if (router != null) {
+            router.push('/collage');
+          } else {
+            Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const CollageScreen()),
+            );
+          }
+        };
 
     // 3. State A: Completely Empty (No cats and no memories)
     final isCompletelyEmpty = cats.isEmpty && recentMemories.isEmpty;
@@ -118,7 +132,7 @@ class HomeScreen extends ConsumerWidget {
                 bottom: 100,
               ),
               children: [
-                const HomeGreetingHeader(),
+                HomeGreetingHeader(onCollagePressed: navigateToCollage),
                 SizedBox(height: spacing.large),
                 EmptyHomeStateCard(
                   onAddMemoryClick: navigateToAddMemory,
@@ -146,8 +160,8 @@ class HomeScreen extends ConsumerWidget {
               bottom: 100, // Generous padding so FAB/BottomNav don't obscure content
             ),
             children: [
-              // Header Greeting
-              const HomeGreetingHeader(),
+              // Header Greeting with permanent Collage button
+              HomeGreetingHeader(onCollagePressed: navigateToCollage),
               SizedBox(height: spacing.medium),
 
               // "Kedilerin" Section
@@ -213,28 +227,105 @@ class HomeScreen extends ConsumerWidget {
   }
 }
 
-/// Editorial warm greeting header.
-/// Direct parity with HomeGreetingHeader in HomeScreen.kt.
+/// Editorial warm greeting header with permanent Collage entry button.
+///
+/// The Collage button beside the Meowoirs heading is ALWAYS visible regardless
+/// of Free, Premium, or unknown/loading/error entitlement status; entitlement
+/// governs feature access rather than navigation visibility.
 class HomeGreetingHeader extends StatelessWidget {
-  const HomeGreetingHeader({super.key});
+  const HomeGreetingHeader({super.key, this.onCollagePressed});
+
+  final VoidCallback? onCollagePressed;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.meowoirsColors;
     final spacing = context.meowoirsSpacing;
+    final shapes = context.meowoirsShapes;
     final l10n = AppLocalizations.of(context);
+
+    final handleCollageTap =
+        onCollagePressed ??
+        () {
+          final router = GoRouter.maybeOf(context);
+          if (router != null) {
+            router.push('/collage');
+          } else {
+            Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const CollageScreen()),
+            );
+          }
+        };
 
     return Padding(
       padding: EdgeInsets.symmetric(vertical: spacing.small),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            l10n.homeTitle,
-            style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: colors.textPrimary,
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Expanded(
+                child: Semantics(
+                  header: true,
+                  child: Text(
+                    l10n.homeTitle,
+                    style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                      color: colors.textPrimary,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
+              ),
+              SizedBox(width: spacing.small),
+              Semantics(
+                button: true,
+                label: l10n.collageTitle,
+                child: Material(
+                  color: colors.accentOrangeContainer,
+                  shape: StadiumBorder(
+                    side: BorderSide(
+                      color: colors.orange.withValues(alpha: 0.35),
+                    ),
+                  ),
+                  child: InkWell(
+                    key: const Key('home_collage_entry_button'),
+                    onTap: handleCollageTap,
+                    borderRadius: shapes.fullRadius,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 40),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 8,
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.auto_awesome_mosaic_rounded,
+                              size: 18,
+                              color: colors.orange,
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              l10n.collageTitle,
+                              style: Theme.of(context).textTheme.labelLarge
+                                  ?.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                    color: colors.orange,
+                                  ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
           SizedBox(height: spacing.xxSmall),
           Text(

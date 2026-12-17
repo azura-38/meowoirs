@@ -63,7 +63,7 @@ class LocalPhotoStorage {
 
     try {
       final sourceFile = File(sourcePath);
-      if (!sourceFile.existsSync()) {
+      if (!sourceFile.existsSync() || sourceFile.lengthSync() <= 0) {
         return pickedFile.path;
       }
 
@@ -84,13 +84,28 @@ class LocalPhotoStorage {
 
       final ext = _normalizedExtension(sourcePath);
       final fileId = (idGenerator ?? _uuid.v4)();
+      final tempPath = p.join(photosDir.path, '.tmp_$fileId.part');
       final targetPath = p.join(photosDir.path, '$fileId$ext');
-      final copied = await sourceFile.copy(targetPath);
-
-      if (copied.existsSync() && copied.lengthSync() > 0) {
-        return copied.path;
+      final tempFile = File(tempPath);
+      var promoted = false;
+      try {
+        await sourceFile.copy(tempPath);
+        if (!tempFile.existsSync() || tempFile.lengthSync() <= 0) {
+          return pickedFile.path;
+        }
+        final renamed = await tempFile.rename(targetPath);
+        promoted = true;
+        if (renamed.existsSync() && renamed.lengthSync() > 0) {
+          return renamed.path;
+        }
+        return pickedFile.path;
+      } finally {
+        if (!promoted && tempFile.existsSync()) {
+          try {
+            await tempFile.delete();
+          } catch (_) {}
+        }
       }
-      return pickedFile.path;
     } catch (_) {
       return pickedFile.path;
     }
@@ -170,6 +185,85 @@ class LocalPhotoStorage {
     );
     final normalizedTarget = p.normalize(trimmed);
     return p.isWithin(photosDir, normalizedTarget);
+  }
+
+  /// Extracts the managed filename when [rawPath] points either inside
+  /// `<documentsDir>/meowoirs_photos/` or carries a relocated
+  /// `meowoirs_photos/<basename>` segment (e.g. an older iOS container UUID).
+  /// Rejects NUL bytes, traversal attempts, and staging `.tmp_*.part` files.
+  static String? managedPhotoBasename(
+    String? rawPath, {
+    Directory? documentsDir,
+  }) {
+    if (rawPath == null) return null;
+    final trimmed = rawPath.trim();
+    if (trimmed.isEmpty ||
+        trimmed.contains('\u0000') ||
+        trimmed.endsWith('/') ||
+        trimmed.endsWith('\\')) {
+      return null;
+    }
+
+    final effectiveDocsDir = documentsDir ?? _cachedDocumentsDir;
+    if (effectiveDocsDir != null &&
+        isManagedPhotoPath(trimmed, documentsDir: effectiveDocsDir)) {
+      final base = p.basename(p.normalize(trimmed));
+      if (base.isEmpty || base == '.' || base == '..') return null;
+      return base;
+    }
+
+    final hasPhotosSegment =
+        trimmed.contains('$photosDirectoryName/') ||
+        trimmed.contains('$photosDirectoryName\\') ||
+        trimmed.contains('$photosDirectoryName${Platform.pathSeparator}');
+    if (!hasPhotosSegment) return null;
+
+    final normalized = p.normalize(trimmed);
+    final parentName = p.basename(p.dirname(normalized));
+    final base = p.basename(normalized);
+    if (parentName != photosDirectoryName ||
+        base.isEmpty ||
+        base == '.' ||
+        base == '..') {
+      return null;
+    }
+    return base;
+  }
+
+  /// Returns `true` when [pathA] and [pathB] refer to the same underlying
+  /// photo path, accounting for path normalization, canonical symlinks, and
+  /// iOS container UUID relocation inside `meowoirs_photos/`.
+  static bool pathsReferToSamePhoto(
+    String? pathA,
+    String? pathB, {
+    Directory? documentsDir,
+  }) {
+    final trimmedA = pathA?.trim() ?? '';
+    final trimmedB = pathB?.trim() ?? '';
+    if (trimmedA.isEmpty || trimmedB.isEmpty) return false;
+
+    final normA = p.normalize(trimmedA);
+    final normB = p.normalize(trimmedB);
+    if (normA == normB) return true;
+
+    try {
+      final canonicalA = File(normA).resolveSymbolicLinksSync();
+      final canonicalB = File(normB).resolveSymbolicLinksSync();
+      if (canonicalA == canonicalB) return true;
+    } catch (_) {
+      // Missing/uncreated paths may not resolve symlinks; fall back below.
+    }
+
+    final effectiveDocsDir = documentsDir ?? _cachedDocumentsDir;
+    final baseA = managedPhotoBasename(
+      trimmedA,
+      documentsDir: effectiveDocsDir,
+    );
+    final baseB = managedPhotoBasename(
+      trimmedB,
+      documentsDir: effectiveDocsDir,
+    );
+    return baseA != null && baseB != null && baseA == baseB;
   }
 
   /// Safely deletes an app-managed photo file inside `meowoirs_photos/` if and

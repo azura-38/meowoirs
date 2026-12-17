@@ -18,10 +18,10 @@ class GalGalleryPlatformClient implements CollageGalleryPlatformClient {
   const GalGalleryPlatformClient();
 
   @override
-  Future<bool> hasAccess() => Gal.hasAccess(toAlbum: false);
+  Future<bool> hasAccess() => Gal.hasPermission(toAlbum: false);
 
   @override
-  Future<bool> requestAccess() => Gal.requestAccess(toAlbum: false);
+  Future<bool> requestAccess() => Gal.requestPermission(toAlbum: false);
 
   @override
   Future<void> saveImageFile(String path) => Gal.putImage(path);
@@ -98,7 +98,7 @@ class CollageGalleryService {
       );
     } on GalException catch (e) {
       switch (e.type) {
-        case GalExceptionType.accessDenied:
+        case GalExceptionType.permissionDenied:
           return const CollageGallerySaveOutcome(
             status: CollageGallerySaveStatus.permissionDenied,
             errorMessage:

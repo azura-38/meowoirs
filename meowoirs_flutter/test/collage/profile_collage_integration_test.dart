@@ -170,7 +170,7 @@ void main() {
     );
 
     testWidgets(
-      '2. Premium user never sees Profile Collage card or any countdown',
+      '2. Premium user still sees Profile Collage card without countdown',
       (tester) async {
         _configureTallViewport(tester);
         final deps = await _createDependencies();
@@ -197,7 +197,7 @@ void main() {
 
         expect(
           find.byKey(const Key('profile_collage_entry_card')),
-          findsNothing,
+          findsOneWidget,
         );
         expect(
           find.byKey(const Key('profile_collage_countdown_banner')),
@@ -211,7 +211,7 @@ void main() {
     );
 
     testWidgets(
-      '3. Loading entitlement shows loading placeholder without assuming Free or Premium',
+      '3. Loading entitlement keeps Profile Collage card visible without countdown',
       (tester) async {
         _configureTallViewport(tester);
         final deps = await _createDependencies();
@@ -231,18 +231,18 @@ void main() {
         await tester.pump(const Duration(milliseconds: 100));
 
         expect(
-          find.byKey(const Key('profile_collage_entitlement_loading')),
+          find.byKey(const Key('profile_collage_entry_card')),
           findsOneWidget,
         );
         expect(
-          find.byKey(const Key('profile_collage_entry_card')),
+          find.byKey(const Key('profile_collage_countdown_banner')),
           findsNothing,
         );
       },
     );
 
     testWidgets(
-      '4. Error and unknown entitlements hide Free card and deny Premium early access',
+      '4. Error and unknown entitlements keep navigation intact without countdown and deny Premium early access',
       (tester) async {
         _configureTallViewport(tester);
         final deps = await _createDependencies();
@@ -274,7 +274,7 @@ void main() {
 
           expect(
             find.byKey(const Key('profile_collage_entry_card')),
-            findsNothing,
+            findsOneWidget,
           );
           expect(
             find.byKey(const Key('profile_collage_countdown_banner')),
@@ -344,8 +344,8 @@ void main() {
           deps.prefsRepo.dispose();
         });
 
-        // 2026-01-01 + 90 days = 2026-04-01T00:00:00Z.
-        // At 2026-01-15T10:30:00Z -> remaining = 75d 13h 30m.
+        // 2026-01-01T00:00Z + 90d 12h = 2026-04-01T12:00:00Z.
+        // At 2026-01-15T10:30:00Z -> remaining = 76d 1h 30m.
         final feature = MeowoirsFeatureRegistry.collageFeature(
           launchDateUtc: DateTime.utc(2026, 1, 1),
           isActivatedInRelease: true,
@@ -369,14 +369,14 @@ void main() {
           findsOneWidget,
         );
         expect(
-          find.text('Herkes için ücretsiz olmasına 75g 13s 30dk'),
+          find.text('Herkes için ücretsiz olmasına 76g 1s 30dk'),
           findsOneWidget,
         );
       },
     );
 
     testWidgets(
-      '7. After 90 UTC days complete, countdown banner is removed and Free access unlocks',
+      '7. After 90d + 12h UTC complete, countdown banner is removed and Free access unlocks',
       (tester) async {
         _configureTallViewport(tester);
         final deps = await _createDependencies();
@@ -389,14 +389,14 @@ void main() {
           launchDateUtc: DateTime.utc(2026, 1, 1),
           isActivatedInRelease: true,
         );
-        final afterDay90 = DateTime.utc(2026, 4, 1, 0, 0);
+        final afterUnlock = DateTime.utc(2026, 4, 1, 12, 0);
         final container = _createProfileContainer(
           db: deps.db,
           prefsRepo: deps.prefsRepo,
           repo: deps.repo,
           entitlementState: PremiumEntitlementState.free,
           featureOverride: feature,
-          nowUtcOverride: afterDay90,
+          nowUtcOverride: afterUnlock,
         );
 
         await tester.pumpWidget(
@@ -417,7 +417,7 @@ void main() {
           findsNothing,
         );
 
-        final eval = EarlyAccessEngine(clock: () => afterDay90).evaluate(
+        final eval = EarlyAccessEngine(clock: () => afterUnlock).evaluate(
           feature: feature,
           entitlementState: PremiumEntitlementState.free,
         );
@@ -438,7 +438,7 @@ void main() {
         );
 
         // All three timestamps represent the exact same instant in UTC:
-        // 2026-01-15T12:00:00Z
+        // 2026-01-15T12:00:00Z -> unlock 2026-04-01T12:00Z -> 76d 0h 0m
         final instantUtc = DateTime.utc(2026, 1, 15, 12, 0, 0);
         final instantIstanbul = DateTime.parse('2026-01-15T15:00:00+03:00');
         final instantPacific = DateTime.parse('2026-01-15T04:00:00-08:00');
@@ -457,8 +457,8 @@ void main() {
         );
 
         expect(snapUtc.phase, CollageCountdownPhase.activeCountdown);
-        expect(snapUtc.days, 75);
-        expect(snapUtc.hours, 12);
+        expect(snapUtc.days, 76);
+        expect(snapUtc.hours, 0);
         expect(snapUtc.minutes, 0);
         expect(snapIstanbul, snapUtc);
         expect(snapPacific, snapUtc);

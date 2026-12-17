@@ -23,7 +23,7 @@ workflows:
     #   ADMOB_IOS_BANNER_ID (ca-app-pub-.../...)
     #   ADMOB_IOS_INTERSTITIAL_ID (ca-app-pub-.../...)
     environment:
-      flutter: stable
+      flutter: 3.50.1
       xcode: latest
       cocoapods: default
       groups:
@@ -32,7 +32,6 @@ workflows:
         BUNDLE_ID: com.limanex.meowoirs
         XCODE_WORKSPACE: ios/Runner.xcworkspace
         XCODE_SCHEME: Runner
-        FLUTTER_SWIFT_PACKAGE_MANAGER: "false"
       ios_signing:
         distribution_type: app_store
         bundle_identifier: com.limanex.meowoirs
@@ -63,7 +62,6 @@ workflows:
         script: |
           set -euo pipefail
           flutter --version
-          flutter config --no-enable-swift-package-manager
           flutter pub get
 
       - name: 3. Static analysis (Dart & Flutter analyze)
@@ -153,11 +151,18 @@ workflows:
             idx=$((idx + 1))
           done
 
-      - name: 7. CocoaPods installation
+      - name: 7. iOS SwiftPM & CocoaPods dependency resolution
         script: |
           set -euo pipefail
-          cd ios
-          pod install --repo-update
+          flutter build ios --release --config-only --no-codesign \
+            --dart-define=REVENUECAT_IOS_API_KEY="$REVENUECAT_IOS_API_KEY" \
+            --dart-define=ADMOB_IOS_APP_ID="$ADMOB_IOS_APP_ID" \
+            --dart-define=ADMOB_IOS_BANNER_ID="$ADMOB_IOS_BANNER_ID" \
+            --dart-define=ADMOB_IOS_INTERSTITIAL_ID="$ADMOB_IOS_INTERSTITIAL_ID"
+          if [ -f ios/Podfile ]; then
+            cd ios
+            pod install --repo-update
+          fi
 
       - name: 8. Configure Xcode code signing & provisioning profiles
         script: |

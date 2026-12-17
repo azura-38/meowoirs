@@ -1,6 +1,9 @@
+import 'dart:math' as math;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../domain/early_access/early_access_providers.dart';
+import '../../services/collage/collage_branding_renderer.dart';
 import '../../services/collage/collage_export_service.dart';
 import '../../services/collage/collage_gallery_service.dart';
 import '../../services/collage/collage_share_service.dart';
@@ -21,10 +24,28 @@ final collageRepositoryProvider = Provider<CollageRepository>((ref) {
   );
 });
 
+/// Injectable RNG provider for random 4-corner collage branding placement.
+final collageBrandingRandomProvider = Provider<math.Random>((ref) {
+  return math.Random();
+});
+
+/// Injectable MEOWOIRS branding renderer provider.
+final collageBrandingRendererProvider = Provider<CollageBrandingRenderer>((
+  ref,
+) {
+  return CollageBrandingRenderer();
+});
+
 /// Real PNG render, validation & atomic export service provider.
 final collageExportServiceProvider = Provider<CollageExportService>((ref) {
   final repo = ref.watch(collageRepositoryProvider);
-  return CollageExportService(collageRepository: repo);
+  final random = ref.watch(collageBrandingRandomProvider);
+  final renderer = ref.watch(collageBrandingRendererProvider);
+  return CollageExportService(
+    collageRepository: repo,
+    random: random,
+    brandingRenderer: renderer,
+  );
 });
 
 /// Overridable platform share client provider (native Android/iOS MethodChannel).
@@ -70,8 +91,20 @@ final selectableMemoryPhotosProvider =
 final collageArchiveSnapshotProvider = Provider<CollageArchiveSnapshot>((ref) {
   final repo = ref.watch(collageRepositoryProvider);
   final projects =
-      ref.watch(savedCollagesStreamProvider).valueOrNull ??
+      ref.watch(savedCollagesStreamProvider).value ??
       const <CollageProject>[];
   final evaluation = ref.watch(collageAccessEvaluationProvider);
   return repo.buildArchiveSnapshot(projects: projects, evaluation: evaluation);
+});
+
+/// Safely resolves the persisted `Branding on Collage` preference for Premium
+/// users, defaulting to `false` (`Hide branding`) when preferences are not yet
+/// overridden in isolated widget tests.
+final collagePremiumBrandingPreferenceProvider = Provider<bool>((ref) {
+  try {
+    return ref.watch(collageBrandingEnabledStreamProvider).value ??
+        ref.read(preferencesRepositoryProvider).isCollageBrandingEnabled();
+  } catch (_) {
+    return false;
+  }
 });

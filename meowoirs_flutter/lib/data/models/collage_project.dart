@@ -46,6 +46,7 @@ class CollageProject {
     this.memoryDateIso,
     this.includeAppBranding = false,
     this.exportedFilePath,
+    this.editorStateJson,
   }) : sourcePhotoUris = List<String>.unmodifiable(sourcePhotoUris),
        sourceMemoryIds = List<String?>.unmodifiable(
          sourceMemoryIds.isEmpty
@@ -74,12 +75,73 @@ class CollageProject {
   final String? memoryDateIso;
   final bool includeAppBranding;
   final String? exportedFilePath;
+  final String? editorStateJson;
 
   CollageTemplateDefinition get template =>
       CollageTemplateDefinition.byId(templateId);
 
   bool get hasValidPhotoCount =>
       template.isValidPhotoCount(sourcePhotoUris.length);
+
+  /// All unique photo URIs referenced across [sourcePhotoUris] AND serialized
+  /// [editorStateJson] layers (both photo layers and image backgrounds).
+  List<String> get allReferencedPhotoUris {
+    final seen = <String>{};
+    final result = <String>[];
+    void addUri(String raw) {
+      final trimmed = raw.trim();
+      if (trimmed.isEmpty) return;
+      if (seen.add(trimmed)) {
+        result.add(trimmed);
+      }
+    }
+
+    for (final uri in sourcePhotoUris) {
+      addUri(uri);
+    }
+    for (final uri in extractEditorStatePhotoUris(editorStateJson)) {
+      addUri(uri);
+    }
+    return List<String>.unmodifiable(result);
+  }
+
+  /// Defensively parses [editorStateJson] and returns all non-empty image URIs
+  /// referenced by `photo` layers (`imageUri`) or `background` layers
+  /// (`imagePath`). Never throws on null or malformed JSON.
+  static List<String> extractEditorStatePhotoUris(String? editorStateJson) {
+    final trimmed = editorStateJson?.trim();
+    if (trimmed == null || trimmed.isEmpty) return const <String>[];
+    try {
+      final decoded = jsonDecode(trimmed);
+      if (decoded is! Map) return const <String>[];
+      final rawLayers = decoded['layers'];
+      if (rawLayers is! List) return const <String>[];
+
+      final seen = <String>{};
+      final result = <String>[];
+      void addCandidate(Object? candidate) {
+        if (candidate is! String) return;
+        final uri = candidate.trim();
+        if (uri.isEmpty) return;
+        if (seen.add(uri)) {
+          result.add(uri);
+        }
+      }
+
+      for (final layer in rawLayers) {
+        if (layer is! Map) continue;
+        final type = layer['type'];
+        if (type == 'photo') {
+          addCandidate(layer['imageUri']);
+        } else if (type == 'background') {
+          addCandidate(layer['imagePath']);
+        }
+      }
+      return List<String>.unmodifiable(result);
+    } catch (_) {
+      return const <String>[];
+    }
+  }
 
   /// Encodes [uris] into a compact JSON array string for SQLite storage.
   static String encodeSourcePhotoUris(
@@ -169,6 +231,8 @@ class CollageProject {
     bool? includeAppBranding,
     String? exportedFilePath,
     bool clearExportedFile = false,
+    String? editorStateJson,
+    bool clearEditorState = false,
   }) {
     final nextPhotoUris = sourcePhotoUris ?? this.sourcePhotoUris;
     final nextMemoryIds =
@@ -195,6 +259,9 @@ class CollageProject {
       exportedFilePath: clearExportedFile
           ? null
           : (exportedFilePath ?? this.exportedFilePath),
+      editorStateJson: clearEditorState
+          ? null
+          : (editorStateJson ?? this.editorStateJson),
     );
   }
 
@@ -214,6 +281,7 @@ class CollageProject {
       'memoryDateIso': memoryDateIso,
       'includeAppBranding': includeAppBranding,
       'exportedFilePath': exportedFilePath,
+      'editorStateJson': editorStateJson,
     };
   }
 
@@ -254,6 +322,7 @@ class CollageProject {
       memoryDateIso: json['memoryDateIso'] as String?,
       includeAppBranding: (json['includeAppBranding'] as bool?) ?? false,
       exportedFilePath: json['exportedFilePath'] as String?,
+      editorStateJson: json['editorStateJson'] as String?,
     );
   }
 
@@ -275,7 +344,8 @@ class CollageProject {
           catName == other.catName &&
           memoryDateIso == other.memoryDateIso &&
           includeAppBranding == other.includeAppBranding &&
-          exportedFilePath == other.exportedFilePath;
+          exportedFilePath == other.exportedFilePath &&
+          editorStateJson == other.editorStateJson;
 
   @override
   int get hashCode => Object.hash(
@@ -293,6 +363,7 @@ class CollageProject {
     memoryDateIso,
     includeAppBranding,
     exportedFilePath,
+    editorStateJson,
   );
 }
 

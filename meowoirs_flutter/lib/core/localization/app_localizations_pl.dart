@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -1743,4 +1744,264 @@ class AppLocalizationsPl extends AppLocalizations {
   String profileCollageCountdown(int days, int hours, int minutes) {
     return 'Za darmo dla wszystkich za ${days}d ${hours}g ${minutes}m';
   }
+
+  @override
+  String get collageUnlocksInTitle => 'KOLAŻ ODBLOKUJE SIĘ ZA';
+
+  @override
+  String get collageCountdownDaysLabel => 'DNI';
+
+  @override
+  String get collageCountdownHoursLabel => 'GODZ';
+
+  @override
+  String get collageCountdownMinutesLabel => 'MIN';
+
+  @override
+  String get collageCountdownInactiveNotice =>
+      'Publiczne odliczanie jeszcze się nie rozpoczęło. Ruszy po ogłoszeniu oficjalnej premiery lub odblokuj od razu z Premium.';
+
+  @override
+  String collageLocalUnlockDateLabel(String dateTime) {
+    return 'Odblokowanie w Twoim czasie lokalnym: $dateTime';
+  }
+
+  @override
+  String get collagePreviewExamplesTitle => 'Przykładowy podgląd';
+
+  @override
+  String get collagePreviewExamplesSubtitle =>
+      'Przejrzyj wszystkie 9 szablonów z przykładowymi układami przed utworzeniem własnego kolażu.';
+
+  @override
+  String get collagePreviewModeBadge => 'Tryb podglądu';
+
+  @override
+  String get collageAccessUnlockedTitle => 'Dostęp do kolażu odblokowany';
+
+  @override
+  String get collageFreeAccessInfo =>
+      'Memory Collage jest teraz darmowy dla wszystkich. Eksporty z darmowych kont zawierają oznaczenie MEOWOIRS.';
+
+  @override
+  String get collageBrandingSettingTitle => 'Oznaczenie na kolażu';
+
+  @override
+  String get collageBrandingShow => 'Pokaż oznaczenie';
+
+  @override
+  String get collageBrandingHide => 'Ukryj oznaczenie';
+
+  @override
+  String get collageBrandingPremiumDesc =>
+      'Wybierz, czy eksportowane kolaże mają zawierać logo i nazwę MEOWOIRS w losowym rogu.';
+
+  @override
+  String get collageBrandingFreeLockedDesc =>
+      'Kolaże eksportowane z darmowych kont zawsze zawierają oznaczenie MEOWOIRS. Przejdź na Premium, aby je ukryć.';
+
+  @override
+  String get settingsCollageSectionTitle => 'Kolaż';
+
+  @override
+  String get collageUiCanvas => 'Kanwa';
+
+  @override
+  String get collageUiLayout => 'Układ';
+
+  @override
+  String get collageUiPhotos => 'Zdjęcia';
+
+  @override
+  String get collageUiText => 'Tekst';
+
+  @override
+  String get collageUiStickers => 'Naklejki';
+
+  @override
+  String get collageUiBorder => 'Obramowanie';
+
+  @override
+  String get collageUiPreview => 'Podgląd';
+
+  @override
+  String get collageUiUndo => 'Cofnij';
+
+  @override
+  String get collageUiRedo => 'Ponów';
+
+  @override
+  String get collageUiSave => 'Zapisz';
+
+  @override
+  String get collageUiExport => 'Eksportuj';
+
+  @override
+  String get collageUiDuplicate => 'Duplikuj';
+
+  @override
+  String get collageUiFront => 'Na wierzch';
+
+  @override
+  String get collageUiForward => 'Do przodu';
+
+  @override
+  String get collageUiBackward => 'Do tyłu';
+
+  @override
+  String get collageUiBack => 'Wstecz';
+
+  @override
+  String get collageUiDelete => 'Usuń';
+
+  @override
+  String get collageUiBlendMode => 'Tryb mieszania';
+
+  @override
+  String get collageUiAddPhotos => 'Dodaj zdjęcia';
+
+  @override
+  String get collageUiMemories => 'Wspomnienia';
+
+  @override
+  String get collageUiReplace => 'Zamień';
+
+  @override
+  String get collageUiSwap => 'Przełącz';
+
+  @override
+  String get collageUiRemove => 'Usuń warstwę';
+
+  @override
+  String get collageUiCover => 'Wypełnij';
+
+  @override
+  String get collageUiContain => 'Dopasuj';
+
+  @override
+  String get collageUiFill => 'Rozciągnij';
+
+  @override
+  String get collageUiZoom => 'Powiększenie';
+
+  @override
+  String get collageUiRotate => 'Obrót';
+
+  @override
+  String get collageUiCropTop => 'Przytnij od góry';
+
+  @override
+  String get collageUiCropBottom => 'Przytnij od dołu';
+
+  @override
+  String get collageUiCropLeft => 'Przytnij z lewej';
+
+  @override
+  String get collageUiCropRight => 'Przytnij z prawej';
+
+  @override
+  String get collageUiBrightness => 'Jasność';
+
+  @override
+  String get collageUiContrast => 'Kontrast';
+
+  @override
+  String get collageUiSaturation => 'Nasycenie';
+
+  @override
+  String get collageUiWarmth => 'Ciepło';
+
+  @override
+  String get collageUiVignette => 'Winieta';
+
+  @override
+  String get collageUiAddText => 'Dodaj tekst';
+
+  @override
+  String get collageUiFont => 'Czcionka';
+
+  @override
+  String get collageUiSize => 'Rozmiar';
+
+  @override
+  String get collageUiBold => 'Pogrubienie';
+
+  @override
+  String get collageUiItalic => 'Kursywa';
+
+  @override
+  String get collageUiAlignLeft => 'Do lewej';
+
+  @override
+  String get collageUiAlignCenter => 'Wyśrodkuj';
+
+  @override
+  String get collageUiAlignRight => 'Do prawej';
+
+  @override
+  String get collageUiShadow => 'Cień';
+
+  @override
+  String get collageUiOutline => 'Obrys';
+
+  @override
+  String get collageUiOutlineColor => 'Kolor obrysu';
+
+  @override
+  String get collageUiSolid => 'Jednolity';
+
+  @override
+  String get collageUiGradient => 'Gradient';
+
+  @override
+  String get collageUiPattern => 'Wzór';
+
+  @override
+  String get collageUiImage => 'Obraz';
+
+  @override
+  String get collageUiChooseBackgroundPhoto => 'Wybierz zdjęcie tła';
+
+  @override
+  String get collageUiClearImage => 'Usuń obraz';
+
+  @override
+  String get collageUiCanvasMargin => 'Margines kanwy';
+
+  @override
+  String get collageUiPhotoSpacing => 'Odstępy zdjęć';
+
+  @override
+  String get collageUiPhotoBorder => 'Obramowanie zdjęć';
+
+  @override
+  String get collageUiPhotoBorderColor => 'Kolor obramowania';
+
+  @override
+  String get collageUiCornerRadius => 'Promień narożników';
+
+  @override
+  String get collageUiEmojiStickers => 'Naklejki emoji';
+
+  @override
+  String get collageUiShapes => 'Kształty';
+
+  @override
+  String get collageUiShapeColor => 'Kolor kształtu';
+
+  @override
+  String get collageUiOverlayBlendMode => 'Tryb mieszania';
+
+  @override
+  String get collageUiLayerOrder => 'Kolejność warstw i czynności';
+
+  @override
+  String get collageUiTextCardColors => 'Kolory tekstu i karty';
+
+  @override
+  String get collageUiTextContentLabel =>
+      'Tekst wielojęzyczny (obsługa Unicode)';
+
+  @override
+  String get collageUiBackground => 'Tło';
 }

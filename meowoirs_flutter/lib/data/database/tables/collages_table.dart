@@ -19,6 +19,7 @@ class CollagesTable extends Table {
   BoolColumn get includeAppBranding =>
       boolean().withDefault(const Constant(false))();
   TextColumn get exportedFilePath => text().nullable()();
+  TextColumn get editorStateJson => text().nullable()();
   IntColumn get createdAt => integer()();
   IntColumn get updatedAt => integer()();
 

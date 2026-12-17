@@ -78,13 +78,16 @@ class AddMemoryUiState {
   bool get hasCats => availableCats.isNotEmpty;
 }
 
-class AddMemoryViewModel extends AutoDisposeFamilyNotifier<AddMemoryUiState, ({String? initialCatId, String? memoryId})> {
+class AddMemoryViewModel extends Notifier<AddMemoryUiState> {
+  AddMemoryViewModel(this.arg);
+
+  final ({String? initialCatId, String? memoryId}) arg;
   String? get initialCatId => arg.initialCatId;
   String? get memoryId => arg.memoryId;
   bool _hasLoadedExisting = false;
 
   @override
-  AddMemoryUiState build(({String? initialCatId, String? memoryId}) arg) {
+  AddMemoryUiState build() {
     _hasLoadedExisting = false;
     final defaultDate = DateTime.now().millisecondsSinceEpoch;
     
@@ -230,6 +233,6 @@ class AddMemoryViewModel extends AutoDisposeFamilyNotifier<AddMemoryUiState, ({S
   }
 }
 
-final addMemoryViewModelProvider = AutoDisposeNotifierProviderFamily<AddMemoryViewModel, AddMemoryUiState, ({String? initialCatId, String? memoryId})>( 
+final addMemoryViewModelProvider = NotifierProvider.autoDispose.family<AddMemoryViewModel, AddMemoryUiState, ({String? initialCatId, String? memoryId})>(
   AddMemoryViewModel.new,
 );

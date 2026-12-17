@@ -3131,6 +3131,510 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Free for everyone in {days}d {hours}h {minutes}m'**
   String profileCollageCountdown(int days, int hours, int minutes);
+
+  /// No description provided for @collageUnlocksInTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'COLLAGE UNLOCKS IN'**
+  String get collageUnlocksInTitle;
+
+  /// No description provided for @collageCountdownDaysLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'DAYS'**
+  String get collageCountdownDaysLabel;
+
+  /// No description provided for @collageCountdownHoursLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'HOURS'**
+  String get collageCountdownHoursLabel;
+
+  /// No description provided for @collageCountdownMinutesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'MINUTES'**
+  String get collageCountdownMinutesLabel;
+
+  /// No description provided for @collageCountdownInactiveNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'The public countdown has not started yet. It will begin once the official release is announced, or unlock immediately with Premium.'**
+  String get collageCountdownInactiveNotice;
+
+  /// No description provided for @collageLocalUnlockDateLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlocks in your local time: {dateTime}'**
+  String collageLocalUnlockDateLabel(String dateTime);
+
+  /// No description provided for @collagePreviewExamplesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview Examples'**
+  String get collagePreviewExamplesTitle;
+
+  /// No description provided for @collagePreviewExamplesSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse all 9 templates with example layouts before creating your own.'**
+  String get collagePreviewExamplesSubtitle;
+
+  /// No description provided for @collagePreviewModeBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview mode'**
+  String get collagePreviewModeBadge;
+
+  /// No description provided for @collageAccessUnlockedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Collage Access Unlocked'**
+  String get collageAccessUnlockedTitle;
+
+  /// No description provided for @collageFreeAccessInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Memory Collage is now free for everyone. Exported images from free accounts include MEOWOIRS branding.'**
+  String get collageFreeAccessInfo;
+
+  /// No description provided for @collageBrandingSettingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Branding on Collage'**
+  String get collageBrandingSettingTitle;
+
+  /// No description provided for @collageBrandingShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Show branding'**
+  String get collageBrandingShow;
+
+  /// No description provided for @collageBrandingHide.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide branding'**
+  String get collageBrandingHide;
+
+  /// No description provided for @collageBrandingPremiumDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose whether exported collages include the MEOWOIRS logo and name in a random corner.'**
+  String get collageBrandingPremiumDesc;
+
+  /// No description provided for @collageBrandingFreeLockedDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Exported collages from free accounts always include MEOWOIRS branding. Upgrade to Premium to hide branding.'**
+  String get collageBrandingFreeLockedDesc;
+
+  /// No description provided for @settingsCollageSectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Collage'**
+  String get settingsCollageSectionTitle;
+
+  /// No description provided for @collageUiCanvas.
+  ///
+  /// In en, this message translates to:
+  /// **'Canvas'**
+  String get collageUiCanvas;
+
+  /// No description provided for @collageUiLayout.
+  ///
+  /// In en, this message translates to:
+  /// **'Layout'**
+  String get collageUiLayout;
+
+  /// No description provided for @collageUiPhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos'**
+  String get collageUiPhotos;
+
+  /// No description provided for @collageUiText.
+  ///
+  /// In en, this message translates to:
+  /// **'Text'**
+  String get collageUiText;
+
+  /// No description provided for @collageUiStickers.
+  ///
+  /// In en, this message translates to:
+  /// **'Stickers'**
+  String get collageUiStickers;
+
+  /// No description provided for @collageUiBorder.
+  ///
+  /// In en, this message translates to:
+  /// **'Border'**
+  String get collageUiBorder;
+
+  /// No description provided for @collageUiPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview'**
+  String get collageUiPreview;
+
+  /// No description provided for @collageUiUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get collageUiUndo;
+
+  /// No description provided for @collageUiRedo.
+  ///
+  /// In en, this message translates to:
+  /// **'Redo'**
+  String get collageUiRedo;
+
+  /// No description provided for @collageUiSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get collageUiSave;
+
+  /// No description provided for @collageUiExport.
+  ///
+  /// In en, this message translates to:
+  /// **'Export'**
+  String get collageUiExport;
+
+  /// No description provided for @collageUiDuplicate.
+  ///
+  /// In en, this message translates to:
+  /// **'Duplicate'**
+  String get collageUiDuplicate;
+
+  /// No description provided for @collageUiFront.
+  ///
+  /// In en, this message translates to:
+  /// **'Front'**
+  String get collageUiFront;
+
+  /// No description provided for @collageUiForward.
+  ///
+  /// In en, this message translates to:
+  /// **'Forward'**
+  String get collageUiForward;
+
+  /// No description provided for @collageUiBackward.
+  ///
+  /// In en, this message translates to:
+  /// **'Backward'**
+  String get collageUiBackward;
+
+  /// No description provided for @collageUiBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get collageUiBack;
+
+  /// No description provided for @collageUiDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get collageUiDelete;
+
+  /// No description provided for @collageUiBlendMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Blend Mode'**
+  String get collageUiBlendMode;
+
+  /// No description provided for @collageUiAddPhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Photos'**
+  String get collageUiAddPhotos;
+
+  /// No description provided for @collageUiMemories.
+  ///
+  /// In en, this message translates to:
+  /// **'Memories'**
+  String get collageUiMemories;
+
+  /// No description provided for @collageUiReplace.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace'**
+  String get collageUiReplace;
+
+  /// No description provided for @collageUiSwap.
+  ///
+  /// In en, this message translates to:
+  /// **'Swap'**
+  String get collageUiSwap;
+
+  /// No description provided for @collageUiRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get collageUiRemove;
+
+  /// No description provided for @collageUiCover.
+  ///
+  /// In en, this message translates to:
+  /// **'Cover'**
+  String get collageUiCover;
+
+  /// No description provided for @collageUiContain.
+  ///
+  /// In en, this message translates to:
+  /// **'Contain'**
+  String get collageUiContain;
+
+  /// No description provided for @collageUiFill.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill'**
+  String get collageUiFill;
+
+  /// No description provided for @collageUiZoom.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom'**
+  String get collageUiZoom;
+
+  /// No description provided for @collageUiRotate.
+  ///
+  /// In en, this message translates to:
+  /// **'Rotate'**
+  String get collageUiRotate;
+
+  /// No description provided for @collageUiCropTop.
+  ///
+  /// In en, this message translates to:
+  /// **'Crop Top'**
+  String get collageUiCropTop;
+
+  /// No description provided for @collageUiCropBottom.
+  ///
+  /// In en, this message translates to:
+  /// **'Crop Bottom'**
+  String get collageUiCropBottom;
+
+  /// No description provided for @collageUiCropLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Crop Left'**
+  String get collageUiCropLeft;
+
+  /// No description provided for @collageUiCropRight.
+  ///
+  /// In en, this message translates to:
+  /// **'Crop Right'**
+  String get collageUiCropRight;
+
+  /// No description provided for @collageUiBrightness.
+  ///
+  /// In en, this message translates to:
+  /// **'Brightness'**
+  String get collageUiBrightness;
+
+  /// No description provided for @collageUiContrast.
+  ///
+  /// In en, this message translates to:
+  /// **'Contrast'**
+  String get collageUiContrast;
+
+  /// No description provided for @collageUiSaturation.
+  ///
+  /// In en, this message translates to:
+  /// **'Saturation'**
+  String get collageUiSaturation;
+
+  /// No description provided for @collageUiWarmth.
+  ///
+  /// In en, this message translates to:
+  /// **'Warmth'**
+  String get collageUiWarmth;
+
+  /// No description provided for @collageUiVignette.
+  ///
+  /// In en, this message translates to:
+  /// **'Vignette'**
+  String get collageUiVignette;
+
+  /// No description provided for @collageUiAddText.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Text'**
+  String get collageUiAddText;
+
+  /// No description provided for @collageUiFont.
+  ///
+  /// In en, this message translates to:
+  /// **'Font'**
+  String get collageUiFont;
+
+  /// No description provided for @collageUiSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Size'**
+  String get collageUiSize;
+
+  /// No description provided for @collageUiBold.
+  ///
+  /// In en, this message translates to:
+  /// **'Bold'**
+  String get collageUiBold;
+
+  /// No description provided for @collageUiItalic.
+  ///
+  /// In en, this message translates to:
+  /// **'Italic'**
+  String get collageUiItalic;
+
+  /// No description provided for @collageUiAlignLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Left'**
+  String get collageUiAlignLeft;
+
+  /// No description provided for @collageUiAlignCenter.
+  ///
+  /// In en, this message translates to:
+  /// **'Center'**
+  String get collageUiAlignCenter;
+
+  /// No description provided for @collageUiAlignRight.
+  ///
+  /// In en, this message translates to:
+  /// **'Right'**
+  String get collageUiAlignRight;
+
+  /// No description provided for @collageUiShadow.
+  ///
+  /// In en, this message translates to:
+  /// **'Shadow'**
+  String get collageUiShadow;
+
+  /// No description provided for @collageUiOutline.
+  ///
+  /// In en, this message translates to:
+  /// **'Outline'**
+  String get collageUiOutline;
+
+  /// No description provided for @collageUiOutlineColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Outline Color'**
+  String get collageUiOutlineColor;
+
+  /// No description provided for @collageUiSolid.
+  ///
+  /// In en, this message translates to:
+  /// **'Solid'**
+  String get collageUiSolid;
+
+  /// No description provided for @collageUiGradient.
+  ///
+  /// In en, this message translates to:
+  /// **'Gradient'**
+  String get collageUiGradient;
+
+  /// No description provided for @collageUiPattern.
+  ///
+  /// In en, this message translates to:
+  /// **'Pattern'**
+  String get collageUiPattern;
+
+  /// No description provided for @collageUiImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Image'**
+  String get collageUiImage;
+
+  /// No description provided for @collageUiChooseBackgroundPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose Background Photo'**
+  String get collageUiChooseBackgroundPhoto;
+
+  /// No description provided for @collageUiClearImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear Image'**
+  String get collageUiClearImage;
+
+  /// No description provided for @collageUiCanvasMargin.
+  ///
+  /// In en, this message translates to:
+  /// **'Canvas Margin'**
+  String get collageUiCanvasMargin;
+
+  /// No description provided for @collageUiPhotoSpacing.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo Spacing'**
+  String get collageUiPhotoSpacing;
+
+  /// No description provided for @collageUiPhotoBorder.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo Border'**
+  String get collageUiPhotoBorder;
+
+  /// No description provided for @collageUiPhotoBorderColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo Border Color'**
+  String get collageUiPhotoBorderColor;
+
+  /// No description provided for @collageUiCornerRadius.
+  ///
+  /// In en, this message translates to:
+  /// **'Corner Radius'**
+  String get collageUiCornerRadius;
+
+  /// No description provided for @collageUiEmojiStickers.
+  ///
+  /// In en, this message translates to:
+  /// **'Emoji Stickers'**
+  String get collageUiEmojiStickers;
+
+  /// No description provided for @collageUiShapes.
+  ///
+  /// In en, this message translates to:
+  /// **'Shapes'**
+  String get collageUiShapes;
+
+  /// No description provided for @collageUiShapeColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Shape Color'**
+  String get collageUiShapeColor;
+
+  /// No description provided for @collageUiOverlayBlendMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Blend Mode'**
+  String get collageUiOverlayBlendMode;
+
+  /// No description provided for @collageUiLayerOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Layer Order & Actions'**
+  String get collageUiLayerOrder;
+
+  /// No description provided for @collageUiTextCardColors.
+  ///
+  /// In en, this message translates to:
+  /// **'Text & Card Colors'**
+  String get collageUiTextCardColors;
+
+  /// No description provided for @collageUiTextContentLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Multilingual Text (Unicode supported)'**
+  String get collageUiTextContentLabel;
+
+  /// No description provided for @collageUiBackground.
+  ///
+  /// In en, this message translates to:
+  /// **'Background'**
+  String get collageUiBackground;
 }
 
 class _AppLocalizationsDelegate

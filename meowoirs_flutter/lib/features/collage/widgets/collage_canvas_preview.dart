@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/meowoirs_theme.dart';
 import '../../../data/models/collage_project.dart';
+import '../../../services/collage/collage_branding_renderer.dart';
 import '../../../services/photo_picker/local_photo_storage.dart';
 
 /// Renders a live Memory Collage canvas wrapped in a [RepaintBoundary] so the
@@ -26,6 +27,7 @@ class CollageCanvasPreview extends StatelessWidget {
     this.logicalWidth,
     this.decodeCacheWidth = 1080,
     this.onTapSlot,
+    this.brandingCorner = CollageBrandingCorner.bottomRight,
   });
 
   final CollageProject project;
@@ -35,6 +37,7 @@ class CollageCanvasPreview extends StatelessWidget {
   final double? logicalWidth;
   final int decodeCacheWidth;
   final void Function(int slotIndex)? onTapSlot;
+  final CollageBrandingCorner brandingCorner;
 
   @override
   Widget build(BuildContext context) {
@@ -76,126 +79,171 @@ class CollageCanvasPreview extends StatelessWidget {
             ),
           ],
         ),
-        child: Column(
+        child: Stack(
           children: [
-            Expanded(
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final totalW = constraints.maxWidth;
-                  final totalH = constraints.maxHeight;
+            Column(
+              children: [
+                Expanded(
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final totalW = constraints.maxWidth;
+                      final totalH = constraints.maxHeight;
 
-                  return Stack(
-                    children: [
-                      for (int i = 0; i < slots.length; i++)
-                        Positioned(
-                          left:
-                              slots[i].left * totalW +
-                              (template.cellSpacing / 2),
-                          top:
-                              slots[i].top * totalH +
-                              (template.cellSpacing / 2),
-                          width:
-                              (slots[i].width * totalW - template.cellSpacing)
-                                  .clamp(10.0, totalW),
-                          height:
-                              (slots[i].height * totalH - template.cellSpacing)
-                                  .clamp(10.0, totalH),
-                          child: GestureDetector(
-                            key: Key('collage_slot_$i'),
-                            onTap: onTapSlot != null
-                                ? () => onTapSlot!(i)
-                                : null,
-                            child: Container(
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFF2E9DF),
-                                borderRadius: BorderRadius.circular(
-                                  template.borderRadius,
-                                ),
-                                border: template.isPolaroidStyle
-                                    ? Border.all(
-                                        color: const Color(0xFFE7DCD0),
-                                        width: 4,
-                                      )
+                      return Stack(
+                        children: [
+                          for (int i = 0; i < slots.length; i++)
+                            Positioned(
+                              left:
+                                  slots[i].left * totalW +
+                                  (template.cellSpacing / 2),
+                              top:
+                                  slots[i].top * totalH +
+                                  (template.cellSpacing / 2),
+                              width:
+                                  (slots[i].width * totalW -
+                                          template.cellSpacing)
+                                      .clamp(10.0, totalW),
+                              height:
+                                  (slots[i].height * totalH -
+                                          template.cellSpacing)
+                                      .clamp(10.0, totalH),
+                              child: GestureDetector(
+                                key: Key('collage_slot_$i'),
+                                onTap: onTapSlot != null
+                                    ? () => onTapSlot!(i)
                                     : null,
-                              ),
-                              clipBehavior: Clip.antiAlias,
-                              child: i < photos.length
-                                  ? _buildPhotoSlot(photos[i], i, colors)
-                                  : Center(
-                                      key: Key('collage_slot_empty_$i'),
-                                      child: Icon(
-                                        Icons.add_photo_alternate_outlined,
-                                        color: colors.textTertiary,
-                                        size: 26,
-                                      ),
+                                child: Container(
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFF2E9DF),
+                                    borderRadius: BorderRadius.circular(
+                                      template.borderRadius,
                                     ),
+                                    border: template.isPolaroidStyle
+                                        ? Border.all(
+                                            color: const Color(0xFFE7DCD0),
+                                            width: 4,
+                                          )
+                                        : null,
+                                  ),
+                                  clipBehavior: Clip.antiAlias,
+                                  child: i < photos.length
+                                      ? _buildPhotoSlot(photos[i], i, colors)
+                                      : Center(
+                                          key: Key('collage_slot_empty_$i'),
+                                          child: Icon(
+                                            Icons.add_photo_alternate_outlined,
+                                            color: colors.textTertiary,
+                                            size: 26,
+                                          ),
+                                        ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      );
+                    },
+                  ),
+                ),
+                if (project.includeTextOverlay && hasTextContent) ...[
+                  const SizedBox(height: 10),
+                  Container(
+                    key: const Key('collage_text_overlay_container'),
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (headlineText.isNotEmpty)
+                          Text(
+                            headlineText,
+                            textAlign: TextAlign.center,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Color(0xFF3E2D23),
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                              height: 1.25,
+                            ),
+                          ),
+                        if (metadataParts.isNotEmpty) ...[
+                          if (headlineText.isNotEmpty) const SizedBox(height: 2),
+                          Text(
+                            metadataParts.join(' • '),
+                            textAlign: TextAlign.center,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Color(0xFF7D6B5D),
+                              fontSize: 11,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
+              ],
+            ),
+            if (project.includeAppBranding)
+              Align(
+                alignment: switch (brandingCorner) {
+                  CollageBrandingCorner.topLeft => Alignment.topLeft,
+                  CollageBrandingCorner.topRight => Alignment.topRight,
+                  CollageBrandingCorner.bottomLeft => Alignment.bottomLeft,
+                  CollageBrandingCorner.bottomRight => Alignment.bottomRight,
+                },
+                child: Padding(
+                  padding: const EdgeInsets.all(6),
+                  child: Container(
+                    key: const Key('collage_branding_watermark'),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xD928201C),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: const Color(0xCCF08B57),
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(4),
+                          child: Image.asset(
+                            CollageBrandingRenderer.logoAssetPath,
+                            width: 14,
+                            height: 14,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, _, _) => const Icon(
+                              Icons.pets,
+                              size: 12,
+                              color: Color(0xFFDE8E70),
                             ),
                           ),
                         ),
-                    ],
-                  );
-                },
-              ),
-            ),
-            if (project.includeTextOverlay && hasTextContent) ...[
-              const SizedBox(height: 10),
-              Container(
-                key: const Key('collage_text_overlay_container'),
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 6,
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (headlineText.isNotEmpty)
-                      Text(
-                        headlineText,
-                        textAlign: TextAlign.center,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: Color(0xFF3E2D23),
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                          height: 1.25,
+                        const SizedBox(width: 5),
+                        const Text(
+                          CollageBrandingRenderer.brandText,
+                          style: TextStyle(
+                            color: Color(0xFFFDFCF8),
+                            fontSize: 10,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 1.1,
+                          ),
                         ),
-                      ),
-                    if (metadataParts.isNotEmpty) ...[
-                      if (headlineText.isNotEmpty) const SizedBox(height: 2),
-                      Text(
-                        metadataParts.join(' • '),
-                        textAlign: TextAlign.center,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: Color(0xFF7D6B5D),
-                          fontSize: 11,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ],
-            if (project.includeAppBranding) ...[
-              const SizedBox(height: 6),
-              Align(
-                alignment: Alignment.centerRight,
-                child: Text(
-                  'MEOWOIRS',
-                  key: const Key('collage_branding_watermark'),
-                  style: TextStyle(
-                    color: const Color(0xFF7D6B5D).withValues(alpha: 0.72),
-                    fontSize: 10,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 1.4,
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ],
           ],
         ),
       ),

@@ -3,6 +3,7 @@ import 'package:device_info_plus/device_info_plus.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -10,14 +11,17 @@ import '../../core/config/app_config.dart';
 import '../../core/localization/app_localizations.dart';
 import '../../core/localization/supported_languages.dart';
 import '../../core/theme/meowoirs_theme.dart';
+import '../../data/providers/collage_providers.dart';
 import '../../data/providers/database_provider.dart';
 import '../../services/ads/ad_manager.dart';
 import '../../services/crashlytics/crashlytics_service.dart';
+import '../../services/purchases/revenuecat_providers.dart';
 import '../../widgets/meowoirs_card.dart';
 import '../../widgets/subtle_motion.dart';
 import '../debug/debug_center_screen.dart';
 import '../legal/legal_document.dart';
 import '../legal/legal_document_viewer.dart';
+import '../premium/premium_paywall_screen.dart';
 import 'debug_tap_detector.dart';
 
 /// SettingsScreen: Appearance, Privacy & Legal, Language, Reach Us, and Application Info.
@@ -113,6 +117,109 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ],
         ),
         actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(
+              loc.profileCancel,
+              style: TextStyle(color: colors.orange),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showCollageBrandingDialog({
+    required bool isPremium,
+    required bool currentShowBranding,
+    required AppLocalizations loc,
+  }) {
+    final colors = context.meowoirsColors;
+    final shapes = context.meowoirsShapes;
+
+    showDialog(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: Theme.of(context).cardColor,
+        shape: RoundedRectangleBorder(borderRadius: shapes.extraLargeRadius),
+        title: Text(
+          loc.collageBrandingSettingTitle,
+          style: TextStyle(
+            fontWeight: FontWeight.bold,
+            color: colors.textPrimary,
+          ),
+        ),
+        content: isPremium
+            ? Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    loc.collageBrandingPremiumDesc,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: colors.textSecondary,
+                      height: 1.4,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  _ThemeOption(
+                    key: const Key('collage_branding_option_hide'),
+                    label: loc.collageBrandingHide,
+                    isSelected: !currentShowBranding,
+                    onTap: () {
+                      ref
+                          .read(preferencesRepositoryProvider)
+                          .setCollageBrandingEnabled(false);
+                      Navigator.of(dialogContext).pop();
+                    },
+                  ),
+                  _ThemeOption(
+                    key: const Key('collage_branding_option_show'),
+                    label: loc.collageBrandingShow,
+                    isSelected: currentShowBranding,
+                    onTap: () {
+                      ref
+                          .read(preferencesRepositoryProvider)
+                          .setCollageBrandingEnabled(true);
+                      Navigator.of(dialogContext).pop();
+                    },
+                  ),
+                ],
+              )
+            : Text(
+                loc.collageBrandingFreeLockedDesc,
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: colors.textSecondary,
+                  height: 1.45,
+                ),
+              ),
+        actions: [
+          if (!isPremium)
+            TextButton(
+              key: const Key('settings_collage_branding_upgrade_button'),
+              onPressed: () {
+                Navigator.of(dialogContext).pop();
+                final router = GoRouter.maybeOf(context);
+                if (router != null) {
+                  router.push('/premium');
+                } else {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (routeContext) => PremiumPaywallScreen(
+                        onBack: () => Navigator.of(routeContext).pop(),
+                      ),
+                    ),
+                  );
+                }
+              },
+              child: Text(
+                loc.collageUnlockWithPremium,
+                style: TextStyle(
+                  color: colors.orange,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(),
             child: Text(
@@ -433,6 +540,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final diagnosticsEnabled =
         ref.watch(diagnosticsConsentStreamProvider).value ??
         prefs.isDiagnosticsConsentEnabled();
+    final entitlementState = ref.watch(premiumEntitlementStateProvider);
+    final isPremium = entitlementState == PremiumEntitlementState.premium;
+    final premiumShowBranding = ref.watch(
+      collagePremiumBrandingPreferenceProvider,
+    );
+    final effectiveBrandingLabel = isPremium
+        ? (premiumShowBranding
+              ? loc.collageBrandingShow
+              : loc.collageBrandingHide)
+        : loc.collageBrandingShow;
     final currentLangCode = prefs.languageCode;
     final currentLang = supportedLanguages
         .firstWhere(
@@ -490,6 +607,26 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     label: loc.settingsTheme,
                     value: themeLabel,
                     onTap: () => _showThemeDialog(themeMode, loc),
+                  ),
+                ],
+              ),
+              SizedBox(height: spacing.large),
+
+              // 1b. Memory Collage Branding
+              _SettingsSection(
+                title: loc.settingsCollageSectionTitle,
+                icon: Icons.auto_awesome_mosaic_outlined,
+                children: [
+                  _SettingsRow(
+                    key: const Key('settings_collage_branding_row'),
+                    icon: Icons.branding_watermark_outlined,
+                    label: loc.collageBrandingSettingTitle,
+                    value: effectiveBrandingLabel,
+                    onTap: () => _showCollageBrandingDialog(
+                      isPremium: isPremium,
+                      currentShowBranding: premiumShowBranding,
+                      loc: loc,
+                    ),
                   ),
                 ],
               ),
@@ -878,6 +1015,7 @@ class _SettingsRow extends StatelessWidget {
 
 class _ThemeOption extends StatelessWidget {
   const _ThemeOption({
+    super.key,
     required this.label,
     required this.isSelected,
     required this.onTap,

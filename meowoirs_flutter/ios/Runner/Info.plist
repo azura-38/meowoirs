@@ -74,13 +74,20 @@
 	<false/>
 	<key>FirebaseCrashlyticsCollectionEnabled</key>
 	<false/>
+	<key>GADDelayAppMeasurementInit</key>
+	<true/>
+	<key>GADApplicationIdentifier</key>
+	<string>$(ADMOB_IOS_APP_ID)</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<!--
-		iOS AdMob configuration required before App Store build (macOS/Xcode):
-		- Add GADApplicationIdentifier key with the real iOS AdMob App ID
-		  registered separately for iOS com.limanex.meowoirs (never reuse Android IDs).
-		- Add Google's official SKAdNetworkItems array per Google Mobile Ads iOS SDK docs.
+		iOS AdMob configuration:
+		- Debug builds resolve $(ADMOB_IOS_APP_ID) from ios/Flutter/Debug.xcconfig
+		  (Google official iOS test App ID).
+		- Release CI builds inject the real registered iOS ADMOB_IOS_APP_ID and
+		  Google SKAdNetworkItems via codemagic.yaml (never reuse Android IDs).
+		- GADDelayAppMeasurementInit=true defers Google App Measurement until
+		  explicit Legal & UMP privacy consent.
 		- Cross-app tracking (ATT) prompt is intentionally omitted (no-ATT configuration).
 	-->
 </dict>

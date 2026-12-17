@@ -119,7 +119,10 @@ class _HardeningHarness {
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: home is CollageScreen && picker != null
-            ? CollageScreen(imagePicker: picker)
+            ? CollageScreen(
+                imagePicker: picker,
+                useLegacyEditor: home.useLegacyEditor,
+              )
             : home,
       ),
     );
@@ -223,8 +226,19 @@ void main() {
           find.byKey(const Key('collage_early_access_lock_card')),
           findsOneWidget,
         );
+        expect(find.text('COLLAGE UNLOCKS IN'), findsOneWidget);
         expect(
-          find.textContaining('Free for everyone in 76 days'),
+          find.descendant(
+            of: find.byKey(const Key('collage_large_countdown_display')),
+            matching: find.text('76'),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: find.byKey(const Key('collage_large_countdown_display')),
+            matching: find.text('12'),
+          ),
           findsOneWidget,
         );
 
@@ -234,7 +248,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('Premium screen'), findsOneWidget);
 
-        // Also check <24 hours countdown formatting
+        // Also check <24 hours remaining countdown formatting (12h left before 2026-04-01T12:00Z)
         await tester.pumpWidget(const SizedBox.shrink());
         await tester.pumpAndSettle();
         await tester.pumpWidget(
@@ -242,13 +256,23 @@ void main() {
             home: const CollageScreen(),
             evaluation: _eval(
               PremiumEntitlementState.free,
-              at: DateTime.utc(2026, 3, 31, 12),
+              at: DateTime.utc(2026, 4, 1, 0),
             ),
           ),
         );
         await tester.pumpAndSettle();
         expect(
-          find.textContaining('Free for everyone in 12 hours'),
+          find.descendant(
+            of: find.byKey(const Key('collage_large_countdown_display')),
+            matching: find.text('0'),
+          ),
+          findsNWidgets(2),
+        );
+        expect(
+          find.descendant(
+            of: find.byKey(const Key('collage_large_countdown_display')),
+            matching: find.text('12'),
+          ),
           findsOneWidget,
         );
       },
@@ -303,7 +327,7 @@ void main() {
 
         await tester.pumpWidget(
           h.app(
-            home: const CollageScreen(),
+            home: CollageScreen(imagePicker: picker, useLegacyEditor: true),
             evaluation: _eval(
               PremiumEntitlementState.premium,
               at: DateTime.utc(2026, 1, 15),

@@ -29,6 +29,7 @@ class CollageDao extends DatabaseAccessor<MeowoirsDatabase>
       memoryDateIso: entry.memoryDateIso,
       includeAppBranding: entry.includeAppBranding,
       exportedFilePath: entry.exportedFilePath,
+      editorStateJson: entry.editorStateJson,
       createdAt: entry.createdAt,
       updatedAt: entry.updatedAt,
     );
@@ -52,6 +53,7 @@ class CollageDao extends DatabaseAccessor<MeowoirsDatabase>
       memoryDateIso: Value(project.memoryDateIso),
       includeAppBranding: Value(project.includeAppBranding),
       exportedFilePath: Value(project.exportedFilePath),
+      editorStateJson: Value(project.editorStateJson),
       createdAt: Value(project.createdAt),
       updatedAt: Value(project.updatedAt),
     );
@@ -144,16 +146,26 @@ class CollageDao extends DatabaseAccessor<MeowoirsDatabase>
     );
   }
 
-  /// Returns all non-empty source photo URIs across all saved collages.
+  /// Returns all non-empty source photo URIs referenced across all saved
+  /// collages, including both `source_photo_uris_json` AND `editor_state_json`
+  /// (photo layers + background image layers).
   Future<List<String>> getAllSourcePhotoUris() async {
     final query = selectOnly(collagesTable)
-      ..addColumns([collagesTable.sourcePhotoUrisJson]);
+      ..addColumns([
+        collagesTable.sourcePhotoUrisJson,
+        collagesTable.editorStateJson,
+      ]);
     final rows = await query.get();
     final uris = <String>[];
     for (final row in rows) {
-      final raw = row.read(collagesTable.sourcePhotoUrisJson);
-      if (raw == null || raw.trim().isEmpty) continue;
-      uris.addAll(CollageProject.decodeSourcePhotoUris(raw));
+      final rawSources = row.read(collagesTable.sourcePhotoUrisJson);
+      if (rawSources != null && rawSources.trim().isNotEmpty) {
+        uris.addAll(CollageProject.decodeSourcePhotoUris(rawSources));
+      }
+      final rawEditorJson = row.read(collagesTable.editorStateJson);
+      if (rawEditorJson != null && rawEditorJson.trim().isNotEmpty) {
+        uris.addAll(CollageProject.extractEditorStatePhotoUris(rawEditorJson));
+      }
     }
     return uris;
   }

@@ -320,6 +320,7 @@ void main() {
 
         container.read(routerProvider).push('/add_memory?catId=cat-beta');
         await tester.pump(const Duration(milliseconds: 500));
+        await tester.pump(const Duration(milliseconds: 300));
 
         expect(find.text('Add Memory'), findsOneWidget);
         expect(find.text('Beta'), findsOneWidget);

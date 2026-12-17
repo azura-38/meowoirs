@@ -29,6 +29,7 @@ class PreferencesRepository {
   static const String _keyMemoriesViewMode = 'memories_view_mode';
   static const String keyDiagnosticsConsentEnabled =
       'diagnostics_consent_enabled';
+  static const String keyCollageBrandingEnabled = 'collage_branding_enabled';
 
   final _userProfileController = StreamController<UserProfile>.broadcast();
   final _themeModeController = StreamController<AppThemeMode>.broadcast();
@@ -40,6 +41,7 @@ class PreferencesRepository {
   final _memoriesViewModeController =
       StreamController<MemoriesViewMode>.broadcast();
   final _diagnosticsConsentController = StreamController<bool>.broadcast();
+  final _collageBrandingController = StreamController<bool>.broadcast();
 
   void _initStreams() {
     _userProfileController.add(getUserProfile());
@@ -50,6 +52,7 @@ class PreferencesRepository {
     _legalConsentController.add(getLegalConsentRecord());
     _memoriesViewModeController.add(getMemoriesViewMode());
     _diagnosticsConsentController.add(isDiagnosticsConsentEnabled());
+    _collageBrandingController.add(isCollageBrandingEnabled());
   }
 
   // ─── Getters ────────────────────────────────────────────────
@@ -126,6 +129,15 @@ class PreferencesRepository {
 
   bool get diagnosticsConsentEnabled => isDiagnosticsConsentEnabled();
 
+  /// Premium user preference for `Branding on Collage`. Defaults to `false`
+  /// (`Hide branding`). Preserved across subscription expiration so restoring
+  /// Premium restores the user's prior choice.
+  bool isCollageBrandingEnabled() {
+    return _prefs.getBool(keyCollageBrandingEnabled) ?? false;
+  }
+
+  bool get collageBrandingEnabled => isCollageBrandingEnabled();
+
   UserProfile get userProfile => getUserProfile();
   AppThemeMode get themeMode => getThemeMode();
   String get languageCode => getLanguageCode();
@@ -158,6 +170,8 @@ class PreferencesRepository {
       _memoriesViewModeController.stream;
   Stream<bool> get diagnosticsConsentEnabledStream =>
       _diagnosticsConsentController.stream;
+  Stream<bool> get collageBrandingEnabledStream =>
+      _collageBrandingController.stream;
 
   // ─── Mutations ──────────────────────────────────────────────
 
@@ -212,6 +226,16 @@ class PreferencesRepository {
       throw StateError('Failed to persist diagnostics consent preference.');
     }
     _diagnosticsConsentController.add(enabled);
+  }
+
+  /// Persists the Premium `Branding on Collage` preference (`false` = Hide
+  /// branding, `true` = Show branding).
+  Future<void> setCollageBrandingEnabled(bool enabled) async {
+    final ok = await _prefs.setBool(keyCollageBrandingEnabled, enabled);
+    if (!ok || isCollageBrandingEnabled() != enabled) {
+      throw StateError('Failed to persist collage branding preference.');
+    }
+    _collageBrandingController.add(enabled);
   }
 
   /// Persists explicit versioned legal consent for Privacy Policy and Terms of Service.
@@ -291,5 +315,6 @@ class PreferencesRepository {
     _legalConsentController.close();
     _memoriesViewModeController.close();
     _diagnosticsConsentController.close();
+    _collageBrandingController.close();
   }
 }

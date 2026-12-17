@@ -18,6 +18,7 @@ import 'package:meowoirs/data/repositories/collage_repository.dart';
 import 'package:meowoirs/domain/early_access/early_access.dart';
 import 'package:meowoirs/features/collage/collage_screen.dart';
 import 'package:meowoirs/services/ads/ad_entitlement_state.dart';
+import 'package:meowoirs/services/collage/collage_branding_renderer.dart';
 import 'package:meowoirs/services/collage/collage_export_service.dart';
 import 'package:meowoirs/services/collage/collage_gallery_service.dart';
 import 'package:meowoirs/services/collage/collage_share_service.dart';
@@ -143,6 +144,8 @@ class _ExportService extends CollageExportService {
     FeatureAccessEvaluation? accessEvaluation,
     int targetMaxDimensionPx = CollageExportConfig.defaultTargetMaxDimensionPx,
     bool enforceValidPhotoCount = true,
+    bool? includeBranding,
+    CollageBrandingCorner? brandingCornerOverride,
   }) => run(project);
 }
 
@@ -181,7 +184,7 @@ class _Harness {
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       home: home is CollageScreen && picker != null
-          ? CollageScreen(imagePicker: picker)
+          ? CollageScreen(imagePicker: picker, useLegacyEditor: true)
           : home,
     ),
   );
@@ -301,16 +304,15 @@ FeatureAccessEvaluation _evaluation(
     DateTime date => date,
     _ => null,
   };
-  return EarlyAccessEngine(
-    clock: () => at ?? DateTime.utc(2026, 1, 15),
-  ).evaluate(
-    feature: MeowoirsFeatureRegistry.collageFeature(
-      launchDateUtc: launchDate,
-      isActivatedInRelease: true,
-    ),
-    entitlementState: state,
-    atTime: at ?? DateTime.utc(2026, 1, 15),
-  );
+  return EarlyAccessEngine(clock: () => at ?? DateTime.utc(2026, 1, 15))
+      .evaluate(
+        feature: MeowoirsFeatureRegistry.collageFeature(
+          launchDateUtc: launchDate,
+          isActivatedInRelease: true,
+        ),
+        entitlementState: state,
+        atTime: at ?? DateTime.utc(2026, 1, 15),
+      );
 }
 
 class _LaunchDate {
@@ -387,7 +389,7 @@ void main() {
       });
       await tester.pumpWidget(
         h.app(
-          home: const CollageScreen(),
+          home: const CollageScreen(useLegacyEditor: true),
           evaluation: _evaluation(PremiumEntitlementState.premium),
         ),
       );
@@ -502,9 +504,8 @@ void main() {
             .state<ScaffoldMessengerState>(find.byType(ScaffoldMessenger))
             .hideCurrentSnackBar();
         await tester.pumpAndSettle();
-        final before = (await tester.runAsync(
-          () => h.repo.getSavedCollages(),
-        ))!.single;
+        final before = (await tester.runAsync(() => h.repo.getSavedCollages()))!
+            .single;
         await h.repo.updateCollage(before.copyWith(exportedFilePath: oldPng));
         await _tapExport(tester);
         await tester.pump();
@@ -653,27 +654,49 @@ void main() {
       expect(find.byTooltip('Open'), findsOneWidget);
     });
 
-    testWidgets('null launch date shows coming soon and never creates', (
-      tester,
-    ) async {
-      final h = (await tester.runAsync(_makeHarness))!;
-      _cleanup(tester, h);
-      await tester.pumpWidget(
-        h.app(
-          home: const CollageScreen(),
-          evaluation: EarlyAccessEngine(clock: () => DateTime.utc(2026))
-              .evaluate(
-                feature: MeowoirsFeatureRegistry.collageFeature(),
-                entitlementState: PremiumEntitlementState.premium,
-              ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      expect(find.text('Coming soon'), findsOneWidget);
-      await _tapSave(tester);
-      await tester.pumpAndSettle();
-      expect(await tester.runAsync(() => h.repo.getSavedCollages()), isEmpty);
-    });
+    testWidgets(
+      'null launch date keeps free users in preview mode and unlocks immediately for premium',
+      (tester) async {
+        final h = (await tester.runAsync(_makeHarness))!;
+        _cleanup(tester, h);
+        await tester.pumpWidget(
+          h.app(
+            home: const CollageScreen(),
+            evaluation: EarlyAccessEngine(clock: () => DateTime.utc(2026))
+                .evaluate(
+                  feature: MeowoirsFeatureRegistry.collageFeature(),
+                  entitlementState: PremiumEntitlementState.free,
+                ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const Key('collage_coming_soon_card')),
+          findsOneWidget,
+        );
+        expect(find.text('Coming soon'), findsOneWidget);
+        expect(find.text('Save collage'), findsNothing);
+        expect(await tester.runAsync(() => h.repo.getSavedCollages()), isEmpty);
+
+        // Premium unlocks editor immediately even when release timestamp is unset
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+        await tester.pumpWidget(
+          h.app(
+            home: const CollageScreen(useLegacyEditor: true),
+            evaluation: EarlyAccessEngine(clock: () => DateTime.utc(2026))
+                .evaluate(
+                  feature: MeowoirsFeatureRegistry.collageFeature(),
+                  entitlementState: PremiumEntitlementState.premium,
+                ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.drag(find.byType(ListView).first, const Offset(0, -1200));
+        await tester.pumpAndSettle();
+        expect(find.text('Save collage'), findsOneWidget);
+      },
+    );
 
     testWidgets('unknown, loading and error entitlement states fail closed', (
       tester,
@@ -688,8 +711,11 @@ void main() {
           h.app(home: const CollageScreen(), evaluation: _evaluation(state)),
         );
         await tester.pumpAndSettle();
-        await _tapSave(tester);
-        await tester.pumpAndSettle();
+        expect(find.text('Save collage'), findsNothing);
+        expect(
+          find.byKey(const Key('collage_preview_examples_section')),
+          findsOneWidget,
+        );
         expect(await tester.runAsync(() => h.repo.getSavedCollages()), isEmpty);
         expect(tester.takeException(), isNull);
         await tester.pumpWidget(const SizedBox.shrink());
@@ -697,7 +723,7 @@ void main() {
       }
     });
 
-    testWidgets('free early-access save navigates to premium route', (
+    testWidgets('free early-access unlock CTA navigates to premium route', (
       tester,
     ) async {
       final h = (await tester.runAsync(_makeHarness))!;
@@ -706,17 +732,24 @@ void main() {
         h.routerApp(evaluation: _evaluation(PremiumEntitlementState.free)),
       );
       await tester.pumpAndSettle();
-      await _tapSave(tester);
+      expect(
+        find.byKey(const Key('collage_early_access_lock_card')),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(const Key('collage_unlock_premium_button')));
       await tester.pumpAndSettle();
       expect(find.text('Premium destination'), findsOneWidget);
     });
 
-    testWidgets('premium early access and free after day 90 allow creation', (
+    testWidgets('premium early access and free after 90d 12h allow creation', (
       tester,
     ) async {
       for (final evaluation in [
         _evaluation(PremiumEntitlementState.premium),
-        _evaluation(PremiumEntitlementState.free, at: DateTime.utc(2026, 4, 1)),
+        _evaluation(
+          PremiumEntitlementState.free,
+          at: DateTime.utc(2026, 4, 1, 12),
+        ),
       ]) {
         final h = (await tester.runAsync(_makeHarness))!;
         final path = (await tester.runAsync(

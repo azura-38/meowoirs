@@ -1,2 +1,3 @@
 #include? "Pods/Target Support Files/Pods-Runner/Pods-Runner.release.xcconfig"
 #include "Generated.xcconfig"
+// ADMOB_IOS_APP_ID is injected at CI Release build time from Codemagic secrets (never hardcode or copy Android IDs).

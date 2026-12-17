@@ -34,7 +34,7 @@ class MeowoirsTheme {
     onTertiary: Colors.white,
     tertiaryContainer: kLavenderContainer,
     onTertiaryContainer: kDarkBrown,
-    error: Color(0xFFD32F2F),
+    error: Color(0xFFBA1A1A),
     onError: Colors.white,
     surface: kWarmSurface,
     onSurface: kDarkBrown,

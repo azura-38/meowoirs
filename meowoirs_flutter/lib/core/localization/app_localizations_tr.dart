@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -1713,4 +1714,264 @@ class AppLocalizationsTr extends AppLocalizations {
   String profileCollageCountdown(int days, int hours, int minutes) {
     return 'Herkes için ücretsiz olmasına ${days}g ${hours}s ${minutes}dk';
   }
+
+  @override
+  String get collageUnlocksInTitle => 'KOLAJ ERİŞİMİNİN AÇILMASINA';
+
+  @override
+  String get collageCountdownDaysLabel => 'GÜN';
+
+  @override
+  String get collageCountdownHoursLabel => 'SAAT';
+
+  @override
+  String get collageCountdownMinutesLabel => 'DAKİKA';
+
+  @override
+  String get collageCountdownInactiveNotice =>
+      'Herkese açık geri sayım henüz başlamadı. Resmî sürüm açıklandığında başlayacak ya da Premium ile hemen açabilirsiniz.';
+
+  @override
+  String collageLocalUnlockDateLabel(String dateTime) {
+    return 'Yerel saatinize göre açılış: $dateTime';
+  }
+
+  @override
+  String get collagePreviewExamplesTitle => 'Önizleme Örnekleri';
+
+  @override
+  String get collagePreviewExamplesSubtitle =>
+      'Kendi kolajınızı oluşturmadan önce 9 şablonun tamamını örnek düzenlerle inceleyin.';
+
+  @override
+  String get collagePreviewModeBadge => 'Önizleme modu';
+
+  @override
+  String get collageAccessUnlockedTitle => 'Kolaj Erişimi Açıldı';
+
+  @override
+  String get collageFreeAccessInfo =>
+      'Memory Collage artık herkes için ücretsiz. Ücretsiz hesaplardan dışa aktarılan görseller MEOWOIRS markalaması içerir.';
+
+  @override
+  String get collageBrandingSettingTitle => 'Kolajda Markalama';
+
+  @override
+  String get collageBrandingShow => 'Markalamayı göster';
+
+  @override
+  String get collageBrandingHide => 'Markalamayı gizle';
+
+  @override
+  String get collageBrandingPremiumDesc =>
+      'Dışa aktarılan kolajların rastgele bir köşede MEOWOIRS logosu ve adını içerip içermeyeceğini seçin.';
+
+  @override
+  String get collageBrandingFreeLockedDesc =>
+      'Ücretsiz hesaplardan dışa aktarılan kolajlar her zaman MEOWOIRS markalaması içerir. Markalamayı gizlemek için Premium\'a geçin.';
+
+  @override
+  String get settingsCollageSectionTitle => 'Kolaj';
+
+  @override
+  String get collageUiCanvas => 'Tuval';
+
+  @override
+  String get collageUiLayout => 'Düzen';
+
+  @override
+  String get collageUiPhotos => 'Fotoğraflar';
+
+  @override
+  String get collageUiText => 'Metin';
+
+  @override
+  String get collageUiStickers => 'Çıkartmalar';
+
+  @override
+  String get collageUiBorder => 'Çerçeve';
+
+  @override
+  String get collageUiPreview => 'Önizleme';
+
+  @override
+  String get collageUiUndo => 'Geri Al';
+
+  @override
+  String get collageUiRedo => 'İleri Al';
+
+  @override
+  String get collageUiSave => 'Kaydet';
+
+  @override
+  String get collageUiExport => 'Dışa Aktar';
+
+  @override
+  String get collageUiDuplicate => 'Çoğalt';
+
+  @override
+  String get collageUiFront => 'En Öne';
+
+  @override
+  String get collageUiForward => 'İleri';
+
+  @override
+  String get collageUiBackward => 'Geri';
+
+  @override
+  String get collageUiBack => 'Geri';
+
+  @override
+  String get collageUiDelete => 'Sil';
+
+  @override
+  String get collageUiBlendMode => 'Karışım Modu';
+
+  @override
+  String get collageUiAddPhotos => 'Fotoğraf Ekle';
+
+  @override
+  String get collageUiMemories => 'Anılar';
+
+  @override
+  String get collageUiReplace => 'Değiştir';
+
+  @override
+  String get collageUiSwap => 'Yer Değiştir';
+
+  @override
+  String get collageUiRemove => 'Kaldır';
+
+  @override
+  String get collageUiCover => 'Doldur';
+
+  @override
+  String get collageUiContain => 'Sığdır';
+
+  @override
+  String get collageUiFill => 'Kapla';
+
+  @override
+  String get collageUiZoom => 'Yakınlaştırma';
+
+  @override
+  String get collageUiRotate => 'Döndür';
+
+  @override
+  String get collageUiCropTop => 'Üstten Kırp';
+
+  @override
+  String get collageUiCropBottom => 'Alttan Kırp';
+
+  @override
+  String get collageUiCropLeft => 'Soldan Kırp';
+
+  @override
+  String get collageUiCropRight => 'Sağdan Kırp';
+
+  @override
+  String get collageUiBrightness => 'Parlaklık';
+
+  @override
+  String get collageUiContrast => 'Kontrast';
+
+  @override
+  String get collageUiSaturation => 'Doygunluk';
+
+  @override
+  String get collageUiWarmth => 'Sıcaklık';
+
+  @override
+  String get collageUiVignette => 'Vinyet';
+
+  @override
+  String get collageUiAddText => 'Metin Ekle';
+
+  @override
+  String get collageUiFont => 'Yazı Tipi';
+
+  @override
+  String get collageUiSize => 'Boyut';
+
+  @override
+  String get collageUiBold => 'Kalın';
+
+  @override
+  String get collageUiItalic => 'İtalik';
+
+  @override
+  String get collageUiAlignLeft => 'Sola';
+
+  @override
+  String get collageUiAlignCenter => 'Ortala';
+
+  @override
+  String get collageUiAlignRight => 'Sağa';
+
+  @override
+  String get collageUiShadow => 'Gölge';
+
+  @override
+  String get collageUiOutline => 'Dış Çizgi';
+
+  @override
+  String get collageUiOutlineColor => 'Dış Çizgi Rengi';
+
+  @override
+  String get collageUiSolid => 'Düz Renk';
+
+  @override
+  String get collageUiGradient => 'Gradyan';
+
+  @override
+  String get collageUiPattern => 'Desen';
+
+  @override
+  String get collageUiImage => 'Görsel';
+
+  @override
+  String get collageUiChooseBackgroundPhoto => 'Arka Plan Fotoğrafı Seç';
+
+  @override
+  String get collageUiClearImage => 'Görseli Kaldır';
+
+  @override
+  String get collageUiCanvasMargin => 'Tuval Kenar Boşluğu';
+
+  @override
+  String get collageUiPhotoSpacing => 'Fotoğraf Aralığı';
+
+  @override
+  String get collageUiPhotoBorder => 'Fotoğraf Çerçevesi';
+
+  @override
+  String get collageUiPhotoBorderColor => 'Çerçeve Rengi';
+
+  @override
+  String get collageUiCornerRadius => 'Köşe Yuvarlaklığı';
+
+  @override
+  String get collageUiEmojiStickers => 'Emoji Çıkartmaları';
+
+  @override
+  String get collageUiShapes => 'Şekiller';
+
+  @override
+  String get collageUiShapeColor => 'Şekil Rengi';
+
+  @override
+  String get collageUiOverlayBlendMode => 'Karışım Modu';
+
+  @override
+  String get collageUiLayerOrder => 'Katman Sırası ve İşlemler';
+
+  @override
+  String get collageUiTextCardColors => 'Metin ve Kart Renkleri';
+
+  @override
+  String get collageUiTextContentLabel =>
+      'Çok Dilli Metin (Unicode desteklenir)';
+
+  @override
+  String get collageUiBackground => 'Arka Plan';
 }

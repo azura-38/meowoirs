@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -1665,4 +1666,263 @@ class AppLocalizationsJa extends AppLocalizations {
   String profileCollageCountdown(int days, int hours, int minutes) {
     return '全員無料公開まで残り$days日$hours時間$minutes分';
   }
+
+  @override
+  String get collageUnlocksInTitle => 'コラージュ公開まで';
+
+  @override
+  String get collageCountdownDaysLabel => '日';
+
+  @override
+  String get collageCountdownHoursLabel => '時間';
+
+  @override
+  String get collageCountdownMinutesLabel => '分';
+
+  @override
+  String get collageCountdownInactiveNotice =>
+      '公開カウントダウンはまだ開始されていません。公式リリース発表後に開始されるか、Premiumですぐに利用できます。';
+
+  @override
+  String collageLocalUnlockDateLabel(String dateTime) {
+    return '現地時間での公開予定: $dateTime';
+  }
+
+  @override
+  String get collagePreviewExamplesTitle => 'プレビュー例';
+
+  @override
+  String get collagePreviewExamplesSubtitle =>
+      '作成する前に9種類すべてのテンプレートとサンプルレイアウトを確認できます。';
+
+  @override
+  String get collagePreviewModeBadge => 'プレビューモード';
+
+  @override
+  String get collageAccessUnlockedTitle => 'コラージュが利用可能になりました';
+
+  @override
+  String get collageFreeAccessInfo =>
+      'Memory Collageはどなたでも無料で利用できるようになりました。無料アカウントからの書き出し画像にはMEOWOIRSブランド表示が入ります。';
+
+  @override
+  String get collageBrandingSettingTitle => 'コラージュのブランド表示';
+
+  @override
+  String get collageBrandingShow => 'ブランドを表示';
+
+  @override
+  String get collageBrandingHide => 'ブランドを非表示';
+
+  @override
+  String get collageBrandingPremiumDesc =>
+      '書き出したコラージュのランダムな隅にMEOWOIRSロゴと名前を入れるかどうかを選択します。';
+
+  @override
+  String get collageBrandingFreeLockedDesc =>
+      '無料アカウントから書き出すコラージュには常にMEOWOIRSブランド表示が入ります。非表示にするにはPremiumにアップグレードしてください。';
+
+  @override
+  String get settingsCollageSectionTitle => 'コラージュ';
+
+  @override
+  String get collageUiCanvas => 'キャンバス';
+
+  @override
+  String get collageUiLayout => 'レイアウト';
+
+  @override
+  String get collageUiPhotos => '写真';
+
+  @override
+  String get collageUiText => 'テキスト';
+
+  @override
+  String get collageUiStickers => 'ステッカー';
+
+  @override
+  String get collageUiBorder => '枠線';
+
+  @override
+  String get collageUiPreview => 'プレビュー';
+
+  @override
+  String get collageUiUndo => '元に戻す';
+
+  @override
+  String get collageUiRedo => 'やり直す';
+
+  @override
+  String get collageUiSave => '保存';
+
+  @override
+  String get collageUiExport => 'エクスポート';
+
+  @override
+  String get collageUiDuplicate => '複製';
+
+  @override
+  String get collageUiFront => '最前面へ';
+
+  @override
+  String get collageUiForward => '前へ';
+
+  @override
+  String get collageUiBackward => '後ろへ';
+
+  @override
+  String get collageUiBack => '戻る';
+
+  @override
+  String get collageUiDelete => '削除';
+
+  @override
+  String get collageUiBlendMode => 'ブレンドモード';
+
+  @override
+  String get collageUiAddPhotos => '写真を追加';
+
+  @override
+  String get collageUiMemories => '思い出';
+
+  @override
+  String get collageUiReplace => '差し替え';
+
+  @override
+  String get collageUiSwap => '入れ替え';
+
+  @override
+  String get collageUiRemove => '取り除く';
+
+  @override
+  String get collageUiCover => 'カバー';
+
+  @override
+  String get collageUiContain => '収める';
+
+  @override
+  String get collageUiFill => '引き伸ばす';
+
+  @override
+  String get collageUiZoom => 'ズーム';
+
+  @override
+  String get collageUiRotate => '回転';
+
+  @override
+  String get collageUiCropTop => '上をトリミング';
+
+  @override
+  String get collageUiCropBottom => '下をトリミング';
+
+  @override
+  String get collageUiCropLeft => '左をトリミング';
+
+  @override
+  String get collageUiCropRight => '右をトリミング';
+
+  @override
+  String get collageUiBrightness => '明るさ';
+
+  @override
+  String get collageUiContrast => 'コントラスト';
+
+  @override
+  String get collageUiSaturation => '彩度';
+
+  @override
+  String get collageUiWarmth => '暖かさ';
+
+  @override
+  String get collageUiVignette => '周辺減光';
+
+  @override
+  String get collageUiAddText => 'テキストを追加';
+
+  @override
+  String get collageUiFont => 'フォント';
+
+  @override
+  String get collageUiSize => 'サイズ';
+
+  @override
+  String get collageUiBold => '太字';
+
+  @override
+  String get collageUiItalic => '斜体';
+
+  @override
+  String get collageUiAlignLeft => '左寄せ';
+
+  @override
+  String get collageUiAlignCenter => '中央寄せ';
+
+  @override
+  String get collageUiAlignRight => '右寄せ';
+
+  @override
+  String get collageUiShadow => '影';
+
+  @override
+  String get collageUiOutline => '輪郭';
+
+  @override
+  String get collageUiOutlineColor => '輪郭の色';
+
+  @override
+  String get collageUiSolid => '単色';
+
+  @override
+  String get collageUiGradient => 'グラデーション';
+
+  @override
+  String get collageUiPattern => 'パターン';
+
+  @override
+  String get collageUiImage => '画像';
+
+  @override
+  String get collageUiChooseBackgroundPhoto => '背景写真を選択';
+
+  @override
+  String get collageUiClearImage => '画像を削除';
+
+  @override
+  String get collageUiCanvasMargin => 'キャンバスの余白';
+
+  @override
+  String get collageUiPhotoSpacing => '写真の間隔';
+
+  @override
+  String get collageUiPhotoBorder => '写真の枠線';
+
+  @override
+  String get collageUiPhotoBorderColor => '枠線の色';
+
+  @override
+  String get collageUiCornerRadius => '角の丸み';
+
+  @override
+  String get collageUiEmojiStickers => '絵文字ステッカー';
+
+  @override
+  String get collageUiShapes => '図形';
+
+  @override
+  String get collageUiShapeColor => '図形の色';
+
+  @override
+  String get collageUiOverlayBlendMode => 'ブレンドモード';
+
+  @override
+  String get collageUiLayerOrder => 'レイヤーの順序と操作';
+
+  @override
+  String get collageUiTextCardColors => 'テキストとカードの色';
+
+  @override
+  String get collageUiTextContentLabel => '多言語テキスト（Unicode対応）';
+
+  @override
+  String get collageUiBackground => '背景';
 }

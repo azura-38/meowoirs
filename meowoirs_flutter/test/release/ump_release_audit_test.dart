@@ -67,84 +67,72 @@ void main() {
   tearDown(adMgr.resetForTesting);
 
   group('UMP authoritative state & diagnostic reset', () {
-    test(
-      '1. refreshConsentDiagnostics records live notRequired values and read timestamp',
-      () async {
-        final ump = _FakeUmp()..configure(adMgr);
-        expect(adMgr.lastConsentReadAt, isNull);
+    test('1. refreshConsentDiagnostics records live notRequired values and read timestamp', () async {
+      final ump = _FakeUmp()..configure(adMgr);
+      expect(adMgr.lastConsentReadAt, isNull);
 
-        await adMgr.refreshConsentDiagnostics();
+      await adMgr.refreshConsentDiagnostics();
 
-        expect(adMgr.umpConsentStatus, ConsentStatus.notRequired);
-        expect(
-          adMgr.privacyOptionsStatus,
-          PrivacyOptionsRequirementStatus.notRequired,
-        );
-        expect(adMgr.canRequestAds, isTrue);
-        expect(adMgr.lastConsentReadAt, isNotNull);
-        expect(adMgr.lastConsentReadError, isNull);
-        expect(ump.resetCalls, 0);
-      },
-    );
+      expect(adMgr.umpConsentStatus, ConsentStatus.notRequired);
+      expect(
+        adMgr.privacyOptionsStatus,
+        PrivacyOptionsRequirementStatus.notRequired,
+      );
+      expect(adMgr.canRequestAds, isTrue);
+      expect(adMgr.lastConsentReadAt, isNotNull);
+      expect(adMgr.lastConsentReadError, isNull);
+      expect(ump.resetCalls, 0);
+    });
 
-    test(
-      '2. UMP read failures are surfaced (not silently discarded) and cached values retained',
-      () async {
-        final ump = _FakeUmp()..configure(adMgr);
-        await adMgr.refreshConsentDiagnostics();
+    test('2. UMP read failures are surfaced (not silently discarded) and cached values retained', () async {
+      final ump = _FakeUmp()..configure(adMgr);
+      await adMgr.refreshConsentDiagnostics();
 
-        ump.consentReadError = Exception('channel unavailable');
-        await adMgr.refreshConsentDiagnostics();
+      ump.consentReadError = Exception('channel unavailable');
+      await adMgr.refreshConsentDiagnostics();
 
-        expect(adMgr.lastConsentReadError, contains('consentStatus'));
-        expect(adMgr.lastConsentReadError, contains('channel unavailable'));
-        // Retains the previous cached value rather than fabricating a new one.
-        expect(adMgr.umpConsentStatus, ConsentStatus.notRequired);
-      },
-    );
+      expect(adMgr.lastConsentReadError, contains('consentStatus'));
+      expect(adMgr.lastConsentReadError, contains('channel unavailable'));
+      // Retains the previous cached value rather than fabricating a new one.
+      expect(adMgr.umpConsentStatus, ConsentStatus.notRequired);
+    });
 
-    test(
-      '3. Diagnostic reset yields legitimate unknown state, tears down ads, and never fabricates consent',
-      () async {
-        final ump = _FakeUmp()..configure(adMgr);
-        await adMgr.refreshConsentDiagnostics();
-        await adMgr.initialize();
-        adMgr.preloadBanner();
-        expect(adMgr.bannerState, BannerState.loaded);
-        expect(adMgr.isInterstitialLoaded, isTrue);
+    test('3. Diagnostic reset yields legitimate unknown state, tears down ads, and never fabricates consent', () async {
+      final ump = _FakeUmp()..configure(adMgr);
+      await adMgr.refreshConsentDiagnostics();
+      await adMgr.initialize();
+      adMgr.preloadBanner();
+      expect(adMgr.bannerState, BannerState.loaded);
+      expect(adMgr.isInterstitialLoaded, isTrue);
 
-        final error = await adMgr.resetConsentForDiagnostics();
+      final error = await adMgr.resetConsentForDiagnostics();
 
-        expect(error, isNull);
-        expect(ump.resetCalls, 1);
-        expect(adMgr.consentResetThisSession, isTrue);
-        expect(adMgr.umpConsentStatus, ConsentStatus.unknown);
-        expect(
-          adMgr.privacyOptionsStatus,
-          PrivacyOptionsRequirementStatus.unknown,
-        );
-        expect(adMgr.canRequestAds, isFalse);
-        expect(adMgr.bannerState, BannerState.idle);
-        expect(adMgr.isInterstitialLoaded, isFalse);
-      },
-    );
+      expect(error, isNull);
+      expect(ump.resetCalls, 1);
+      expect(adMgr.consentResetThisSession, isTrue);
+      expect(adMgr.umpConsentStatus, ConsentStatus.unknown);
+      expect(
+        adMgr.privacyOptionsStatus,
+        PrivacyOptionsRequirementStatus.unknown,
+      );
+      expect(adMgr.canRequestAds, isFalse);
+      expect(adMgr.bannerState, BannerState.idle);
+      expect(adMgr.isInterstitialLoaded, isFalse);
+    });
 
-    test(
-      '4. Reset failure is reported and does not mark reset or alter consent state',
-      () async {
-        final ump = _FakeUmp()..configure(adMgr);
-        await adMgr.refreshConsentDiagnostics();
-        ump.resetError = Exception('reset unavailable');
+    test('4. Reset failure is reported and does not mark reset or alter consent state', () async {
+      final ump = _FakeUmp()..configure(adMgr);
+      await adMgr.refreshConsentDiagnostics();
+      ump.resetError = Exception('reset unavailable');
 
-        final error = await adMgr.resetConsentForDiagnostics();
+      final error = await adMgr.resetConsentForDiagnostics();
 
-        expect(error, contains('reset unavailable'));
-        expect(adMgr.lastConsentError, contains('reset unavailable'));
-        expect(adMgr.consentResetThisSession, isFalse);
-        expect(adMgr.umpConsentStatus, ConsentStatus.notRequired);
-        expect(adMgr.canRequestAds, isTrue);
-      },
-    );
+      expect(error, contains('reset unavailable'));
+      expect(adMgr.lastConsentError, contains('reset unavailable'));
+      expect(adMgr.consentResetThisSession, isFalse);
+      expect(adMgr.umpConsentStatus, ConsentStatus.notRequired);
+      expect(adMgr.canRequestAds, isTrue);
+    });
 
     test(
       '5. canRequestAds == false keeps SDK uninitialized (no bypass)',
@@ -234,77 +222,68 @@ void main() {
   });
 
   group('Ad configuration per build mode', () {
-    test(
-      '7. Debug and Profile use Google test units; Release uses production units',
-      () {
-        final debug = AdConfig.resolve(isRelease: false, isProfile: false);
-        final profile = AdConfig.resolve(isRelease: false, isProfile: true);
-        final release = AdConfig.resolve(isRelease: true, isProfile: false);
+    test('7. Debug and Profile use Google test units; Release uses production units', () {
+      final debug = AdConfig.resolve(isRelease: false, isProfile: false);
+      final profile = AdConfig.resolve(isRelease: false, isProfile: true);
+      final release = AdConfig.resolve(isRelease: true, isProfile: false);
 
-        expect(debug.bannerAdUnitId, 'ca-app-pub-3940256099942544/6300978111');
-        expect(
-          debug.interstitialAdUnitId,
-          'ca-app-pub-3940256099942544/1033173712',
-        );
-        expect(profile.bannerAdUnitId, debug.bannerAdUnitId);
-        expect(profile.interstitialAdUnitId, debug.interstitialAdUnitId);
-        expect(debug.isTestAds && profile.isTestAds, isTrue);
+      expect(debug.bannerAdUnitId, 'ca-app-pub-3940256099942544/6300978111');
+      expect(
+        debug.interstitialAdUnitId,
+        'ca-app-pub-3940256099942544/1033173712',
+      );
+      expect(profile.bannerAdUnitId, debug.bannerAdUnitId);
+      expect(profile.interstitialAdUnitId, debug.interstitialAdUnitId);
+      expect(debug.isTestAds && profile.isTestAds, isTrue);
 
-        expect(release.isTestAds, isFalse);
-        expect(release.environmentName, 'PRODUCTION');
-        expect(release.appId, AdConfig.productionAppId);
-        expect(release.bannerAdUnitId, AdConfig.productionBannerId);
-        expect(release.interstitialAdUnitId, AdConfig.productionInterstitialId);
-      },
-    );
+      expect(release.isTestAds, isFalse);
+      expect(release.environmentName, 'PRODUCTION');
+      expect(release.appId, AdConfig.productionAppId);
+      expect(release.bannerAdUnitId, AdConfig.productionBannerId);
+      expect(release.interstitialAdUnitId, AdConfig.productionInterstitialId);
+    });
   });
 
   group('Legal version & schema metadata', () {
-    test(
-      '8. Legal 1.2 persists, is not re-requested, and a version bump requires re-acceptance',
-      () async {
-        SharedPreferences.setMockInitialValues({});
-        final prefs = await SharedPreferences.getInstance();
-        final repo = PreferencesRepository(prefs);
-        addTearDown(repo.dispose);
+    test('8. Legal 1.2 persists, is not re-requested, and a version bump requires re-acceptance', () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final repo = PreferencesRepository(prefs);
+      addTearDown(repo.dispose);
 
-        expect(AppConfig.currentLegalVersion, '1.2');
-        expect(AppConfig.currentLegalEffectiveDate, '9 December 2026');
-        expect(AppConfig.hasFinalizedLegalEffectiveDate, isTrue);
-        expect(
-          AppConfig.isFinalizedLegalEffectiveDate(
-            AppConfig.pendingLegalEffectiveDatePlaceholder,
-          ),
-          isFalse,
-        );
-        expect(repo.hasAcceptedRequiredLegalVersion('1.2'), isFalse);
+      expect(AppConfig.currentLegalVersion, '1.2');
+      expect(AppConfig.currentLegalEffectiveDate, '9 December 2026');
+      expect(AppConfig.hasFinalizedLegalEffectiveDate, isTrue);
+      expect(
+        AppConfig.isFinalizedLegalEffectiveDate(
+          AppConfig.pendingLegalEffectiveDatePlaceholder,
+        ),
+        isFalse,
+      );
+      expect(repo.hasAcceptedRequiredLegalVersion('1.2'), isFalse);
 
-        await repo.acceptLegalConsent(version: '1.2');
-        final firstAt = repo.getAcceptedLegalAt();
-        expect(firstAt, isNotEmpty);
+      await repo.acceptLegalConsent(version: '1.2');
+      final firstAt = repo.getAcceptedLegalAt();
+      expect(firstAt, isNotEmpty);
 
-        // Simulated relaunch: new repository over same persisted prefs.
-        final relaunched = PreferencesRepository(prefs);
-        addTearDown(relaunched.dispose);
-        expect(relaunched.hasAcceptedRequiredLegalVersion('1.2'), isTrue);
-        await relaunched.acceptLegalConsent(version: '1.2');
-        expect(relaunched.getAcceptedLegalAt(), firstAt);
+      // Simulated relaunch: new repository over same persisted prefs.
+      final relaunched = PreferencesRepository(prefs);
+      addTearDown(relaunched.dispose);
+      expect(relaunched.hasAcceptedRequiredLegalVersion('1.2'), isTrue);
+      await relaunched.acceptLegalConsent(version: '1.2');
+      expect(relaunched.getAcceptedLegalAt(), firstAt);
 
-        expect(relaunched.hasAcceptedRequiredLegalVersion('1.3'), isFalse);
-      },
-    );
+      expect(relaunched.hasAcceptedRequiredLegalVersion('1.3'), isFalse);
+    });
 
-    test(
-      '9. Drift schema version is currentSchemaVersion (2) and an in-memory database opens cleanly',
-      () async {
-        final db = MeowoirsDatabase(NativeDatabase.memory());
-        addTearDown(db.close);
-        expect(db.schemaVersion, MeowoirsDatabase.currentSchemaVersion);
-        expect(db.schemaVersion, 2);
-        expect(await db.select(db.catsTable).get(), isEmpty);
-        expect(await db.select(db.memoriesTable).get(), isEmpty);
-        expect(await db.select(db.collagesTable).get(), isEmpty);
-      },
-    );
+    test('9. Drift schema version is currentSchemaVersion (3) and an in-memory database opens cleanly', () async {
+      final db = MeowoirsDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+      expect(db.schemaVersion, MeowoirsDatabase.currentSchemaVersion);
+      expect(db.schemaVersion, 3);
+      expect(await db.select(db.catsTable).get(), isEmpty);
+      expect(await db.select(db.memoriesTable).get(), isEmpty);
+      expect(await db.select(db.collagesTable).get(), isEmpty);
+    });
   });
 }

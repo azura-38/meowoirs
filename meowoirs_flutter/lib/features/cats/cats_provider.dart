@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/legacy.dart';
 import '../../data/models/cat.dart';
 import '../../data/providers/database_provider.dart';
 import 'cats_state.dart';

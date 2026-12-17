@@ -124,7 +124,7 @@ Offerings _buildOfferings() {
 void main() {
   group('MeowoirsFeatureRegistry & EarlyAccessFeatureMetadata', () {
     test(
-      'default Memory Collage metadata is unscheduled (comingSoon), keeps /premium paywall route, and never uses /supporter',
+      'default Memory Collage metadata is unscheduled (countdown inactive), keeps /premium paywall route, unlocks only for confirmed Premium, and never uses /supporter',
       () {
         final collage = MeowoirsFeatureRegistry.collageFeature();
 
@@ -132,17 +132,67 @@ void main() {
         expect(collage.launchDateUtc, isNull);
         expect(collage.freeUnlockDateUtc, isNull);
         expect(collage.isActivatedInRelease, isFalse);
-        expect(
-          collage.visibilityStatus,
-          FeatureVisibilityStatus.comingSoonRoadmap,
-        );
+        expect(collage.visibilityStatus, FeatureVisibilityStatus.visible);
         expect(collage.paywallRoutePath, '/premium');
         expect(collage.paywallRoutePath, isNot(contains('supporter')));
 
         const engine = EarlyAccessEngine();
+        final freeEval = engine.evaluate(
+          feature: collage,
+          entitlementState: PremiumEntitlementState.free,
+          atTime: DateTime.utc(2027, 1, 1),
+        );
+        expect(freeEval.availabilityStatus, FeatureAvailabilityStatus.comingSoon);
+        expect(freeEval.isUnlocked, isFalse);
+        expect(freeEval.canCreateNew, isFalse);
+        expect(freeEval.showCountdown, isFalse);
+        expect(freeEval.isCountdownActive, isFalse);
+        expect(freeEval.showPaywallCta, isTrue);
+        expect(freeEval.paywallRoutePath, '/premium');
+        expect(
+          freeEval.savedArchiveAccessMode,
+          SavedArchiveAccessMode.readOnlyPreserved,
+        );
+        expect(freeEval.preservesExistingSavedItems, isTrue);
+
+        final premiumEval = engine.evaluate(
+          feature: collage,
+          entitlementState: PremiumEntitlementState.premium,
+          atTime: DateTime.utc(2027, 1, 1),
+        );
+        expect(
+          premiumEval.availabilityStatus,
+          FeatureAvailabilityStatus.availableViaPremiumEarlyAccess,
+        );
+        expect(premiumEval.isUnlocked, isTrue);
+        expect(premiumEval.canCreateNew, isTrue);
+        expect(premiumEval.showCountdown, isFalse);
+        expect(premiumEval.isCountdownActive, isFalse);
+
+        for (final state in [
+          PremiumEntitlementState.unknown,
+          PremiumEntitlementState.loading,
+          PremiumEntitlementState.error,
+        ]) {
+          final gatedEval = engine.evaluate(
+            feature: collage,
+            entitlementState: state,
+            atTime: DateTime.utc(2027, 1, 1),
+          );
+          expect(
+            gatedEval.availabilityStatus,
+            FeatureAvailabilityStatus.entitlementUnknown,
+          );
+          expect(gatedEval.isUnlocked, isFalse);
+          expect(gatedEval.canCreateNew, isFalse);
+          expect(gatedEval.isCountdownActive, isFalse);
+        }
+
+        // Unbuilt roadmap items remain comingSoon for all states.
+        final catTimeline = MeowoirsFeatureRegistry.byId('cat_timeline')!;
         for (final state in PremiumEntitlementState.values) {
           final eval = engine.evaluate(
-            feature: collage,
+            feature: catTimeline,
             entitlementState: state,
             atTime: DateTime.utc(2027, 1, 1),
           );
@@ -152,12 +202,7 @@ void main() {
             FeatureVisibilityStatus.comingSoonRoadmap,
           );
           expect(eval.isUnlocked, isFalse);
-          expect(eval.canCreateNew, isFalse);
-          expect(eval.showCountdown, isFalse);
-          expect(eval.showPaywallCta, isFalse);
-          expect(eval.paywallRoutePath, isNull);
           expect(eval.savedArchiveAccessMode, SavedArchiveAccessMode.none);
-          expect(eval.preservesExistingSavedItems, isTrue);
         }
       },
     );
@@ -181,49 +226,43 @@ void main() {
     );
 
     test(
-      'freeUnlockDateUtc deterministically adds 90 UTC calendar days across normal, leap-year, and local-offset inputs',
+      'freeUnlockDateUtc deterministically adds 90 days + 12 hours in UTC across normal, leap-year, and local-offset inputs',
       () {
         final normal = MeowoirsFeatureRegistry.collageFeature(
           launchDateUtc: DateTime.utc(2026, 12, 9, 15, 45),
           isActivatedInRelease: true,
         );
-        expect(normal.normalizedLaunchDateUtc, DateTime.utc(2026, 12, 9));
-        expect(normal.freeUnlockDateUtc, DateTime.utc(2027, 3, 9));
+        expect(
+          normal.normalizedLaunchDateUtc,
+          DateTime.utc(2026, 12, 9, 15, 45),
+        );
+        expect(normal.freeUnlockDateUtc, DateTime.utc(2027, 3, 10, 3, 45));
 
         final leapYear = MeowoirsFeatureRegistry.collageFeature(
           launchDateUtc: DateTime.utc(2028, 1, 1),
           isActivatedInRelease: true,
         );
-        // 2028 is a leap year (Jan: 31, Feb: 29 -> +90 days = March 31, 2028)
-        expect(leapYear.freeUnlockDateUtc, DateTime.utc(2028, 3, 31));
+        // 2028 is a leap year (Jan: 31, Feb: 29 -> +90d 12h = March 31, 2028 12:00Z)
+        expect(leapYear.freeUnlockDateUtc, DateTime.utc(2028, 3, 31, 12));
 
-        // Local timestamp converting into UTC day before/after normalizes consistently via .toUtc()
+        // Local timestamp converts cleanly to its exact UTC instant + 90d 12h
         final nonUtcInput = DateTime(2027, 6, 1, 2, 30);
         final fromNonUtc = MeowoirsFeatureRegistry.collageFeature(
           launchDateUtc: nonUtcInput,
           isActivatedInRelease: true,
         );
         final expectedUtcLaunch = nonUtcInput.toUtc();
-        final expectedMidnight = DateTime.utc(
-          expectedUtcLaunch.year,
-          expectedUtcLaunch.month,
-          expectedUtcLaunch.day,
-        );
-        expect(fromNonUtc.normalizedLaunchDateUtc, expectedMidnight);
+        expect(fromNonUtc.normalizedLaunchDateUtc, expectedUtcLaunch);
         expect(
           fromNonUtc.freeUnlockDateUtc,
-          DateTime.utc(
-            expectedMidnight.year,
-            expectedMidnight.month,
-            expectedMidnight.day + 90,
-          ),
+          expectedUtcLaunch.add(const Duration(days: 90, hours: 12)),
         );
       },
     );
   });
 
-  group('EarlyAccessEngine — Entitlement & 90-day UTC boundary matrix', () {
-    final launchUtc = DateTime.utc(2027, 1, 10); // +90d => 2027-04-10
+  group('EarlyAccessEngine — Entitlement & 90d + 12h UTC boundary matrix', () {
+    final launchUtc = DateTime.utc(2027, 1, 10); // +90d 12h => 2027-04-10T12:00Z
     final collage = MeowoirsFeatureRegistry.collageFeature(
       launchDateUtc: launchUtc,
       isActivatedInRelease: true,
@@ -273,7 +312,9 @@ void main() {
       expect(freeEval.showPaywallCta, isTrue);
       expect(freeEval.paywallRoutePath, '/premium');
       expect(freeEval.showAdsInsideFeature, isFalse);
-      expect(freeEval.remainingDays, 80);
+      expect(freeEval.remainingDays, 81);
+      expect(freeEval.countdownDays, 80);
+      expect(freeEval.countdownHours, 12);
       expect(
         freeEval.savedArchiveAccessMode,
         SavedArchiveAccessMode.readOnlyPreserved,
@@ -358,71 +399,78 @@ void main() {
       () {
         const engine = EarlyAccessEngine();
 
-        // Day 0: 2027-01-10 00:00Z -> 90 days remaining
+        // Day 0: 2027-01-10 00:00Z -> 90d 12h remaining
         final day0 = engine.evaluate(
           feature: collage,
           entitlementState: PremiumEntitlementState.free,
           atTime: DateTime.utc(2027, 1, 10, 0, 0),
         );
-        expect(day0.remainingDays, 90);
-        expect(day0.remainingHours, 2160);
+        expect(day0.countdownDays, 90);
+        expect(day0.countdownHours, 12);
+        expect(day0.countdownMinutes, 0);
+        expect(day0.remainingDays, 91);
+        expect(day0.remainingHours, 2172);
         expect(day0.isLessThan24HoursRemaining, isFalse);
         expect(
           day0.availabilityStatus,
           FeatureAvailabilityStatus.premiumEarlyAccessLocked,
         );
 
-        // Day 1: 2027-01-11 00:00Z -> 89 days remaining
+        // Day 1: 2027-01-11 00:00Z -> 89d 12h remaining
         final day1 = engine.evaluate(
           feature: collage,
           entitlementState: PremiumEntitlementState.free,
           atTime: DateTime.utc(2027, 1, 11, 0, 0),
         );
-        expect(day1.remainingDays, 89);
+        expect(day1.countdownDays, 89);
+        expect(day1.countdownHours, 12);
+        expect(day1.remainingDays, 90);
 
-        // Day 45: 2027-02-24 00:00Z -> 45 days remaining
+        // Day 45: 2027-02-24 00:00Z -> 45d 12h remaining
         final day45 = engine.evaluate(
           feature: collage,
           entitlementState: PremiumEntitlementState.free,
           atTime: DateTime.utc(2027, 2, 24, 0, 0),
         );
-        expect(day45.remainingDays, 45);
+        expect(day45.countdownDays, 45);
+        expect(day45.countdownHours, 12);
 
-        // Day 89 start: 2027-04-09 00:00Z -> 1 day, 24 hours remaining
+        // 24 hours left: 2027-04-09 12:00Z -> 1 day, 24 hours remaining
         final day89Start = engine.evaluate(
           feature: collage,
           entitlementState: PremiumEntitlementState.free,
-          atTime: DateTime.utc(2027, 4, 9, 0, 0),
+          atTime: DateTime.utc(2027, 4, 9, 12, 0),
         );
         expect(day89Start.remainingDays, 1);
         expect(day89Start.remainingHours, 24);
         expect(day89Start.isLessThan24HoursRemaining, isFalse);
 
-        // Day 89 + 18h -> 6 hours remaining, <24h true
+        // +18h -> 6 hours remaining (2027-04-10 06:00Z), <24h true
         final day89Evening = engine.evaluate(
           feature: collage,
           entitlementState: PremiumEntitlementState.free,
-          atTime: DateTime.utc(2027, 4, 9, 18, 0),
+          atTime: DateTime.utc(2027, 4, 10, 6, 0),
         );
         expect(day89Evening.remainingDays, 1);
         expect(day89Evening.remainingHours, 6);
         expect(day89Evening.isLessThan24HoursRemaining, isTrue);
         expect(day89Evening.isUnlocked, isFalse);
 
-        // Last second before unlock: 2027-04-09 23:59:59Z -> still locked
+        // Last second before unlock: 2027-04-10 11:59:59Z -> still locked
         final lastSecond = engine.evaluate(
           feature: collage,
           entitlementState: PremiumEntitlementState.free,
-          atTime: DateTime.utc(2027, 4, 9, 23, 59, 59),
+          atTime: DateTime.utc(2027, 4, 10, 11, 59, 59),
         );
         expect(lastSecond.remainingDays, 1);
         expect(lastSecond.remainingHours, 1);
+        expect(lastSecond.countdownMinutes, 1);
         expect(lastSecond.isLessThan24HoursRemaining, isTrue);
         expect(lastSecond.isUnlocked, isFalse);
 
-        // Day 90 exact UTC midnight (2027-04-10 00:00Z) and Day 91+ -> unlocked for all states
+        // Exact unlock instant (2027-04-10 12:00Z) and later -> unlocked for all states
         for (final time in [
-          DateTime.utc(2027, 4, 10, 0, 0),
+          DateTime.utc(2027, 4, 10, 12, 0),
           DateTime.utc(2027, 4, 11, 14, 30),
           DateTime.utc(2028, 6, 1),
         ]) {
@@ -464,7 +512,9 @@ void main() {
           feature: collage,
           entitlementState: PremiumEntitlementState.free,
         );
-        expect(preLaunch.remainingDays, 90);
+        expect(preLaunch.countdownDays, 90);
+        expect(preLaunch.countdownHours, 12);
+        expect(preLaunch.remainingDays, 91);
         expect(preLaunch.isUnlocked, isFalse);
 
         currentNow = DateTime.utc(2027, 2, 24, 0, 0); // Day 45
@@ -472,7 +522,8 @@ void main() {
           feature: collage,
           entitlementState: PremiumEntitlementState.free,
         );
-        expect(fromClock.remainingDays, 45);
+        expect(fromClock.countdownDays, 45);
+        expect(fromClock.countdownHours, 12);
         expect(fromClock.evaluatedAtUtc, DateTime.utc(2027, 2, 24, 0, 0));
 
         // Non-UTC local DateTime must evaluate identically to its .toUtc() instant
@@ -512,7 +563,7 @@ void main() {
         final container = ProviderContainer(
           overrides: [
             revenueCatServiceProvider.overrideWithValue(rcService),
-            earlyAccessClockProvider.overrideWithValue(() => clockNowUtc),
+            earlyAccessClockProvider.overrideWith((_) => () => clockNowUtc),
             collageFeatureMetadataProvider.overrideWithValue(activatedCollage),
           ],
         );
@@ -605,9 +656,9 @@ void main() {
         );
         expect(container.read(collagePaywallRouteProvider), '/premium');
 
-        // 5. Day 90 arrives -> invalidating the clock cascades through engine & evaluation
+        // 5. 90 days + 12 hours arrives -> invalidating the clock cascades through engine & evaluation
         //    so the feature is permanently unlocked for everyone even while free
-        clockNowUtc = DateTime.utc(2027, 4, 10, 0, 0);
+        clockNowUtc = DateTime.utc(2027, 4, 10, 12, 0);
         container.invalidate(earlyAccessClockProvider);
         evaluation = container.read(collageAccessEvaluationProvider);
         expect(

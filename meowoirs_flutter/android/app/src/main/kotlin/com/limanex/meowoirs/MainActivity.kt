@@ -1,5 +1,6 @@
 package com.limanex.meowoirs
 
+import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.Intent
 import androidx.core.content.FileProvider
@@ -13,6 +14,41 @@ class MainActivity : FlutterActivity() {
     companion object {
         private const val COLLAGE_SHARE_CHANNEL = "com.limanex.meowoirs/collage_share"
         private const val SHARE_CACHE_SUBDIR = "meowoirs_collage_share"
+        private const val SHARE_CACHE_MAX_AGE_MS = 15L * 60L * 1000L
+    }
+
+    private fun isWithinCanonicalDirectory(candidate: File, directory: File): Boolean {
+        val root = directory.canonicalPath
+        val target = candidate.canonicalPath
+        val prefix = if (root.endsWith(File.separator)) root else "$root${File.separator}"
+        return target.startsWith(prefix)
+    }
+
+    private fun isAllowedShareSource(sourceFile: File): Boolean {
+        val flutterDocsCollages = File(File(applicationInfo.dataDir, "app_flutter"), "collages")
+        val allowedDirs = listOf(
+            cacheDir,
+            File(filesDir, "collages"),
+            flutterDocsCollages,
+        )
+        return allowedDirs.any { dir -> isWithinCanonicalDirectory(sourceFile, dir) }
+    }
+
+    private fun pruneStaleShareCacheFiles(
+        shareCacheDir: File,
+        currentTimeMs: Long = System.currentTimeMillis(),
+    ) {
+        val children = shareCacheDir.listFiles() ?: return
+        val cutoffMs = currentTimeMs - SHARE_CACHE_MAX_AGE_MS
+        for (child in children) {
+            if (
+                child.isFile &&
+                child.name.startsWith("collage_share_") &&
+                child.lastModified() < cutoffMs
+            ) {
+                runCatching { child.delete() }
+            }
+        }
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -43,14 +79,22 @@ class MainActivity : FlutterActivity() {
                     return@setMethodCallHandler
                 }
 
+                if (!isAllowedShareSource(sourceFile)) {
+                    result.error(
+                        "INVALID_PATH",
+                        "Collage PNG file is outside permitted app directories.",
+                        null,
+                    )
+                    return@setMethodCallHandler
+                }
+
                 val shareCacheDir = File(cacheDir, SHARE_CACHE_SUBDIR)
                 if (!shareCacheDir.exists()) {
                     shareCacheDir.mkdirs()
                 }
+                pruneStaleShareCacheFiles(shareCacheDir)
 
-                val canonicalCacheRoot = shareCacheDir.canonicalPath
-                val canonicalSource = sourceFile.canonicalPath
-                val shareFile = if (canonicalSource.startsWith("$canonicalCacheRoot${File.separator}")) {
+                val shareFile = if (isWithinCanonicalDirectory(sourceFile, shareCacheDir)) {
                     sourceFile
                 } else {
                     val stagedName = "collage_share_${UUID.randomUUID()}.png"
@@ -86,6 +130,8 @@ class MainActivity : FlutterActivity() {
                 }
                 startActivity(chooser)
                 result.success("shared")
+            } catch (_: ActivityNotFoundException) {
+                result.success("unavailable")
             } catch (e: Exception) {
                 result.error(
                     "SHARE_FAILED",

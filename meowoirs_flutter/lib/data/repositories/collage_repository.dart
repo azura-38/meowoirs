@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:image_picker/image_picker.dart';
@@ -6,6 +8,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../domain/early_access/feature_access_metadata.dart';
+import '../../services/crashlytics/crashlytics_service.dart';
 import '../../services/photo_picker/local_photo_storage.dart';
 import '../database/daos/cat_dao.dart';
 import '../database/daos/collage_dao.dart';
@@ -14,6 +17,7 @@ import '../models/collage_project.dart';
 import '../models/collage_template.dart';
 import '../models/memory.dart';
 import '../models/memory_photo_source.dart';
+import 'drift_meowoirs_repository.dart' show LocalDatabaseException;
 
 /// Raised when attempting to create or mutate a collage while early access is
 /// locked or the user's entitlement state is unresolved.
@@ -66,6 +70,38 @@ class CollageRepository {
   final Future<Directory> Function()? documentsDirProvider;
   final DateTime Function() _clock;
   final String Function() _idGenerator;
+  final Map<String, Future<void>> _inFlightByCollageId =
+      <String, Future<void>>{};
+
+  Future<T> _runSerialized<T>(
+    String lockKey,
+    Future<T> Function() action,
+  ) async {
+    final previous = _inFlightByCollageId[lockKey] ?? Future<void>.value();
+    final gate = Completer<void>();
+    final queued = previous.catchError((_) {}).then((_) => gate.future);
+    _inFlightByCollageId[lockKey] = queued;
+
+    await previous.catchError((_) {});
+    try {
+      return await action();
+    } finally {
+      if (!gate.isCompleted) {
+        gate.complete();
+      }
+      if (identical(_inFlightByCollageId[lockKey], queued)) {
+        _inFlightByCollageId.remove(lockKey);
+      }
+    }
+  }
+
+  LocalDatabaseException _sanitizedDbError(Object error, String operation) {
+    final rawType = error.runtimeType.toString();
+    final safeType = RegExp(r'^[A-Za-z0-9_<>., ]{1,64}$').hasMatch(rawType)
+        ? rawType
+        : 'DatabaseException';
+    return LocalDatabaseException(operation: operation, causeType: safeType);
+  }
 
   String? _normalizePath(String? rawPath) {
     final trimmed = rawPath?.trim();
@@ -123,35 +159,93 @@ class CollageRepository {
     return List<String>.unmodifiable(persisted);
   }
 
+  Future<String> _persistSingleUriIfNeeded(
+    String rawUri, {
+    required Directory docsDir,
+  }) async {
+    final trimmed = rawUri.trim();
+    if (trimmed.isEmpty) return trimmed;
+    if (LocalPhotoStorage.isManagedPhotoPath(trimmed, documentsDir: docsDir)) {
+      return trimmed;
+    }
+    final persisted = await LocalPhotoStorage.persistPickedPhoto(
+      XFile(trimmed),
+      documentsDirProvider: () async => docsDir,
+      idGenerator: _idGenerator,
+    );
+    return persisted.trim().isEmpty ? trimmed : persisted;
+  }
+
   /// Ensures any readable local source photo path that sits outside
   /// `<docsDir>/meowoirs_photos/` (for instance a temporary `ImagePicker`
   /// cache path) is copied into app-private storage before DB insertion.
-  Future<List<String>> _ensurePersistedPhotoUris(List<String> rawUris) async {
+  Future<List<String>> _ensurePersistedPhotoUris(
+    List<String> rawUris, {
+    Directory? resolvedDocsDir,
+  }) async {
     if (rawUris.isEmpty) return const <String>[];
     final docsDir =
+        resolvedDocsDir ??
         await (documentsDirProvider ?? getApplicationDocumentsDirectory)();
 
     final result = <String>[];
     for (final raw in rawUris) {
       final trimmed = raw.trim();
       if (trimmed.isEmpty) continue;
-
-      if (LocalPhotoStorage.isManagedPhotoPath(
-        trimmed,
-        documentsDir: docsDir,
-      )) {
-        result.add(trimmed);
-        continue;
-      }
-
-      final persisted = await LocalPhotoStorage.persistPickedPhoto(
-        XFile(trimmed),
-        documentsDirProvider: () async => docsDir,
-        idGenerator: _idGenerator,
-      );
-      result.add(persisted.trim().isEmpty ? trimmed : persisted);
+      result.add(await _persistSingleUriIfNeeded(trimmed, docsDir: docsDir));
     }
     return List<String>.unmodifiable(result);
+  }
+
+  /// Ensures any temporary picker path inside [editorStateJson] (`photo.imageUri`
+  /// or `background.imagePath`) is also persisted inside `meowoirs_photos/`
+  /// prior to saving in SQLite. Returns malformed JSON unchanged.
+  Future<String?> _ensurePersistedEditorStateJson(
+    String? rawEditorStateJson, {
+    required Directory docsDir,
+  }) async {
+    final trimmed = rawEditorStateJson?.trim();
+    if (trimmed == null || trimmed.isEmpty) return rawEditorStateJson;
+    try {
+      final decoded = jsonDecode(trimmed);
+      if (decoded is! Map) return rawEditorStateJson;
+      final rawLayers = decoded['layers'];
+      if (rawLayers is! List) return rawEditorStateJson;
+
+      var changed = false;
+      for (final rawLayer in rawLayers) {
+        if (rawLayer is! Map) continue;
+        final type = rawLayer['type'];
+        if (type == 'photo') {
+          final rawUri = rawLayer['imageUri'];
+          if (rawUri is String && rawUri.trim().isNotEmpty) {
+            final nextUri = await _persistSingleUriIfNeeded(
+              rawUri,
+              docsDir: docsDir,
+            );
+            if (nextUri != rawUri) {
+              rawLayer['imageUri'] = nextUri;
+              changed = true;
+            }
+          }
+        } else if (type == 'background') {
+          final rawPath = rawLayer['imagePath'];
+          if (rawPath is String && rawPath.trim().isNotEmpty) {
+            final nextPath = await _persistSingleUriIfNeeded(
+              rawPath,
+              docsDir: docsDir,
+            );
+            if (nextPath != rawPath) {
+              rawLayer['imagePath'] = nextPath;
+              changed = true;
+            }
+          }
+        }
+      }
+      return changed ? jsonEncode(decoded) : rawEditorStateJson;
+    } catch (_) {
+      return rawEditorStateJson;
+    }
   }
 
   /// Safely resolves a stored photo URI without throwing on missing or broken paths.
@@ -270,6 +364,7 @@ class CollageRepository {
     String? memoryDateIso,
     bool includeAppBranding = false,
     String? exportedFilePath,
+    String? editorStateJson,
     FeatureAccessEvaluation? accessEvaluation,
   }) async {
     if (accessEvaluation != null && !accessEvaluation.canCreateNew) {
@@ -277,7 +372,16 @@ class CollageRepository {
     }
 
     final alignedMemoryIds = _alignMemoryIds(sourcePhotoUris, sourceMemoryIds);
-    final persistedUris = await _ensurePersistedPhotoUris(sourcePhotoUris);
+    final docsDir =
+        await (documentsDirProvider ?? getApplicationDocumentsDirectory)();
+    final persistedUris = await _ensurePersistedPhotoUris(
+      sourcePhotoUris,
+      resolvedDocsDir: docsDir,
+    );
+    final persistedEditorJson = await _ensurePersistedEditorStateJson(
+      editorStateJson,
+      docsDir: docsDir,
+    );
     final nowMs = _clock().millisecondsSinceEpoch;
     final project = CollageProject(
       id: _idGenerator(),
@@ -294,13 +398,26 @@ class CollageRepository {
       memoryDateIso: memoryDateIso,
       includeAppBranding: includeAppBranding,
       exportedFilePath: exportedFilePath,
+      editorStateJson: persistedEditorJson,
     );
-    await collageDao.insertCollage(project);
+    try {
+      await collageDao.attachedDatabase.transaction(() async {
+        await collageDao.insertCollage(project);
+      });
+    } catch (e, stack) {
+      final sanitized = _sanitizedDbError(e, 'createCollage');
+      await CrashlyticsService.instance.recordNonFatal(
+        sanitized,
+        stack,
+        reason: 'CollageRepository.createCollage failed',
+      );
+      Error.throwWithStackTrace(sanitized, stack);
+    }
     return project;
   }
 
-  /// Updates an existing [CollageProject], strictly preserving [existing.createdAt]
-  /// and advancing `updatedAt`.
+  /// Updates an existing [CollageProject] inside a serialized per-ID
+  /// transaction, strictly preserving [existing.createdAt] and advancing `updatedAt`.
   Future<CollageProject> updateCollage(
     CollageProject updated, {
     FeatureAccessEvaluation? accessEvaluation,
@@ -309,47 +426,77 @@ class CollageRepository {
       throw CollageAccessDeniedException(accessEvaluation.availabilityStatus);
     }
 
-    final existing = await collageDao.getCollageById(updated.id);
-    if (existing == null) {
-      throw CollageNotFoundException(updated.id);
-    }
+    return _runSerialized(updated.id, () async {
+      final docsDir =
+          await (documentsDirProvider ?? getApplicationDocumentsDirectory)();
+      final persistedUris = await _ensurePersistedPhotoUris(
+        updated.sourcePhotoUris,
+        resolvedDocsDir: docsDir,
+      );
+      final persistedEditorJson = await _ensurePersistedEditorStateJson(
+        updated.editorStateJson,
+        docsDir: docsDir,
+      );
 
-    final persistedUris = await _ensurePersistedPhotoUris(
-      updated.sourcePhotoUris,
-    );
-    final nowMs = _clock().millisecondsSinceEpoch;
-    final nextUpdatedAt = nowMs >= existing.updatedAt
-        ? nowMs
-        : existing.updatedAt;
+      late final CollageProject existing;
+      late final CollageProject saved;
+      try {
+        await collageDao.attachedDatabase.transaction(() async {
+          final current = await collageDao.getCollageById(updated.id);
+          if (current == null) {
+            throw CollageNotFoundException(updated.id);
+          }
+          existing = current;
 
-    final saved = updated.copyWith(
-      sourcePhotoUris: persistedUris,
-      createdAt: existing.createdAt,
-      updatedAt: nextUpdatedAt,
-    );
-    await collageDao.updateCollage(saved);
+          final nowMs = _clock().millisecondsSinceEpoch;
+          final nextUpdatedAt = nowMs >= current.updatedAt
+              ? nowMs
+              : current.updatedAt;
 
-    // Post-commit cleanup of any managed photo copies removed from this collage.
-    final nextNormalizedUris = saved.sourcePhotoUris
-        .map(_normalizePath)
-        .whereType<String>()
-        .toSet();
-    for (final oldUri in existing.sourcePhotoUris) {
-      final normalizedOld = _normalizePath(oldUri);
-      if (normalizedOld != null &&
-          !nextNormalizedUris.contains(normalizedOld)) {
-        await _cleanupManagedPhotoIfUnreferenced(normalizedOld);
+          saved = updated.copyWith(
+            sourcePhotoUris: persistedUris,
+            editorStateJson: persistedEditorJson,
+            createdAt: current.createdAt,
+            updatedAt: nextUpdatedAt,
+          );
+          await collageDao.updateCollage(saved);
+        });
+      } on CollageNotFoundException {
+        rethrow;
+      } catch (e, stack) {
+        final sanitized = _sanitizedDbError(e, 'updateCollage');
+        await CrashlyticsService.instance.recordNonFatal(
+          sanitized,
+          stack,
+          reason: 'CollageRepository.updateCollage failed',
+        );
+        Error.throwWithStackTrace(sanitized, stack);
       }
-    }
 
-    // Post-commit cleanup of previous exported PNG if replaced/cleared.
-    final oldExport = _normalizePath(existing.exportedFilePath);
-    final nextExport = _normalizePath(saved.exportedFilePath);
-    if (oldExport != null && oldExport != nextExport) {
-      await _deleteManagedCollageFileIfUnused(oldExport);
-    }
+      // Post-commit cleanup of any managed photo copies removed from this collage.
+      final nextRefs = saved.allReferencedPhotoUris;
+      for (final oldUri in existing.allReferencedPhotoUris) {
+        final stillInSaved = nextRefs.any(
+          (nextUri) => LocalPhotoStorage.pathsReferToSamePhoto(
+            oldUri,
+            nextUri,
+            documentsDir: docsDir,
+          ),
+        );
+        if (!stillInSaved) {
+          await _cleanupManagedPhotoIfUnreferenced(oldUri);
+        }
+      }
 
-    return saved;
+      // Post-commit cleanup of previous exported PNG if replaced/cleared.
+      final oldExport = _normalizePath(existing.exportedFilePath);
+      final nextExport = _normalizePath(saved.exportedFilePath);
+      if (oldExport != null && oldExport != nextExport) {
+        await _deleteManagedCollageFileIfUnused(oldExport);
+      }
+
+      return saved;
+    });
   }
 
   List<String?> _alignMemoryIds(List<String> uris, List<String?> ids) {
@@ -387,24 +534,49 @@ class CollageRepository {
   }
 
   /// Checks whether [normalizedPath] is still referenced by any Cat, Memory,
-  /// or saved Collage. Fails safe (`true`) if any reference lookup fails.
+  /// or saved Collage (including `editorStateJson` photo & background layers and
+  /// relocated iOS container paths). Fails safe (`true`) if any reference lookup fails.
   Future<bool> isPhotoUriReferencedAcrossApp(String normalizedPath) async {
     try {
-      final target = p.normalize(normalizedPath);
+      Directory? docsDir = LocalPhotoStorage.cachedDocumentsDir;
+      if (documentsDirProvider != null) {
+        try {
+          docsDir = await documentsDirProvider!();
+        } catch (_) {}
+      }
+
       final collageUris = await collageDao.getAllSourcePhotoUris();
       for (final uri in collageUris) {
-        if (_normalizePath(uri) == target) return true;
+        if (LocalPhotoStorage.pathsReferToSamePhoto(
+          uri,
+          normalizedPath,
+          documentsDir: docsDir,
+        )) {
+          return true;
+        }
       }
 
       final memoryUris = await memoryDao.getAllPhotoUris();
       for (final uri in memoryUris) {
-        if (_normalizePath(uri) == target) return true;
+        if (LocalPhotoStorage.pathsReferToSamePhoto(
+          uri,
+          normalizedPath,
+          documentsDir: docsDir,
+        )) {
+          return true;
+        }
       }
 
       if (catDao != null) {
         final catUris = await catDao!.getAllPhotoUris();
         for (final uri in catUris) {
-          if (_normalizePath(uri) == target) return true;
+          if (LocalPhotoStorage.pathsReferToSamePhoto(
+            uri,
+            normalizedPath,
+            documentsDir: docsDir,
+          )) {
+            return true;
+          }
         }
       }
       return false;
@@ -469,35 +641,54 @@ class CollageRepository {
 
   /// Safely deletes a saved collage record and its own app-managed artifacts.
   ///
+  /// - Serialized per-ID inside an atomic SQLite transaction.
   /// - Never deletes original user gallery photos.
   /// - Never deletes shared `meowoirs_photos/` files still used by cats,
   ///   memories, or other collages.
   Future<bool> deleteCollage(String collageId) async {
-    final existing = await collageDao.getCollageById(collageId);
-    if (existing == null) {
-      return false;
-    }
+    return _runSerialized(collageId, () async {
+      CollageProject? existing;
+      var deletedCount = 0;
+      try {
+        await collageDao.attachedDatabase.transaction(() async {
+          existing = await collageDao.getCollageById(collageId);
+          if (existing == null) return;
+          deletedCount = await collageDao.deleteCollageById(collageId);
+        });
+      } catch (e, stack) {
+        final sanitized = _sanitizedDbError(e, 'deleteCollage');
+        await CrashlyticsService.instance.recordNonFatal(
+          sanitized,
+          stack,
+          reason: 'CollageRepository.deleteCollage failed',
+        );
+        Error.throwWithStackTrace(sanitized, stack);
+      }
 
-    final deletedCount = await collageDao.deleteCollageById(collageId);
-    if (deletedCount <= 0) {
-      return false;
-    }
+      if (existing == null || deletedCount <= 0) {
+        return false;
+      }
 
-    final exportPath = _normalizePath(existing.exportedFilePath);
-    if (exportPath != null) {
-      await _deleteManagedCollageFileIfUnused(exportPath);
-    }
+      final exportPath = _normalizePath(existing!.exportedFilePath);
+      if (exportPath != null) {
+        await _deleteManagedCollageFileIfUnused(exportPath);
+      }
 
-    for (final sourceUri in existing.sourcePhotoUris) {
-      await _cleanupManagedPhotoIfUnreferenced(sourceUri);
-    }
-    return true;
+      for (final sourceUri in existing!.allReferencedPhotoUris) {
+        await _cleanupManagedPhotoIfUnreferenced(sourceUri);
+      }
+      return true;
+    });
   }
 
   /// Deletes orphaned files inside `<docsDir>/collages/` that are no longer
   /// referenced by any saved collage in SQLite. Never touches external folders.
-  Future<List<String>> cleanupOrphanedExportedFiles() async {
-    final deletedPaths = <String>[];
+  Future<List<String>> cleanupOrphanedExportedFiles({
+    bool dryRun = false,
+    Duration minAge = Duration.zero,
+    DateTime Function()? nowProvider,
+  }) async {
+    final orphanPaths = <String>[];
     try {
       final docsDir =
           await (documentsDirProvider ?? getApplicationDocumentsDirectory)();
@@ -517,6 +708,11 @@ class CollageRepository {
           .whereType<String>()
           .toSet();
 
+      final effectiveMinAge = minAge.isNegative ? Duration.zero : minAge;
+      final cutoff = effectiveMinAge > Duration.zero
+          ? (nowProvider ?? DateTime.now)().subtract(effectiveMinAge)
+          : null;
+
       for (final entity in collagesDir.listSync(followLinks: false)) {
         if (entity is! File) continue;
         final normalizedPath = p.normalize(entity.path);
@@ -527,20 +723,41 @@ class CollageRepository {
             protectedSources.contains(normalizedPath)) {
           continue;
         }
+        if (cutoff != null && (await entity.stat()).modified.isAfter(cutoff)) {
+          continue;
+        }
+        if (dryRun) {
+          orphanPaths.add(normalizedPath);
+          continue;
+        }
         try {
           await entity.delete();
-          deletedPaths.add(normalizedPath);
+          orphanPaths.add(normalizedPath);
         } catch (_) {}
       }
     } catch (_) {}
-    return List<String>.unmodifiable(deletedPaths);
+    return List<String>.unmodifiable(orphanPaths);
   }
 
   /// Clears all collage metadata, cleans `<docsDir>/collages/`, and removes any
   /// unreferenced managed copies in `<docsDir>/meowoirs_photos/`.
   Future<void> clearAllCollages() async {
-    final previousSources = await collageDao.getAllSourcePhotoUris();
-    await collageDao.deleteAllCollages();
+    late final List<String> previousSources;
+    try {
+      await collageDao.attachedDatabase.transaction(() async {
+        previousSources = await collageDao.getAllSourcePhotoUris();
+        await collageDao.deleteAllCollages();
+      });
+    } catch (e, stack) {
+      final sanitized = _sanitizedDbError(e, 'clearAllCollages');
+      await CrashlyticsService.instance.recordNonFatal(
+        sanitized,
+        stack,
+        reason: 'CollageRepository.clearAllCollages failed',
+      );
+      Error.throwWithStackTrace(sanitized, stack);
+    }
+
     await cleanupOrphanedExportedFiles();
     for (final uri in previousSources.toSet()) {
       await _cleanupManagedPhotoIfUnreferenced(uri);

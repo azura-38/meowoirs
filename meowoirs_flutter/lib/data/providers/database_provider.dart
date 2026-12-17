@@ -62,23 +62,27 @@ final repositoryProvider = Provider<MeowoirsRepository>((ref) {
 
 // ─── Stream Providers ─────────────────────────────────────────
 
+/// Local Drift / SharedPreferences streams expose explicit Retry controls in UI,
+/// so disable Riverpod 3 automatic exponential-backoff retries on stream errors.
+Duration? _noStreamRetry(int retryCount, Object error) => null;
+
 /// Stream of all cats.
 final catsStreamProvider = StreamProvider<List<Cat>>((ref) {
   final repo = ref.watch(repositoryProvider);
   return repo.getCats();
-});
+}, retry: _noStreamRetry);
 
 /// Stream of recent memories (default 10).
 final recentMemoriesStreamProvider = StreamProvider<List<Memory>>((ref) {
   final repo = ref.watch(repositoryProvider);
   return repo.getRecentMemories();
-});
+}, retry: _noStreamRetry);
 
 /// Stream of all memories.
 final allMemoriesStreamProvider = StreamProvider<List<Memory>>((ref) {
   final repo = ref.watch(repositoryProvider);
   return repo.getAllMemories();
-});
+}, retry: _noStreamRetry);
 
 /// Stream of memories for a specific cat.
 final catMemoriesStreamProvider = StreamProvider.family<List<Memory>, String>((
@@ -87,13 +91,13 @@ final catMemoriesStreamProvider = StreamProvider.family<List<Memory>, String>((
 ) {
   final repo = ref.watch(repositoryProvider);
   return repo.getMemoriesForCat(catId);
-});
+}, retry: _noStreamRetry);
 
 /// Stream of single cat by ID.
 final catByIdStreamProvider = StreamProvider.family<Cat?, String>((ref, catId) {
   final repo = ref.watch(repositoryProvider);
   return repo.getCatById(catId);
-});
+}, retry: _noStreamRetry);
 
 /// Stream of single memory by ID.
 final memoryByIdStreamProvider = StreamProvider.family<Memory?, String>((
@@ -102,7 +106,7 @@ final memoryByIdStreamProvider = StreamProvider.family<Memory?, String>((
 ) {
   final repo = ref.watch(repositoryProvider);
   return repo.getMemoryById(memoryId);
-});
+}, retry: _noStreamRetry);
 
 /// Stream of memory count for a specific cat.
 final memoryCountForCatProvider = StreamProvider.family<int, String>((
@@ -193,6 +197,13 @@ final diagnosticsConsentStreamProvider = StreamProvider<bool>((ref) async* {
   final prefs = ref.watch(preferencesRepositoryProvider);
   yield prefs.isDiagnosticsConsentEnabled();
   yield* prefs.diagnosticsConsentEnabledStream;
+});
+
+/// Stream of Premium `Branding on Collage` preference (defaults to false = Hide).
+final collageBrandingEnabledStreamProvider = StreamProvider<bool>((ref) async* {
+  final prefs = ref.watch(preferencesRepositoryProvider);
+  yield prefs.isCollageBrandingEnabled();
+  yield* prefs.collageBrandingEnabledStream;
 });
 
 /// Resolves the favorite Cat domain model based on favoriteCatId in profile.

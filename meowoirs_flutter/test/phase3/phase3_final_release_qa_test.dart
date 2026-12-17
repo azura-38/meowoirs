@@ -42,35 +42,32 @@ void main() {
       ]);
     });
 
-    test(
-      '3. Cat mood sticker mapper maps all 6 canonical cat moods to sticker PNGs',
-      () {
-        expect(
-          CatMoodStickerMapper.assetForMood('Mutlu'),
-          'assets/images/moods/cat_mood_happy.png',
-        );
-        expect(
-          CatMoodStickerMapper.assetForMood('Meraklı'),
-          'assets/images/moods/cat_mood_curious.png',
-        );
-        expect(
-          CatMoodStickerMapper.assetForMood('Uykulu'),
-          'assets/images/moods/cat_mood_sleepy.png',
-        );
-        expect(
-          CatMoodStickerMapper.assetForMood('Oyuncu'),
-          'assets/images/moods/cat_mood_playful.png',
-        );
-        expect(
-          CatMoodStickerMapper.assetForMood('Sakin'),
-          'assets/images/moods/cat_mood_calm.png',
-        );
-        expect(
-          CatMoodStickerMapper.assetForMood('Sevecen'),
-          'assets/images/moods/cat_mood_loving.png',
-        );
-      },
-    );
+    test('3. Cat mood sticker mapper maps all 6 canonical cat moods to sticker PNGs', () {
+      expect(
+        CatMoodStickerMapper.assetForMood('Mutlu'),
+        'assets/images/moods/cat_mood_happy.png',
+      );
+      expect(
+        CatMoodStickerMapper.assetForMood('Meraklı'),
+        'assets/images/moods/cat_mood_curious.png',
+      );
+      expect(
+        CatMoodStickerMapper.assetForMood('Uykulu'),
+        'assets/images/moods/cat_mood_sleepy.png',
+      );
+      expect(
+        CatMoodStickerMapper.assetForMood('Oyuncu'),
+        'assets/images/moods/cat_mood_playful.png',
+      );
+      expect(
+        CatMoodStickerMapper.assetForMood('Sakin'),
+        'assets/images/moods/cat_mood_calm.png',
+      );
+      expect(
+        CatMoodStickerMapper.assetForMood('Sevecen'),
+        'assets/images/moods/cat_mood_loving.png',
+      );
+    });
 
     test('4. User moods do NOT produce cat mood stickers', () {
       expect(CatMoodStickerMapper.assetForMood('Huzurlu'), isNull);
@@ -482,12 +479,12 @@ void main() {
     );
 
     test(
-      '23. Database schema version is strictly currentSchemaVersion (2)',
+      '23. Database schema version is strictly currentSchemaVersion (3)',
       () {
         final db = MeowoirsDatabase(NativeDatabase.memory());
         addTearDown(() => db.close());
         expect(db.schemaVersion, MeowoirsDatabase.currentSchemaVersion);
-        expect(db.schemaVersion, 2);
+        expect(db.schemaVersion, 3);
       },
     );
   });

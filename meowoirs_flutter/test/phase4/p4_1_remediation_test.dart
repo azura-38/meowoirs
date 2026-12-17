@@ -46,7 +46,7 @@ void main() {
 
   group('Phase P4.1 — Privacy, Legal & Store Compliance Remediations', () {
     test(
-      'P4-01: Typography uses local sans-serif without google_fonts dependency',
+      'P4-01: Typography uses bundled offline font assets without google_fonts dependency',
       () {
         final pubspec = File('pubspec.yaml').readAsStringSync();
         final mainSource = File('lib/main.dart').readAsStringSync();
@@ -61,9 +61,29 @@ void main() {
           isFalse,
         );
 
+        // Offline-first bundled variable fonts (no runtime font fetching):
+        // EB Garamond for display/headline roles, Plus Jakarta Sans for
+        // title/body/label roles — matching the AI Studio design reference.
         final textTheme = MeowoirsTypography.createTextTheme();
-        expect(textTheme.bodyMedium?.fontFamily, 'sans-serif');
-        expect(textTheme.displayLarge?.fontFamily, 'sans-serif');
+        expect(textTheme.bodyMedium?.fontFamily, 'Plus Jakarta Sans');
+        expect(textTheme.displayLarge?.fontFamily, 'EB Garamond');
+        expect(textTheme.headlineSmall?.fontFamily, 'EB Garamond');
+        expect(textTheme.titleLarge?.fontFamily, 'Plus Jakarta Sans');
+
+        // Font assets are declared in pubspec and present on disk.
+        expect(pubspec, contains('assets/fonts/EBGaramond.ttf'));
+        expect(pubspec, contains('assets/fonts/PlusJakartaSans.ttf'));
+        expect(pubspec, contains('assets/fonts/Fraunces.ttf'));
+        for (final asset in [
+          'assets/fonts/EBGaramond.ttf',
+          'assets/fonts/EBGaramond-Italic.ttf',
+          'assets/fonts/PlusJakartaSans.ttf',
+          'assets/fonts/PlusJakartaSans-Italic.ttf',
+          'assets/fonts/Fraunces.ttf',
+          'assets/fonts/Fraunces-Italic.ttf',
+        ]) {
+          expect(File(asset).existsSync(), isTrue, reason: '$asset missing');
+        }
       },
     );
 

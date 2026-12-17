@@ -623,7 +623,7 @@ void main() {
         ),
       );
       final scaffold = tester.widget<Scaffold>(find.byType(Scaffold));
-      expect(scaffold.backgroundColor, const Color(0xFFFFF9F2));
+      expect(scaffold.backgroundColor, const Color(0xFFFDFCF8));
     });
 
     // 32. 320x533 compact layout

@@ -11,6 +11,7 @@ import 'package:uuid/uuid.dart';
 import '../../data/models/collage_project.dart';
 import '../../data/repositories/collage_repository.dart';
 import '../../domain/early_access/feature_access_metadata.dart';
+import 'collage_branding_renderer.dart';
 
 /// Resolution and memory-safety bounds for exported collage PNGs.
 class CollageExportConfig {
@@ -66,27 +67,36 @@ class CollageExportResult {
   const CollageExportResult._({
     required this.isSuccess,
     this.exportedFilePath,
+    this.exportedBytes,
     this.updatedProject,
     this.pixelWidth,
     this.pixelHeight,
     this.byteLength,
+    this.brandingApplied = false,
+    this.brandingCorner,
     this.errorCode,
     this.errorMessage,
   });
 
   const CollageExportResult.success({
     required String exportedFilePath,
+    Uint8List? exportedBytes,
     required CollageProject updatedProject,
     required int pixelWidth,
     required int pixelHeight,
     required int byteLength,
+    bool brandingApplied = false,
+    CollageBrandingCorner? brandingCorner,
   }) : this._(
          isSuccess: true,
          exportedFilePath: exportedFilePath,
+         exportedBytes: exportedBytes,
          updatedProject: updatedProject,
          pixelWidth: pixelWidth,
          pixelHeight: pixelHeight,
          byteLength: byteLength,
+         brandingApplied: brandingApplied,
+         brandingCorner: brandingCorner,
        );
 
   const CollageExportResult.failure({
@@ -100,19 +110,21 @@ class CollageExportResult {
 
   final bool isSuccess;
   final String? exportedFilePath;
+  final Uint8List? exportedBytes;
   final CollageProject? updatedProject;
   final int? pixelWidth;
   final int? pixelHeight;
   final int? byteLength;
+  final bool brandingApplied;
+  final CollageBrandingCorner? brandingCorner;
   final CollageExportErrorCode? errorCode;
   final String? errorMessage;
 }
 
-typedef CollageBoundaryCapturer =
-    Future<Uint8List?> Function({
-      required GlobalKey repaintBoundaryKey,
-      required int targetMaxDimensionPx,
-    });
+typedef CollageBoundaryCapturer = Future<Uint8List?> Function({
+  required GlobalKey repaintBoundaryKey,
+  required int targetMaxDimensionPx,
+});
 
 typedef CollagePngValidator = Future<Size?> Function(Uint8List pngBytes);
 
@@ -131,9 +143,13 @@ class CollageExportService {
     CollageBoundaryCapturer? boundaryCapturer,
     CollagePngValidator? pngValidator,
     String Function()? uniqueTokenGenerator,
+    math.Random? random,
+    CollageBrandingRenderer? brandingRenderer,
   }) : _boundaryCapturer = boundaryCapturer,
        _pngValidator = pngValidator,
-       _uniqueTokenGenerator = uniqueTokenGenerator ?? const Uuid().v4;
+       _uniqueTokenGenerator = uniqueTokenGenerator ?? const Uuid().v4,
+       _random = random ?? math.Random(),
+       _brandingRenderer = brandingRenderer ?? CollageBrandingRenderer();
 
   static const List<int> _pngMagicSignature = <int>[
     0x89,
@@ -150,6 +166,25 @@ class CollageExportService {
   final CollageBoundaryCapturer? _boundaryCapturer;
   final CollagePngValidator? _pngValidator;
   final String Function() _uniqueTokenGenerator;
+  final math.Random _random;
+  final CollageBrandingRenderer _brandingRenderer;
+
+  /// Resolves whether MEOWOIRS branding must be stamped into the exported PNG.
+  /// Non-premium users ALWAYS receive branding and cannot disable it.
+  static bool resolveEffectiveBranding({
+    required CollageProject project,
+    FeatureAccessEvaluation? accessEvaluation,
+    bool? includeBranding,
+  }) {
+    if (accessEvaluation != null) {
+      return CollageBrandingPolicy.shouldIncludeBranding(
+        entitlementState: accessEvaluation.entitlementState,
+        premiumShowBrandingPreference:
+            includeBranding ?? project.includeAppBranding,
+      );
+    }
+    return includeBranding ?? project.includeAppBranding;
+  }
 
   /// Generates a sanitized, unique file name inside `collages/`.
   static String buildExportFileName({
@@ -243,6 +278,8 @@ class CollageExportService {
     FeatureAccessEvaluation? accessEvaluation,
     int targetMaxDimensionPx = CollageExportConfig.defaultTargetMaxDimensionPx,
     bool enforceValidPhotoCount = true,
+    bool? includeBranding,
+    CollageBrandingCorner? brandingCornerOverride,
   }) async {
     if (accessEvaluation != null && !accessEvaluation.canCreateNew) {
       return CollageExportResult.failure(
@@ -287,6 +324,8 @@ class CollageExportService {
       pngBytes: pngBytes,
       accessEvaluation: accessEvaluation,
       enforceValidPhotoCount: enforceValidPhotoCount,
+      includeBranding: includeBranding,
+      brandingCornerOverride: brandingCornerOverride,
     );
   }
 
@@ -297,6 +336,8 @@ class CollageExportService {
     required Uint8List pngBytes,
     FeatureAccessEvaluation? accessEvaluation,
     bool enforceValidPhotoCount = true,
+    bool? includeBranding,
+    CollageBrandingCorner? brandingCornerOverride,
   }) async {
     if (accessEvaluation != null && !accessEvaluation.canCreateNew) {
       return CollageExportResult.failure(
@@ -314,12 +355,63 @@ class CollageExportService {
       );
     }
 
-    final decodedSize = await validatePngBytes(pngBytes);
-    if (decodedSize == null) {
-      return const CollageExportResult.failure(
-        errorCode: CollageExportErrorCode.invalidPng,
-        errorMessage: 'Rendered output is not a valid decodable PNG image.',
+    final effectiveBranding = resolveEffectiveBranding(
+      project: project,
+      accessEvaluation: accessEvaluation,
+      includeBranding: includeBranding,
+    );
+
+    late final Size decodedSize;
+    Uint8List finalPngBytes = pngBytes;
+    CollageBrandingCorner? selectedCorner;
+    if (effectiveBranding && _pngValidator == null) {
+      if (!hasValidPngSignature(pngBytes)) {
+        return const CollageExportResult.failure(
+          errorCode: CollageExportErrorCode.invalidPng,
+          errorMessage: 'Rendered output is not a valid decodable PNG image.',
+        );
+      }
+      selectedCorner =
+          brandingCornerOverride ??
+          CollageBrandingPolicy.pickRandomCorner(_random);
+      final branded = await _brandingRenderer.applyBrandingToPngBytesWithResult(
+        pngBytes: pngBytes,
+        corner: selectedCorner,
       );
+      if (branded == null || !hasValidPngSignature(branded.bytes)) {
+        return const CollageExportResult.failure(
+          errorCode: CollageExportErrorCode.invalidPng,
+          errorMessage: 'Branded output is not a valid decodable PNG image.',
+        );
+      }
+      finalPngBytes = branded.bytes;
+      decodedSize = Size(branded.width.toDouble(), branded.height.toDouble());
+    } else {
+      final initialSize = await validatePngBytes(pngBytes);
+      if (initialSize == null) {
+        return const CollageExportResult.failure(
+          errorCode: CollageExportErrorCode.invalidPng,
+          errorMessage: 'Rendered output is not a valid decodable PNG image.',
+        );
+      }
+      decodedSize = initialSize;
+
+      if (effectiveBranding) {
+        selectedCorner =
+            brandingCornerOverride ??
+            CollageBrandingPolicy.pickRandomCorner(_random);
+        finalPngBytes = await _brandingRenderer.applyBrandingToPngBytes(
+          pngBytes: pngBytes,
+          corner: selectedCorner,
+        );
+        final brandedSize = await validatePngBytes(finalPngBytes);
+        if (brandedSize == null) {
+          return const CollageExportResult.failure(
+            errorCode: CollageExportErrorCode.invalidPng,
+            errorMessage: 'Branded output is not a valid decodable PNG image.',
+          );
+        }
+      }
     }
 
     late final Directory collagesDir;
@@ -348,7 +440,7 @@ class CollageExportService {
     final tempFile = File(tempPath);
     var promoted = false;
     try {
-      await tempFile.writeAsBytes(pngBytes, flush: true);
+      await tempFile.writeAsBytes(finalPngBytes, flush: true);
       await tempFile.rename(finalPath);
       promoted = true;
     } catch (_) {
@@ -366,15 +458,21 @@ class CollageExportService {
 
     try {
       final updated = await collageRepository.updateCollage(
-        project.copyWith(exportedFilePath: finalPath),
+        project.copyWith(
+          exportedFilePath: finalPath,
+          includeAppBranding: effectiveBranding,
+        ),
         accessEvaluation: accessEvaluation,
       );
       return CollageExportResult.success(
         exportedFilePath: finalPath,
+        exportedBytes: finalPngBytes,
         updatedProject: updated,
         pixelWidth: decodedSize.width.round(),
         pixelHeight: decodedSize.height.round(),
-        byteLength: pngBytes.length,
+        byteLength: finalPngBytes.length,
+        brandingApplied: effectiveBranding,
+        brandingCorner: selectedCorner,
       );
     } on CollageAccessDeniedException catch (e) {
       await _safeDeleteUncommittedFile(finalPath);

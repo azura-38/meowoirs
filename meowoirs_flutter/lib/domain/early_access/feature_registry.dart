@@ -1,10 +1,12 @@
+import 'collage_release_config.dart';
 import 'feature_access_metadata.dart';
 
 /// Single centralized configuration & registry for Meowoirs features governed
-/// by the 90-day Premium early-access domain.
+/// by the official release-based access domain.
 ///
-/// Actual UTC launch dates remain `null` until release approval so unfinalized
-/// launch schedules stay safely in [FeatureAvailabilityStatus.comingSoon].
+/// For Memory Collage, [CollageReleaseConfig.collageReleaseTimestampUtc] remains
+/// `null` until explicit project-owner approval so the 90-day + 12-hour public
+/// unlock countdown remains inactive during development and testing.
 class MeowoirsFeatureRegistry {
   MeowoirsFeatureRegistry._();
 
@@ -14,42 +16,54 @@ class MeowoirsFeatureRegistry {
   /// Canonical Memory Collage feature identifier aligned with Coming Soon UI.
   static const String collageFeatureId = 'memory_collage';
 
-  /// Planned route path for the Memory Collage feature.
+  /// Route path for the Memory Collage feature.
   static const String collageRoutePath = '/collage';
 
-  /// Standard early-access duration in UTC calendar days.
+  /// Legacy whole-day default kept for roadmap items.
   static const int defaultEarlyAccessDurationDays = 90;
 
-  /// Single source of truth for the Memory Collage launch date (UTC).
-  /// Intentionally `null` until Phase 3.1 release approval.
-  static final DateTime? collageLaunchDateUtc = null;
+  /// Canonical Memory Collage countdown duration (`90 days + 12 hours`).
+  static const Duration defaultCollageAccessDuration =
+      CollageReleaseConfig.collageAccessDuration;
 
-  /// Whether Memory Collage is activated in the current release build.
-  static const bool isCollageActivatedInRelease = false;
+  /// Single source of truth for the official Memory Collage release timestamp
+  /// (UTC). Remains `null` until explicit project-owner release approval.
+  static DateTime? get collageLaunchDateUtc =>
+      CollageReleaseConfig.collageReleaseTimestampUtc;
+
+  /// Whether the official Memory Collage release countdown is activated.
+  static bool get isCollageActivatedInRelease =>
+      CollageReleaseConfig.isCountdownActivated;
 
   /// Builds the canonical [EarlyAccessFeatureMetadata] for Memory Collage,
-  /// allowing deterministic overrides in tests or future configuration steps.
+  /// allowing deterministic overrides in tests or future release activation.
   static EarlyAccessFeatureMetadata collageFeature({
     DateTime? launchDateUtc,
     bool? isActivatedInRelease,
     int earlyAccessDurationDays = defaultEarlyAccessDurationDays,
+    Duration? earlyAccessDuration,
     bool premiumEarlyAccessEnabled = true,
+    bool allowPremiumBeforeReleaseCountdown = true,
   }) {
     final effectiveLaunchDate = launchDateUtc ?? collageLaunchDateUtc;
     final effectiveActivated =
-        isActivatedInRelease ?? isCollageActivatedInRelease;
-    final effectiveVisibility =
-        effectiveActivated && effectiveLaunchDate != null
-        ? FeatureVisibilityStatus.visible
-        : FeatureVisibilityStatus.comingSoonRoadmap;
+        isActivatedInRelease ??
+        (launchDateUtc != null ? false : isCollageActivatedInRelease);
+    final resolvedDuration =
+        earlyAccessDuration ??
+        (earlyAccessDurationDays != defaultEarlyAccessDurationDays
+            ? Duration(days: earlyAccessDurationDays)
+            : defaultCollageAccessDuration);
 
     return EarlyAccessFeatureMetadata(
       featureId: collageFeatureId,
       launchDateUtc: effectiveLaunchDate,
       earlyAccessDurationDays: earlyAccessDurationDays,
+      earlyAccessDuration: resolvedDuration,
       premiumEarlyAccessEnabled: premiumEarlyAccessEnabled,
       isActivatedInRelease: effectiveActivated,
-      visibilityStatus: effectiveVisibility,
+      allowPremiumBeforeReleaseCountdown: allowPremiumBeforeReleaseCountdown,
+      visibilityStatus: FeatureVisibilityStatus.visible,
       routePath: collageRoutePath,
       paywallRoutePath: premiumPaywallRoutePath,
     );

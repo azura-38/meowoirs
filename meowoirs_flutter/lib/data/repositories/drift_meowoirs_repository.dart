@@ -52,16 +52,25 @@ class DriftMeowoirsRepository implements MeowoirsRepository {
   }
 
   /// Returns whether any saved [Cat], [Memory], or Collage row currently
-  /// references [normalizedTarget] (one-shot DAO check without creating reactive
-  /// stream subscriptions).
+  /// references [normalizedTarget] (one-shot DAO check across direct paths and
+  /// relocated iOS `meowoirs_photos/` paths without stream subscriptions).
   Future<bool> isPhotoUriReferenced(String normalizedTarget) async {
-    final target = p.normalize(normalizedTarget);
+    Directory? docsDir = LocalPhotoStorage.cachedDocumentsDir;
+    if (documentsDirProvider != null) {
+      try {
+        docsDir = await documentsDirProvider!();
+      } catch (_) {}
+    }
     final catUris = await catDao.getAllPhotoUris();
     final memoryUris = await memoryDao.getAllPhotoUris();
     final collageUris =
         await collageDao?.getAllSourcePhotoUris() ?? const <String>[];
     for (final uri in [...catUris, ...memoryUris, ...collageUris]) {
-      if (_normalizePhotoUri(uri) == target) {
+      if (LocalPhotoStorage.pathsReferToSamePhoto(
+        uri,
+        normalizedTarget,
+        documentsDir: docsDir,
+      )) {
         return true;
       }
     }

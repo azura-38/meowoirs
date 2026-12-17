@@ -2,31 +2,42 @@ import 'package:flutter/material.dart';
 
 /// Core Meowoirs color palette.
 ///
-/// Ported directly from the Kotlin implementation's Color.kt.
-/// All hex values are exact matches of the production reference.
+/// Aligned with the AI Studio design reference (`onboarding-reference/src/index.css`):
+/// - Primary (dark chocolate, on-surface & headings): `#2D241E`
+/// - Surface / background (warm cream): `#FDFCF8`
+/// - Secondary (terracotta CTA accents): `#C05C3A`
+/// - Tertiary (sage accent): `#8A9A5B`
+///
+/// The app keeps its Kotlin-production semantic roles: [kOrangePrimary] is the
+/// action/CTA color (reference `secondary`), [kDarkBrown] is the primary text
+/// & on-surface color (reference `primary`), matching the reference UI where
+/// CTAs are `bg-secondary` with white text and headings are `text-primary`.
 
 // ─── Brand Colors ────────────────────────────────────────────
-const Color kCream = Color(0xFFFFF9F2);
-const Color kOrangePrimary = Color(0xFFE8753D);
-const Color kSage = Color(0xFF79A88B);
-const Color kDarkBrown = Color(0xFF594A42);
+const Color kCream = Color(0xFFFDFCF8);
+const Color kOrangePrimary = Color(0xFFC05C3A);
+const Color kSage = Color(0xFF8A9A5B);
+const Color kDarkBrown = Color(0xFF2D241E);
 const Color kLavender = Color(0xFFA99BCB);
 
 // ─── Light Theme Supporting Colors ───────────────────────────
-const Color kWarmSurface = Color(0xFFFFFDFC);
-const Color kWarmSurfaceContainer = Color(0xFFF9F3EC);
-const Color kWarmSurfaceContainerHigh = Color(0xFFF3ECE4);
-const Color kWarmBorder = Color(0xFFEADBCE);
-const Color kWarmBorderSubtle = Color(0xFFF3EAE1);
-const Color kTextPrimary = Color(0xFF594A42);
-const Color kTextSecondary = Color(0xFF86756D);
-const Color kTextTertiary = Color(0xFFAFA199);
-const Color kOrangeHover = Color(0xFFD6662E);
-const Color kOrangeContainer = Color(0xFFFFECE2);
-const Color kSageContainer = Color(0xFFE8F2EC);
+const Color kWarmSurface = Color(0xFFFDFCF8);
+const Color kWarmSurfaceContainer = Color(0xFFF5F2ED);
+const Color kWarmSurfaceContainerHigh = Color(0xFFEAE4D9);
+const Color kWarmBorder = Color(0xFFEAE4D9);
+const Color kWarmBorderSubtle = Color(0xFFEFE9DF);
+const Color kTextPrimary = Color(0xFF2D241E);
+const Color kTextSecondary = Color(0xFF5C4D44);
+const Color kTextTertiary = Color(0xFF85736A);
+const Color kOrangeHover = Color(0xFFA84B2B);
+const Color kOrangeContainer = Color(0xFFF5E2D9);
+const Color kSageContainer = Color(0xFFEDF1E3);
 const Color kLavenderContainer = Color(0xFFF1EEF8);
 
 // ─── Dark Theme Supporting Colors ────────────────────────────
+// Dark theme keeps the existing design decisions (warm chocolate family
+// surfaces) while harmonizing the brand anchors with the AI Studio reference
+// palette (terracotta secondary, sage tertiary).
 const Color kDarkBg = Color(0xFF1E1714);
 const Color kDarkSurface = Color(0xFF28201C);
 const Color kDarkSurfaceContainer = Color(0xFF322924);
@@ -36,9 +47,9 @@ const Color kDarkBorderSubtle = Color(0xFF3D322B);
 const Color kDarkTextPrimary = Color(0xFFF8EFEA);
 const Color kDarkTextSecondary = Color(0xFFC7B8B0);
 const Color kDarkTextTertiary = Color(0xFF9A8B83);
-const Color kDarkOrangePrimary = Color(0xFFF08B57);
+const Color kDarkOrangePrimary = Color(0xFFDE8E70);
 const Color kDarkOrangeContainer = Color(0xFF4A2514);
-const Color kDarkSage = Color(0xFF8CBDA0);
+const Color kDarkSage = Color(0xFFB0BD8A);
 const Color kDarkSageContainer = Color(0xFF1E3326);
 const Color kDarkLavender = Color(0xFFC2B6DF);
 const Color kDarkLavenderContainer = Color(0xFF312845);
@@ -116,7 +127,7 @@ class MeowoirsColors extends ThemeExtension<MeowoirsColors> {
     divider: kWarmBorderSubtle,
     surfaceContainer: kWarmSurfaceContainer,
     surfaceContainerHigh: kWarmSurfaceContainerHigh,
-    error: Color(0xFFD32F2F),
+    error: Color(0xFFBA1A1A),
     success: kSage,
     disabled: kTextTertiary,
     overlay: Color(0x40000000),

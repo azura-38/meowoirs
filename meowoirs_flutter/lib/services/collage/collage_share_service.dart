@@ -98,17 +98,28 @@ class CollageShareService {
     Future<Directory> Function()? documentsDirProvider,
     Future<Directory> Function()? tempDirProvider,
     String Function()? uniqueTokenGenerator,
+    bool? deferTempCleanupOnAndroid,
+    Duration staleTempFileMaxAge = defaultStaleTempFileMaxAge,
+    DateTime Function()? nowProvider,
   }) : _client = client ?? const MethodChannelSharePlatformClient(),
        _documentsDirProvider = documentsDirProvider,
        _tempDirProvider = tempDirProvider,
-       _uniqueTokenGenerator = uniqueTokenGenerator ?? const Uuid().v4;
+       _uniqueTokenGenerator = uniqueTokenGenerator ?? const Uuid().v4,
+       _deferTempCleanup =
+           deferTempCleanupOnAndroid ?? (!kIsWeb && Platform.isAndroid),
+       _staleTempFileMaxAge = staleTempFileMaxAge,
+       _nowProvider = nowProvider ?? DateTime.now;
 
   static const String shareTempDirectoryName = 'meowoirs_collage_share';
+  static const Duration defaultStaleTempFileMaxAge = Duration(minutes: 15);
 
   final CollageSharePlatformClient _client;
   final Future<Directory> Function()? _documentsDirProvider;
   final Future<Directory> Function()? _tempDirProvider;
   final String Function() _uniqueTokenGenerator;
+  final bool _deferTempCleanup;
+  final Duration _staleTempFileMaxAge;
+  final DateTime Function() _nowProvider;
 
   /// Shares an existing PNG file on disk via the native OS share sheet.
   ///
@@ -137,6 +148,10 @@ class CollageShareService {
       );
     }
 
+    // On Android, Intent.createChooser returns before the receiving app reads
+    // the FileProvider URI, so healthy temporary files stay alive for the
+    // chooser handoff and are pruned later by cleanupStaleTempShareFiles().
+    var shouldDeleteTemp = isTemporaryFile && !_deferTempCleanup;
     try {
       final result = await _client.sharePngFile(
         filePath: file.path,
@@ -153,6 +168,7 @@ class CollageShareService {
             status: CollageShareStatus.dismissed,
           );
         case CollagePlatformShareResult.unavailable:
+          shouldDeleteTemp = isTemporaryFile;
           return const CollageShareOutcome(
             status: CollageShareStatus.unavailable,
             errorMessage: 'System sharing is unavailable on this device.',
@@ -160,13 +176,14 @@ class CollageShareService {
           );
       }
     } catch (_) {
+      shouldDeleteTemp = isTemporaryFile;
       return const CollageShareOutcome(
         status: CollageShareStatus.failed,
         errorMessage: 'Unable to complete sharing. Please try again.',
         canRetry: true,
       );
     } finally {
-      if (isTemporaryFile) {
+      if (shouldDeleteTemp) {
         await _cleanupTempShareFile(file.path);
       }
     }
@@ -190,6 +207,7 @@ class CollageShareService {
 
     File? stagedFile;
     try {
+      await cleanupStaleTempShareFiles();
       final tempRoot = await (_tempDirProvider ?? getTemporaryDirectory)();
       final shareDir = Directory(p.join(tempRoot.path, shareTempDirectoryName));
       if (!shareDir.existsSync()) {
@@ -226,6 +244,36 @@ class CollageShareService {
         canRetry: true,
       );
     }
+  }
+
+  /// Prunes stale temporary share staging files older than
+  /// [_staleTempFileMaxAge] inside `<tempDir>/meowoirs_collage_share/`.
+  /// Never touches `collages/` or `meowoirs_photos/`.
+  Future<int> cleanupStaleTempShareFiles() async {
+    var deleted = 0;
+    try {
+      final tempRoot = await (_tempDirProvider ?? getTemporaryDirectory)();
+      final shareDir = Directory(p.join(tempRoot.path, shareTempDirectoryName));
+      if (!shareDir.existsSync()) return 0;
+
+      final cutoff = _nowProvider().subtract(_staleTempFileMaxAge);
+      final normalizedShareDir = p.normalize(shareDir.path);
+      for (final entity in shareDir.listSync(followLinks: false)) {
+        if (entity is! File) continue;
+        final normalizedPath = p.normalize(entity.path);
+        if (!p.isWithin(normalizedShareDir, normalizedPath)) continue;
+        final modified = await entity.lastModified();
+        if (modified.isBefore(cutoff)) {
+          await _cleanupTempShareFile(normalizedPath);
+          if (!entity.existsSync()) {
+            deleted++;
+          }
+        }
+      }
+    } catch (_) {
+      // Never fail sharing due to opportunistic temp cache pruning.
+    }
+    return deleted;
   }
 
   Future<void> _cleanupTempShareFile(String rawPath) async {

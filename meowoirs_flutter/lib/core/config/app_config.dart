@@ -63,7 +63,7 @@ class AppConfig {
 
   /// Application build number (must be verified/bumped against Play Console's
   /// highest existing versionCode before final AAB upload).
-  static const int versionCode = 13;
+  static const int versionCode = 16;
 
   /// Debug panel configuration flag. Never sufficient on its own: access also
   /// requires a Debug build (see [isDebugCenterAccessible]).

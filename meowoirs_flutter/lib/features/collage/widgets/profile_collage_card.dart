@@ -43,7 +43,9 @@ class CollageCountdownSnapshot {
   }) {
     final normalizedLaunch = feature.normalizedLaunchDateUtc;
     final unlockUtc = feature.freeUnlockDateUtc;
-    if (normalizedLaunch == null || unlockUtc == null) {
+    if (!feature.isActivatedInRelease ||
+        normalizedLaunch == null ||
+        unlockUtc == null) {
       return const CollageCountdownSnapshot(
         phase: CollageCountdownPhase.pendingLaunchDate,
       );
@@ -95,14 +97,13 @@ class CollageCountdownSnapshot {
       Object.hash(phase, days, hours, minutes, freeUnlockDateUtc);
 }
 
-/// Entitlement-aware Profile Screen section governing visibility of the Memory
-/// Collage entry card strictly via [premiumEntitlementStateProvider]:
+/// Entitlement-aware Profile Screen section rendering the permanent Memory
+/// Collage entry card across all [PremiumEntitlementState] values:
 ///
-/// - `free`: renders [ProfileCollageCard] with global 90-day countdown notice.
-/// - `premium`: hidden (no card, no countdown).
-/// - `loading`: renders a compact, non-interactive loading card without
-///   assuming either Free or Premium.
-/// - `unknown` / `error`: fails closed and stays hidden.
+/// - `free`: renders [ProfileCollageCard] with the global countdown banner.
+/// - `premium`: renders [ProfileCollageCard] WITHOUT any countdown or lock.
+/// - `loading` / `unknown` / `error`: renders [ProfileCollageCard] WITHOUT
+///   countdown so navigation remains accessible while CollageScreen fails closed.
 class ProfileCollageEntrySection extends ConsumerWidget {
   const ProfileCollageEntrySection({
     super.key,
@@ -119,90 +120,41 @@ class ProfileCollageEntrySection extends ConsumerWidget {
     final feature = ref.watch(collageFeatureMetadataProvider);
     final clock = ref.watch(earlyAccessClockProvider);
 
-    switch (entitlementState) {
-      case PremiumEntitlementState.free:
-        return Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ProfileCollageCard(
-              key: const Key('profile_collage_entry_card'),
-              feature: feature,
-              clock: clock,
-              onTap: onTap,
-            ),
-            SizedBox(height: bottomSpacing),
-          ],
-        );
-      case PremiumEntitlementState.loading:
-        return Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            _ProfileCollageLoadingCard(
-              key: const Key('profile_collage_entitlement_loading'),
-            ),
-            SizedBox(height: bottomSpacing),
-          ],
-        );
-      case PremiumEntitlementState.premium:
-      case PremiumEntitlementState.unknown:
-      case PremiumEntitlementState.error:
-        return const SizedBox.shrink();
-    }
-  }
-}
+    final showCountdownFooter =
+        entitlementState == PremiumEntitlementState.free;
 
-class _ProfileCollageLoadingCard extends StatelessWidget {
-  const _ProfileCollageLoadingCard({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.meowoirsColors;
-    final spacing = context.meowoirsSpacing;
-    final shapes = context.meowoirsShapes;
-    final l10n = AppLocalizations.of(context);
-
-    return MeowoirsCard(
-      shape: shapes.largeShape,
-      backgroundColor: colors.cardBackground,
-      padding: EdgeInsets.symmetric(
-        horizontal: spacing.medium,
-        vertical: spacing.mediumSmall,
-      ),
-      child: Row(
-        children: [
-          const SizedBox(
-            width: 20,
-            height: 20,
-            child: CircularProgressIndicator(strokeWidth: 2),
-          ),
-          SizedBox(width: spacing.medium),
-          Expanded(
-            child: Text(
-              l10n.collageEntitlementLoading,
-              style: Theme.of(
-                context,
-              ).textTheme.bodySmall?.copyWith(color: colors.textSecondary),
-            ),
-          ),
-        ],
-      ),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        ProfileCollageCard(
+          key: const Key('profile_collage_entry_card'),
+          feature: feature,
+          clock: clock,
+          onTap: onTap,
+          showCountdownFooter: showCountdownFooter,
+        ),
+        SizedBox(height: bottomSpacing),
+      ],
     );
   }
 }
 
-/// Interactive Memory Collage entry card rendered on the Profile Screen for
-/// confirmed `free` users, including the testable UTC 90-day countdown footer.
+/// Interactive Memory Collage entry card rendered on the Profile Screen,
+/// displaying the UTC countdown footer strictly when [showCountdownFooter] is
+/// true (`free` users).
 class ProfileCollageCard extends StatefulWidget {
   const ProfileCollageCard({
     super.key,
     required this.feature,
     required this.clock,
     required this.onTap,
+    this.showCountdownFooter = true,
   });
 
   final EarlyAccessFeatureMetadata feature;
   final UtcClock clock;
   final VoidCallback onTap;
+  final bool showCountdownFooter;
 
   @override
   State<ProfileCollageCard> createState() => _ProfileCollageCardState();
@@ -222,7 +174,8 @@ class _ProfileCollageCardState extends State<ProfileCollageCard> {
   void didUpdateWidget(covariant ProfileCollageCard oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.feature != widget.feature ||
-        oldWidget.clock != widget.clock) {
+        oldWidget.clock != widget.clock ||
+        oldWidget.showCountdownFooter != widget.showCountdownFooter) {
       _syncSnapshotAndTimer();
     }
   }
@@ -230,11 +183,17 @@ class _ProfileCollageCardState extends State<ProfileCollageCard> {
   void _syncSnapshotAndTimer() {
     _timer?.cancel();
     _timer = null;
-    _snapshot = CollageCountdownSnapshot.compute(
-      feature: widget.feature,
-      nowUtc: widget.clock(),
-    );
-    if (_snapshot.phase == CollageCountdownPhase.activeCountdown) {
+    if (!mounted) {
+      return;
+    }
+    _snapshot = widget.showCountdownFooter
+        ? CollageCountdownSnapshot.compute(
+            feature: widget.feature,
+            nowUtc: widget.clock(),
+          )
+        : const CollageCountdownSnapshot(phase: CollageCountdownPhase.completed);
+    if (widget.showCountdownFooter &&
+        _snapshot.phase == CollageCountdownPhase.activeCountdown) {
       _timer = Timer.periodic(const Duration(minutes: 1), (_) {
         if (!mounted) return;
         final next = CollageCountdownSnapshot.compute(
@@ -268,7 +227,9 @@ class _ProfileCollageCardState extends State<ProfileCollageCard> {
     final shapes = context.meowoirsShapes;
     final l10n = AppLocalizations.of(context);
 
-    final footer = switch (_snapshot.phase) {
+    final footer = !widget.showCountdownFooter
+        ? null
+        : switch (_snapshot.phase) {
       CollageCountdownPhase.pendingLaunchDate => _CountdownBanner(
         key: const Key('profile_collage_launch_pending_banner'),
         icon: Icons.schedule_rounded,

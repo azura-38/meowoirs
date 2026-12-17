@@ -63,7 +63,7 @@ class _Harness {
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       home: home is CollageScreen && picker != null
-          ? CollageScreen(imagePicker: picker)
+          ? CollageScreen(imagePicker: picker, useLegacyEditor: true)
           : home,
     ),
   );
@@ -150,7 +150,7 @@ void main() {
             theme: MeowoirsTheme.lightTheme,
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
-            home: const CollageScreen(),
+            home: const CollageScreen(useLegacyEditor: true),
           ),
         ),
       );
@@ -224,7 +224,7 @@ void main() {
         ];
         await tester.pumpWidget(
           harness.app(
-            home: const CollageScreen(),
+            home: const CollageScreen(useLegacyEditor: true),
             evaluation: _premiumEarlyAccess(),
             picker: picker,
           ),
@@ -361,7 +361,7 @@ void main() {
       _registerHarnessTearDown(tester, harness);
       await tester.pumpWidget(
         harness.app(
-          home: const CollageScreen(),
+          home: const CollageScreen(useLegacyEditor: true),
           evaluation: _premiumEarlyAccess(),
         ),
       );

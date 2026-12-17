@@ -23,7 +23,7 @@ void main() {
       'version metadata matches 0.1.8 and build code exceeds prior 1-10 builds',
       () {
         expect(AppConfig.versionName, '0.1.8');
-        expect(AppConfig.versionCode, 13);
+        expect(AppConfig.versionCode, 16);
         expect(AppConfig.versionCode, greaterThan(10));
         expect(AppConfig.currentLegalVersion, '1.2');
         expect(AppConfig.currentLegalEffectiveDate, '9 December 2026');

@@ -2,28 +2,28 @@ import 'package:flutter/foundation.dart';
 
 import '../../services/ads/ad_entitlement_state.dart';
 
-/// Lifecycle availability states for a feature managed by the Meowoirs 90-day
-/// Premium early-access domain engine.
+/// Lifecycle availability states for a feature managed by the Meowoirs
+/// release-based early-access domain engine.
 enum FeatureAvailabilityStatus {
-  /// Feature is not activated in this release build or its UTC launch date
-  /// has not yet been finalized.
+  /// Release countdown is not activated in this build (release timestamp unset
+  /// or feature unactivated).
   comingSoon,
 
-  /// 90-day early-access period has completed (or early access is disabled),
-  /// making the feature permanently free and unlocked for everyone.
+  /// Official release countdown duration has elapsed (or early access is
+  /// disabled), making the feature permanently free and unlocked for everyone.
   availableToEveryone,
 
-  /// Feature is inside its 90-day early-access window and RevenueCat confirms
-  /// an active `premium` entitlement.
+  /// RevenueCat confirms an active `premium` entitlement, granting immediate
+  /// Collage access (both before countdown activation and during the window).
   availableViaPremiumEarlyAccess,
 
-  /// Feature is inside its 90-day early-access window and RevenueCat confirms
-  /// definite `free` status (including expired Premium subscriptions).
+  /// Feature is inside its official release countdown window and RevenueCat
+  /// confirms definite `free` status (including expired Premium subscriptions).
   premiumEarlyAccessLocked,
 
-  /// Feature is inside its 90-day early-access window, but entitlement state is
-  /// `unknown`, `loading`, or `error`. Fails closed without granting Premium
-  /// access while preserving accurate loading/error UI state.
+  /// Entitlement state is `unknown`, `loading`, or `error` while access is
+  /// gated. Fails closed without granting Premium access while preserving
+  /// accurate loading/error UI state.
   entitlementUnknown,
 }
 
@@ -67,16 +67,18 @@ enum SavedArchiveAccessMode {
   readOnlyPreserved,
 }
 
-/// Canonical immutable metadata for a feature managed by the Meowoirs 90-day
-/// Premium early-access domain.
+/// Canonical immutable metadata for a feature managed by the Meowoirs
+/// release-based early-access domain.
 @immutable
 class EarlyAccessFeatureMetadata {
   const EarlyAccessFeatureMetadata({
     required this.featureId,
     this.launchDateUtc,
     this.earlyAccessDurationDays = 90,
+    this.earlyAccessDuration,
     this.premiumEarlyAccessEnabled = true,
     this.isActivatedInRelease = false,
+    this.allowPremiumBeforeReleaseCountdown = false,
     this.visibilityStatus = FeatureVisibilityStatus.comingSoonRoadmap,
     this.routePath,
     this.paywallRoutePath = '/premium',
@@ -85,17 +87,25 @@ class EarlyAccessFeatureMetadata {
   /// Stable feature identifier (e.g. `'memory_collage'`).
   final String featureId;
 
-  /// Canonical UTC launch date, or `null` when not yet finalized.
+  /// Canonical UTC release timestamp (`COLLAGE_RELEASE_TIMESTAMP_UTC`), or
+  /// `null` when not yet approved by the project owner.
   final DateTime? launchDateUtc;
 
-  /// Duration of the Premium early-access window in UTC calendar days.
+  /// Fallback duration in UTC days when [earlyAccessDuration] is omitted.
   final int earlyAccessDurationDays;
+
+  /// Exact early-access duration (e.g. 90 days + 12 hours for Collage).
+  final Duration? earlyAccessDuration;
 
   /// Whether active `premium` subscribers get immediate access during the window.
   final bool premiumEarlyAccessEnabled;
 
-  /// Whether this feature is activated in the current release build.
+  /// Whether the countdown has been activated in the current release build.
   final bool isActivatedInRelease;
+
+  /// Whether active `premium` subscribers may use this implemented feature even
+  /// before the public release countdown timestamp is activated.
+  final bool allowPremiumBeforeReleaseCountdown;
 
   /// Configured visibility surface policy.
   final FeatureVisibilityStatus visibilityStatus;
@@ -106,28 +116,25 @@ class EarlyAccessFeatureMetadata {
   /// Route path of the canonical paywall screen (`'/premium'`).
   final String paywallRoutePath;
 
-  /// Returns [launchDateUtc] normalized to `00:00:00Z` UTC midnight, or `null`
-  /// if no launch date has been scheduled.
-  DateTime? get normalizedLaunchDateUtc {
-    final raw = launchDateUtc;
-    if (raw == null) return null;
-    final utc = raw.toUtc();
-    return DateTime.utc(utc.year, utc.month, utc.day);
-  }
+  /// Effective countdown duration (`earlyAccessDuration` if set, otherwise
+  /// `Duration(days: earlyAccessDurationDays)`).
+  Duration get effectiveEarlyAccessDuration =>
+      earlyAccessDuration ?? Duration(days: earlyAccessDurationDays);
 
-  /// Deterministically derives `normalizedLaunchDateUtc + earlyAccessDurationDays`
-  /// using UTC calendar arithmetic, or `null` if [launchDateUtc] is not set.
+  /// Returns [launchDateUtc] normalized strictly to UTC without altering its
+  /// time-of-day precision, or `null` if no release timestamp is scheduled.
+  DateTime? get normalizedLaunchDateUtc => launchDateUtc?.toUtc();
+
+  /// Deterministically computes `normalizedLaunchDateUtc + effectiveEarlyAccessDuration`
+  /// in UTC (`COLLAGE_UNLOCK_TIMESTAMP_UTC`), or `null` if [launchDateUtc] is not set.
   DateTime? get freeUnlockDateUtc {
     final normalizedLaunch = normalizedLaunchDateUtc;
     if (normalizedLaunch == null) return null;
-    if (!premiumEarlyAccessEnabled || earlyAccessDurationDays <= 0) {
+    final duration = effectiveEarlyAccessDuration;
+    if (!premiumEarlyAccessEnabled || duration <= Duration.zero) {
       return normalizedLaunch;
     }
-    return DateTime.utc(
-      normalizedLaunch.year,
-      normalizedLaunch.month,
-      normalizedLaunch.day + earlyAccessDurationDays,
-    );
+    return normalizedLaunch.add(duration);
   }
 
   /// Creates an updated copy while keeping unspecified fields unchanged.
@@ -136,8 +143,11 @@ class EarlyAccessFeatureMetadata {
     DateTime? launchDateUtc,
     bool clearLaunchDate = false,
     int? earlyAccessDurationDays,
+    Duration? earlyAccessDuration,
+    bool clearEarlyAccessDuration = false,
     bool? premiumEarlyAccessEnabled,
     bool? isActivatedInRelease,
+    bool? allowPremiumBeforeReleaseCountdown,
     FeatureVisibilityStatus? visibilityStatus,
     String? routePath,
     String? paywallRoutePath,
@@ -149,9 +159,15 @@ class EarlyAccessFeatureMetadata {
           : (launchDateUtc ?? this.launchDateUtc),
       earlyAccessDurationDays:
           earlyAccessDurationDays ?? this.earlyAccessDurationDays,
+      earlyAccessDuration: clearEarlyAccessDuration
+          ? null
+          : (earlyAccessDuration ?? this.earlyAccessDuration),
       premiumEarlyAccessEnabled:
           premiumEarlyAccessEnabled ?? this.premiumEarlyAccessEnabled,
       isActivatedInRelease: isActivatedInRelease ?? this.isActivatedInRelease,
+      allowPremiumBeforeReleaseCountdown:
+          allowPremiumBeforeReleaseCountdown ??
+          this.allowPremiumBeforeReleaseCountdown,
       visibilityStatus: visibilityStatus ?? this.visibilityStatus,
       routePath: routePath ?? this.routePath,
       paywallRoutePath: paywallRoutePath ?? this.paywallRoutePath,
@@ -166,8 +182,11 @@ class EarlyAccessFeatureMetadata {
           featureId == other.featureId &&
           launchDateUtc == other.launchDateUtc &&
           earlyAccessDurationDays == other.earlyAccessDurationDays &&
+          earlyAccessDuration == other.earlyAccessDuration &&
           premiumEarlyAccessEnabled == other.premiumEarlyAccessEnabled &&
           isActivatedInRelease == other.isActivatedInRelease &&
+          allowPremiumBeforeReleaseCountdown ==
+              other.allowPremiumBeforeReleaseCountdown &&
           visibilityStatus == other.visibilityStatus &&
           routePath == other.routePath &&
           paywallRoutePath == other.paywallRoutePath;
@@ -177,8 +196,10 @@ class EarlyAccessFeatureMetadata {
     featureId,
     launchDateUtc,
     earlyAccessDurationDays,
+    earlyAccessDuration,
     premiumEarlyAccessEnabled,
     isActivatedInRelease,
+    allowPremiumBeforeReleaseCountdown,
     visibilityStatus,
     routePath,
     paywallRoutePath,
@@ -208,6 +229,10 @@ class FeatureAccessEvaluation {
     required this.isLessThan24HoursRemaining,
     required this.freeUnlockDateUtc,
     required this.evaluatedAtUtc,
+    this.countdownDays = 0,
+    this.countdownHours = 0,
+    this.countdownMinutes = 0,
+    this.isCountdownActive = false,
   });
 
   final EarlyAccessFeatureMetadata feature;
@@ -229,6 +254,22 @@ class FeatureAccessEvaluation {
   final DateTime? freeUnlockDateUtc;
   final DateTime evaluatedAtUtc;
 
+  /// Decomposed remaining whole days (`diff.inDays`).
+  final int countdownDays;
+
+  /// Decomposed remaining hours (`diff.inHours % 24`, `0..23`).
+  final int countdownHours;
+
+  /// Decomposed remaining minutes (`diff.inMinutes % 60`, clamped to `1` for final `<60s`).
+  final int countdownMinutes;
+
+  /// True strictly when an official release timestamp is set/activated and
+  /// unlock has not yet occurred.
+  final bool isCountdownActive;
+
+  /// Unlock timestamp converted to the user's local timezone strictly for UI display.
+  DateTime? get freeUnlockDateLocal => freeUnlockDateUtc?.toLocal();
+
   /// Whether the user may create or edit items in this feature right now.
   bool get canCreateNew => isUnlocked;
 
@@ -244,11 +285,11 @@ class FeatureAccessEvaluation {
   bool get isSavedArchiveReadOnly =>
       savedArchiveAccessMode == SavedArchiveAccessMode.readOnlyPreserved;
 
-  /// True when entitlement state is `unknown` or `loading` during early access.
+  /// True when entitlement state is `unknown` or `loading` during gated access.
   bool get isEntitlementLoading =>
       entitlementUiResolution == EntitlementUiResolution.loading;
 
-  /// True when entitlement resolution ended in `error` during early access.
+  /// True when entitlement resolution ended in `error` during gated access.
   bool get isEntitlementError =>
       entitlementUiResolution == EntitlementUiResolution.error;
 
@@ -279,10 +320,14 @@ class FeatureAccessEvaluation {
           remainingHours == other.remainingHours &&
           isLessThan24HoursRemaining == other.isLessThan24HoursRemaining &&
           freeUnlockDateUtc == other.freeUnlockDateUtc &&
-          evaluatedAtUtc == other.evaluatedAtUtc;
+          evaluatedAtUtc == other.evaluatedAtUtc &&
+          countdownDays == other.countdownDays &&
+          countdownHours == other.countdownHours &&
+          countdownMinutes == other.countdownMinutes &&
+          isCountdownActive == other.isCountdownActive;
 
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
     feature,
     availabilityStatus,
     visibilityStatus,
@@ -301,5 +346,9 @@ class FeatureAccessEvaluation {
     isLessThan24HoursRemaining,
     freeUnlockDateUtc,
     evaluatedAtUtc,
-  );
+    countdownDays,
+    countdownHours,
+    countdownMinutes,
+    isCountdownActive,
+  ]);
 }
