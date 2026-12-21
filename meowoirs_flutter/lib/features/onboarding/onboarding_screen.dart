@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/localization/app_localizations.dart';
+import '../../core/theme/astryx_motion.dart';
 import '../../core/theme/meowoirs_theme.dart';
 import '../../data/providers/database_provider.dart';
 import '../legal/legal_document_viewer.dart';
@@ -87,25 +88,40 @@ class OnboardingScreen extends ConsumerWidget {
                 showSkip: uiState.currentStep < 4,
               ),
 
-              // Step Content with smooth AnimatedSwitcher
+              // Step Content with smooth AnimatedSwitcher (fade + slide + scale)
               Expanded(
                 child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 300),
+                  duration: AstryxMotion.mediumMin,
+                  switchInCurve: AstryxMotion.easeEntrance,
+                  switchOutCurve: AstryxMotion.easeExit,
+                  layoutBuilder: (currentChild, previousChildren) {
+                    return Stack(
+                      alignment: Alignment.center,
+                      children: <Widget>[
+                        for (final child in previousChildren) child,
+                        ?currentChild,
+                      ],
+                    );
+                  },
                   transitionBuilder: (child, animation) {
+                    final curved = CurvedAnimation(
+                      parent: animation,
+                      curve: AstryxMotion.easeEntrance,
+                    );
                     return FadeTransition(
-                      opacity: animation,
+                      opacity: curved,
                       child: SlideTransition(
                         position:
                             Tween<Offset>(
-                              begin: const Offset(0.05, 0),
+                              begin: const Offset(0.06, 0),
                               end: Offset.zero,
-                            ).animate(
-                              CurvedAnimation(
-                                parent: animation,
-                                curve: Curves.fastOutSlowIn,
-                              ),
-                            ),
-                        child: child,
+                            ).animate(curved),
+                        child: ScaleTransition(
+                          scale: Tween<double>(begin: 0.985, end: 1).animate(
+                            curved,
+                          ),
+                          child: child,
+                        ),
                       ),
                     );
                   },

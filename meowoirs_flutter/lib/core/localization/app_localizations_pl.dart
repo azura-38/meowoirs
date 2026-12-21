@@ -1725,7 +1725,7 @@ class AppLocalizationsPl extends AppLocalizations {
   String get collageTemplateVerticalStory => 'Pionowa relacja';
 
   @override
-  String get collageTemplatePolaroid => 'Polaroid';
+  String get collageTemplatePolaroid => 'Instant Frame';
 
   @override
   String get collageTemplateMemoryBoard => 'Tablica wspomnień';
@@ -1915,6 +1915,9 @@ class AppLocalizationsPl extends AppLocalizations {
   String get collageUiVignette => 'Winieta';
 
   @override
+  String get collageUiAngle => 'Kąt';
+
+  @override
   String get collageUiAddText => 'Dodaj tekst';
 
   @override
@@ -2004,4 +2007,136 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get collageUiBackground => 'Tło';
+
+  @override
+  String get collageStudioTitle => 'Studio Kolażu';
+
+  @override
+  String get collageStudioHeroTitle =>
+      'Twoje wspomnienia, pięknie zaaranżowane';
+
+  @override
+  String get collageStudioHeroSubtitle =>
+      'Odkrywaj wyselekcjonowane style editorial i uczyń je swoimi.';
+
+  @override
+  String get collageStudioCreate => 'Utwórz kolaż';
+
+  @override
+  String get collageStudioExplore => 'Odkrywaj style';
+
+  @override
+  String get collageStudioFeaturedTitle => 'Wyróżnione style';
+
+  @override
+  String get collageStudioToolsTitle => 'Narzędzia studia';
+
+  @override
+  String get collageStudioCatAll => 'Wszystkie';
+
+  @override
+  String get collageStudioCatEditorial => 'Editorial';
+
+  @override
+  String get collageStudioCatLuxury => 'Luksusowe';
+
+  @override
+  String get collageStudioCatStory => 'Historia';
+
+  @override
+  String get collageStudioCatFilm => 'Film';
+
+  @override
+  String get collageStudioCatMinimal => 'Minimalistyczne';
+
+  @override
+  String get collageStudioCatTravel => 'Podróże';
+
+  @override
+  String get collageStudioEditDesign => 'Edytuj ten projekt';
+
+  @override
+  String get collageStudioDetailLayout => 'Układ';
+
+  @override
+  String get collageStudioDetailStyle => 'Styl';
+
+  @override
+  String get collageStudioDetailAbout => 'Informacje';
+
+  @override
+  String get collageStudioDetailTechniques => 'Techniki';
+
+  @override
+  String get collageStudioSampleNote =>
+      'Podglądy używają dołączonych przykładowych zdjęć — Twoje zdjęcia pozostają prywatne.';
+
+  @override
+  String get collageStudioGroupPhoto => 'Zdjęcie';
+
+  @override
+  String get collageStudioGroupText => 'Tekst';
+
+  @override
+  String get collageStudioGroupLayers => 'Warstwy';
+
+  @override
+  String get collageStudioGroupBackground => 'Tło';
+
+  @override
+  String get collageStudioGroupCreative => 'Kreatywne';
+
+  @override
+  String get collageStudioGroupExport => 'Eksportuj';
+
+  @override
+  String get collageCountdownSecondsLabel => 'SEKUNDY';
+
+  @override
+  String get collageGalleryCountdownTitle => 'Wielkie objawienie';
+
+  @override
+  String get collageGalleryFreeDesignBadge => 'DARMOWE';
+
+  @override
+  String get collageGalleryPremiumDesignBadge => 'PREMIUM';
+
+  @override
+  String get collageGalleryAccessHint =>
+      '10 projektów można edytować bezpłatnie na zawsze. Premium odblokowuje całą kolekcję.';
+
+  @override
+  String get premiumUnlockDialogTitle => 'Odblokuj swoją kreatywność';
+
+  @override
+  String get premiumUnlockDialogDescription =>
+      'Odblokuj wszystkie projekty kolaży i ciesz się pełnym doświadczeniem twórczym MEOWOIRS.';
+
+  @override
+  String get premiumUnlockFeatureTemplates =>
+      'Wszystkie premium szablony kolaży.';
+
+  @override
+  String get premiumUnlockFeatureLayouts => 'Ekskluzywne kreatywne układy.';
+
+  @override
+  String get premiumUnlockFeatureAdFree => 'Doświadczenie bez reklam.';
+
+  @override
+  String get premiumUnlockFeatureEarlyAccess =>
+      'Natychmiastowy dostęp do nowych funkcji.';
+
+  @override
+  String get premiumUnlockFeatureBranding =>
+      'Premium sterowanie znakiem firmowym.';
+
+  @override
+  String get premiumUnlockExploreButton => 'Poznaj Premium';
+
+  @override
+  String get premiumUnlockLaterButton => 'Może później';
+
+  @override
+  String get premiumUnlockCountdownCaption =>
+      'Albo poczekaj — wszystkie projekty odblokują się za darmo za:';
 }

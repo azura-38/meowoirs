@@ -286,35 +286,78 @@ void main() {
 
   group('Phase 3 & 4 — Official Release Timestamp & Anti-Reset Contracts', () {
     test(
-      '1 & 2. Release timestamp is strictly UNSET and countdown is inactive',
+      '1 & 2. Release timestamp is ACTIVATED: 22 Dec 2026 12:00 Istanbul, 90d+12h window, unlock 2027-03-22T21:00Z',
       () {
-        expect(CollageReleaseConfig.collageReleaseTimestampUtcIso, isNull);
-        expect(CollageReleaseConfig.collageReleaseTimestampUtc, isNull);
-        expect(CollageReleaseConfig.collageUnlockTimestampUtc, isNull);
-        expect(CollageReleaseConfig.isCountdownActivated, isFalse);
+        expect(
+          CollageReleaseConfig.collageReleaseTimestampUtcIso,
+          '2026-12-22T09:00:00Z',
+        );
+        expect(
+          CollageReleaseConfig.collageReleaseTimestampUtc,
+          DateTime.utc(2026, 12, 22, 9, 0, 0),
+        );
+        expect(
+          CollageReleaseConfig.collageUnlockTimestampUtc,
+          DateTime.utc(2027, 3, 22, 21, 0, 0),
+        );
+        expect(CollageReleaseConfig.isCountdownActivated, isTrue);
         expect(
           CollageReleaseConfig.collageAccessDuration,
           const Duration(days: 90, hours: 12),
         );
 
         final metadata = MeowoirsFeatureRegistry.collageFeature();
-        expect(metadata.launchDateUtc, isNull);
-        expect(metadata.freeUnlockDateUtc, isNull);
-        expect(metadata.isActivatedInRelease, isFalse);
+        expect(
+          metadata.launchDateUtc,
+          DateTime.utc(2026, 12, 22, 9, 0, 0),
+        );
+        expect(
+          metadata.freeUnlockDateUtc,
+          DateTime.utc(2027, 3, 22, 21, 0, 0),
+        );
+        expect(metadata.isActivatedInRelease, isTrue);
 
-        final freeEval = const EarlyAccessEngine().evaluate(
+        // Free user inside the window: locked with an active countdown.
+        final freeInsideWindow = const EarlyAccessEngine().evaluate(
+          feature: metadata,
+          entitlementState: PremiumEntitlementState.free,
+          atTime: DateTime.utc(2027, 1, 15),
+        );
+        expect(
+          freeInsideWindow.availabilityStatus,
+          FeatureAvailabilityStatus.premiumEarlyAccessLocked,
+        );
+        expect(freeInsideWindow.isCountdownActive, isTrue);
+        expect(freeInsideWindow.showCountdown, isTrue);
+        expect(freeInsideWindow.isUnlocked, isFalse);
+        expect(freeInsideWindow.showPaywallCta, isTrue);
+        expect(freeInsideWindow.paywallRoutePath, '/premium');
+        expect(
+          freeInsideWindow.freeUnlockDateUtc,
+          DateTime.utc(2027, 3, 22, 21, 0, 0),
+        );
+
+        // After the window elapses, collage opens for everyone.
+        final freeAfterWindow = const EarlyAccessEngine().evaluate(
           feature: metadata,
           entitlementState: PremiumEntitlementState.free,
           atTime: DateTime.utc(2028, 1, 1),
         );
         expect(
-          freeEval.availabilityStatus,
-          FeatureAvailabilityStatus.comingSoon,
+          freeAfterWindow.availabilityStatus,
+          FeatureAvailabilityStatus.availableToEveryone,
         );
-        expect(freeEval.isCountdownActive, isFalse);
-        expect(freeEval.showCountdown, isFalse);
-        expect(freeEval.isUnlocked, isFalse);
-        expect(freeEval.freeUnlockDateUtc, isNull);
+        expect(freeAfterWindow.isUnlocked, isTrue);
+        expect(freeAfterWindow.isCountdownActive, isFalse);
+
+        // Premium is unlocked immediately throughout the window.
+        final premiumInsideWindow = const EarlyAccessEngine().evaluate(
+          feature: metadata,
+          entitlementState: PremiumEntitlementState.premium,
+          atTime: DateTime.utc(2027, 1, 15),
+        );
+        expect(premiumInsideWindow.isUnlocked, isTrue);
+        expect(premiumInsideWindow.showCountdown, isFalse);
       },
     );
 

@@ -1702,7 +1702,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get collageTemplateVerticalStory => 'Vertical Story';
 
   @override
-  String get collageTemplatePolaroid => 'Polaroid';
+  String get collageTemplatePolaroid => 'Instant Frame';
 
   @override
   String get collageTemplateMemoryBoard => 'Memory Board';
@@ -1893,6 +1893,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get collageUiVignette => 'Vignette';
 
   @override
+  String get collageUiAngle => 'Angle';
+
+  @override
   String get collageUiAddText => 'Add Text';
 
   @override
@@ -1982,4 +1985,133 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get collageUiBackground => 'Background';
+
+  @override
+  String get collageStudioTitle => 'Collage Studio';
+
+  @override
+  String get collageStudioHeroTitle => 'Your Memories, Beautifully Arranged';
+
+  @override
+  String get collageStudioHeroSubtitle =>
+      'Explore curated editorial styles, then make them yours.';
+
+  @override
+  String get collageStudioCreate => 'Create Collage';
+
+  @override
+  String get collageStudioExplore => 'Explore Styles';
+
+  @override
+  String get collageStudioFeaturedTitle => 'Featured Styles';
+
+  @override
+  String get collageStudioToolsTitle => 'Studio Tools';
+
+  @override
+  String get collageStudioCatAll => 'All';
+
+  @override
+  String get collageStudioCatEditorial => 'Editorial';
+
+  @override
+  String get collageStudioCatLuxury => 'Luxury';
+
+  @override
+  String get collageStudioCatStory => 'Story';
+
+  @override
+  String get collageStudioCatFilm => 'Film';
+
+  @override
+  String get collageStudioCatMinimal => 'Minimal';
+
+  @override
+  String get collageStudioCatTravel => 'Travel';
+
+  @override
+  String get collageStudioEditDesign => 'Edit This Design';
+
+  @override
+  String get collageStudioDetailLayout => 'Layout';
+
+  @override
+  String get collageStudioDetailStyle => 'Style';
+
+  @override
+  String get collageStudioDetailAbout => 'About';
+
+  @override
+  String get collageStudioDetailTechniques => 'Techniques';
+
+  @override
+  String get collageStudioSampleNote =>
+      'Previews use bundled sample photos — your photos stay private.';
+
+  @override
+  String get collageStudioGroupPhoto => 'Photo';
+
+  @override
+  String get collageStudioGroupText => 'Text';
+
+  @override
+  String get collageStudioGroupLayers => 'Layers';
+
+  @override
+  String get collageStudioGroupBackground => 'Background';
+
+  @override
+  String get collageStudioGroupCreative => 'Creative';
+
+  @override
+  String get collageStudioGroupExport => 'Export';
+
+  @override
+  String get collageCountdownSecondsLabel => 'SECONDS';
+
+  @override
+  String get collageGalleryCountdownTitle => 'The Grand Reveal';
+
+  @override
+  String get collageGalleryFreeDesignBadge => 'FREE';
+
+  @override
+  String get collageGalleryPremiumDesignBadge => 'PREMIUM';
+
+  @override
+  String get collageGalleryAccessHint =>
+      '10 designs are free to edit forever. Premium unlocks the full collection.';
+
+  @override
+  String get premiumUnlockDialogTitle => 'Unlock Your Creativity';
+
+  @override
+  String get premiumUnlockDialogDescription =>
+      'Unlock all collage designs and enjoy the complete MEOWOIRS creative experience.';
+
+  @override
+  String get premiumUnlockFeatureTemplates => 'All premium collage templates.';
+
+  @override
+  String get premiumUnlockFeatureLayouts => 'Exclusive creative layouts.';
+
+  @override
+  String get premiumUnlockFeatureAdFree => 'Ad-free experience.';
+
+  @override
+  String get premiumUnlockFeatureEarlyAccess =>
+      'Instant access to new features.';
+
+  @override
+  String get premiumUnlockFeatureBranding => 'Premium branding controls.';
+
+  @override
+  String get premiumUnlockExploreButton => 'Explore Premium';
+
+  @override
+  String get premiumUnlockLaterButton => 'Maybe Later';
+
+  @override
+  String get premiumUnlockCountdownCaption =>
+      'Or wait — every design unlocks for free in:';
 }

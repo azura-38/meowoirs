@@ -1713,7 +1713,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get collageTemplateVerticalStory => 'Verticale story';
 
   @override
-  String get collageTemplatePolaroid => 'Polaroid';
+  String get collageTemplatePolaroid => 'Instant Frame';
 
   @override
   String get collageTemplateMemoryBoard => 'Herinneringsbord';
@@ -1904,6 +1904,9 @@ class AppLocalizationsNl extends AppLocalizations {
   String get collageUiVignette => 'Vignet';
 
   @override
+  String get collageUiAngle => 'Hoek';
+
+  @override
   String get collageUiAddText => 'Tekst toevoegen';
 
   @override
@@ -1993,4 +1996,134 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get collageUiBackground => 'Achtergrond';
+
+  @override
+  String get collageStudioTitle => 'Collagestudio';
+
+  @override
+  String get collageStudioHeroTitle =>
+      'Jouw herinneringen, prachtig gerangschikt';
+
+  @override
+  String get collageStudioHeroSubtitle =>
+      'Ontdek gecureerde editorialstijlen en maak ze van jou.';
+
+  @override
+  String get collageStudioCreate => 'Collage maken';
+
+  @override
+  String get collageStudioExplore => 'Stijlen ontdekken';
+
+  @override
+  String get collageStudioFeaturedTitle => 'Uitgelichte stijlen';
+
+  @override
+  String get collageStudioToolsTitle => 'Studiotools';
+
+  @override
+  String get collageStudioCatAll => 'Alles';
+
+  @override
+  String get collageStudioCatEditorial => 'Editorial';
+
+  @override
+  String get collageStudioCatLuxury => 'Luxe';
+
+  @override
+  String get collageStudioCatStory => 'Verhaal';
+
+  @override
+  String get collageStudioCatFilm => 'Film';
+
+  @override
+  String get collageStudioCatMinimal => 'Minimalistisch';
+
+  @override
+  String get collageStudioCatTravel => 'Reizen';
+
+  @override
+  String get collageStudioEditDesign => 'Dit ontwerp bewerken';
+
+  @override
+  String get collageStudioDetailLayout => 'Lay-out';
+
+  @override
+  String get collageStudioDetailStyle => 'Stijl';
+
+  @override
+  String get collageStudioDetailAbout => 'Over';
+
+  @override
+  String get collageStudioDetailTechniques => 'Technieken';
+
+  @override
+  String get collageStudioSampleNote =>
+      'Voorbeelden gebruiken meegeleverde voorbeeldfoto\'s — je foto\'s blijven privé.';
+
+  @override
+  String get collageStudioGroupPhoto => 'Foto';
+
+  @override
+  String get collageStudioGroupText => 'Tekst';
+
+  @override
+  String get collageStudioGroupLayers => 'Lagen';
+
+  @override
+  String get collageStudioGroupBackground => 'Achtergrond';
+
+  @override
+  String get collageStudioGroupCreative => 'Creatief';
+
+  @override
+  String get collageStudioGroupExport => 'Exporteren';
+
+  @override
+  String get collageCountdownSecondsLabel => 'SECONDEN';
+
+  @override
+  String get collageGalleryCountdownTitle => 'De grote onthulling';
+
+  @override
+  String get collageGalleryFreeDesignBadge => 'GRATIS';
+
+  @override
+  String get collageGalleryPremiumDesignBadge => 'PREMIUM';
+
+  @override
+  String get collageGalleryAccessHint =>
+      '10 designs zijn voor altijd gratis te bewerken. Premium ontgrendelt de volledige collectie.';
+
+  @override
+  String get premiumUnlockDialogTitle => 'Ontketen je creativiteit';
+
+  @override
+  String get premiumUnlockDialogDescription =>
+      'Ontgrendel alle collage-designs en geniet van de complete MEOWOIRS creatieve ervaring.';
+
+  @override
+  String get premiumUnlockFeatureTemplates => 'Alle premium collagesjablonen.';
+
+  @override
+  String get premiumUnlockFeatureLayouts => 'Exclusieve creatieve layouts.';
+
+  @override
+  String get premiumUnlockFeatureAdFree => 'Reclamevrije ervaring.';
+
+  @override
+  String get premiumUnlockFeatureEarlyAccess =>
+      'Directe toegang tot nieuwe functies.';
+
+  @override
+  String get premiumUnlockFeatureBranding => 'Premium brandingbediening.';
+
+  @override
+  String get premiumUnlockExploreButton => 'Premium ontdekken';
+
+  @override
+  String get premiumUnlockLaterButton => 'Misschien later';
+
+  @override
+  String get premiumUnlockCountdownCaption =>
+      'Of wacht — alle designs worden gratis ontgrendeld over:';
 }

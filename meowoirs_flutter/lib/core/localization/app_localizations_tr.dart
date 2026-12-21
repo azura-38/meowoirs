@@ -1694,7 +1694,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get collageTemplateVerticalStory => 'Dikey Hikâye';
 
   @override
-  String get collageTemplatePolaroid => 'Polaroid';
+  String get collageTemplatePolaroid => 'Instant Frame';
 
   @override
   String get collageTemplateMemoryBoard => 'Anı Panosu';
@@ -1885,6 +1885,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get collageUiVignette => 'Vinyet';
 
   @override
+  String get collageUiAngle => 'Açı';
+
+  @override
   String get collageUiAddText => 'Metin Ekle';
 
   @override
@@ -1974,4 +1977,134 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get collageUiBackground => 'Arka Plan';
+
+  @override
+  String get collageStudioTitle => 'Collage Stüdyosu';
+
+  @override
+  String get collageStudioHeroTitle => 'Anılarınız, Zarif Bir Düzenle';
+
+  @override
+  String get collageStudioHeroSubtitle =>
+      'Seçkin editoryal stilleri keşfedin, sonra kendinize uyarlayın.';
+
+  @override
+  String get collageStudioCreate => 'Kolaj Oluştur';
+
+  @override
+  String get collageStudioExplore => 'Stilleri Keşfet';
+
+  @override
+  String get collageStudioFeaturedTitle => 'Öne Çıkan Stiller';
+
+  @override
+  String get collageStudioToolsTitle => 'Stüdyo Araçları';
+
+  @override
+  String get collageStudioCatAll => 'Tümü';
+
+  @override
+  String get collageStudioCatEditorial => 'Editoryal';
+
+  @override
+  String get collageStudioCatLuxury => 'Lüks';
+
+  @override
+  String get collageStudioCatStory => 'Hikâye';
+
+  @override
+  String get collageStudioCatFilm => 'Film';
+
+  @override
+  String get collageStudioCatMinimal => 'Minimal';
+
+  @override
+  String get collageStudioCatTravel => 'Seyahat';
+
+  @override
+  String get collageStudioEditDesign => 'Bu Tasarımı Düzenle';
+
+  @override
+  String get collageStudioDetailLayout => 'Düzen';
+
+  @override
+  String get collageStudioDetailStyle => 'Stil';
+
+  @override
+  String get collageStudioDetailAbout => 'Hakkında';
+
+  @override
+  String get collageStudioDetailTechniques => 'Teknikler';
+
+  @override
+  String get collageStudioSampleNote =>
+      'Önizlemeler pakete dahil örnek fotoğrafları kullanır — fotoğraflarınız gizli kalır.';
+
+  @override
+  String get collageStudioGroupPhoto => 'Fotoğraf';
+
+  @override
+  String get collageStudioGroupText => 'Metin';
+
+  @override
+  String get collageStudioGroupLayers => 'Katmanlar';
+
+  @override
+  String get collageStudioGroupBackground => 'Arka Plan';
+
+  @override
+  String get collageStudioGroupCreative => 'Yaratıcı';
+
+  @override
+  String get collageStudioGroupExport => 'Dışa Aktar';
+
+  @override
+  String get collageCountdownSecondsLabel => 'SANİYE';
+
+  @override
+  String get collageGalleryCountdownTitle => 'Büyük Tanıtım';
+
+  @override
+  String get collageGalleryFreeDesignBadge => 'ÜCRETSİZ';
+
+  @override
+  String get collageGalleryPremiumDesignBadge => 'PREMIUM';
+
+  @override
+  String get collageGalleryAccessHint =>
+      '10 tasarım sonsuza kadar ücretsizdir. Premium tüm koleksiyonu açar.';
+
+  @override
+  String get premiumUnlockDialogTitle => 'Yaratıcılığını Aç';
+
+  @override
+  String get premiumUnlockDialogDescription =>
+      'Tüm kolaj tasarımlarının kilidini aç ve MEOWOIRS\'ın eksiksiz yaratıcı deneyiminin tadını çıkar.';
+
+  @override
+  String get premiumUnlockFeatureTemplates => 'Tüm premium kolaj şablonları.';
+
+  @override
+  String get premiumUnlockFeatureLayouts => 'Özel yaratıcı düzenler.';
+
+  @override
+  String get premiumUnlockFeatureAdFree => 'Reklamsız deneyim.';
+
+  @override
+  String get premiumUnlockFeatureEarlyAccess =>
+      'Yeni özelliklere anında erişim.';
+
+  @override
+  String get premiumUnlockFeatureBranding =>
+      'Premium markalandırma kontrolleri.';
+
+  @override
+  String get premiumUnlockExploreButton => 'Premium\'u Keşfet';
+
+  @override
+  String get premiumUnlockLaterButton => 'Belki Daha Sonra';
+
+  @override
+  String get premiumUnlockCountdownCaption =>
+      'Ya da bekle — tüm tasarımlar şu süre sonra ücretsiz açılacak:';
 }

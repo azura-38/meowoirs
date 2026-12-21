@@ -1648,7 +1648,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get collageTemplateVerticalStory => '縦型ストーリー';
 
   @override
-  String get collageTemplatePolaroid => 'ポラロイド';
+  String get collageTemplatePolaroid => 'インスタントフレーム';
 
   @override
   String get collageTemplateMemoryBoard => '思い出ボード';
@@ -1837,6 +1837,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get collageUiVignette => '周辺減光';
 
   @override
+  String get collageUiAngle => '角度';
+
+  @override
   String get collageUiAddText => 'テキストを追加';
 
   @override
@@ -1925,4 +1928,131 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get collageUiBackground => '背景';
+
+  @override
+  String get collageStudioTitle => 'コラージュスタジオ';
+
+  @override
+  String get collageStudioHeroTitle => '思い出を、美しくまとめて';
+
+  @override
+  String get collageStudioHeroSubtitle => '厳選されたエディトリアルスタイルを探索し、自分らしくアレンジ。';
+
+  @override
+  String get collageStudioCreate => 'コラージュを作成';
+
+  @override
+  String get collageStudioExplore => 'スタイルを見る';
+
+  @override
+  String get collageStudioFeaturedTitle => '注目のスタイル';
+
+  @override
+  String get collageStudioToolsTitle => 'スタジオツール';
+
+  @override
+  String get collageStudioCatAll => 'すべて';
+
+  @override
+  String get collageStudioCatEditorial => 'エディトリアル';
+
+  @override
+  String get collageStudioCatLuxury => 'ラグジュアリー';
+
+  @override
+  String get collageStudioCatStory => 'ストーリー';
+
+  @override
+  String get collageStudioCatFilm => 'フィルム';
+
+  @override
+  String get collageStudioCatMinimal => 'ミニマル';
+
+  @override
+  String get collageStudioCatTravel => 'トラベル';
+
+  @override
+  String get collageStudioEditDesign => 'このデザインを編集';
+
+  @override
+  String get collageStudioDetailLayout => 'レイアウト';
+
+  @override
+  String get collageStudioDetailStyle => 'スタイル';
+
+  @override
+  String get collageStudioDetailAbout => '概要';
+
+  @override
+  String get collageStudioDetailTechniques => 'テクニック';
+
+  @override
+  String get collageStudioSampleNote =>
+      'プレビューには同梱のサンプル写真を使用します — あなたの写真は非公開のままです。';
+
+  @override
+  String get collageStudioGroupPhoto => '写真';
+
+  @override
+  String get collageStudioGroupText => 'テキスト';
+
+  @override
+  String get collageStudioGroupLayers => 'レイヤー';
+
+  @override
+  String get collageStudioGroupBackground => '背景';
+
+  @override
+  String get collageStudioGroupCreative => 'クリエイティブ';
+
+  @override
+  String get collageStudioGroupExport => '書き出し';
+
+  @override
+  String get collageCountdownSecondsLabel => '秒';
+
+  @override
+  String get collageGalleryCountdownTitle => 'グランド・リビール';
+
+  @override
+  String get collageGalleryFreeDesignBadge => '無料';
+
+  @override
+  String get collageGalleryPremiumDesignBadge => 'プレミアム';
+
+  @override
+  String get collageGalleryAccessHint =>
+      '10のデザインはいつでも無料で編集できます。プレミアムですべてのコレクションを解放。';
+
+  @override
+  String get premiumUnlockDialogTitle => '創造力を解き放つ';
+
+  @override
+  String get premiumUnlockDialogDescription =>
+      'すべてのコラージュデザインをアンロックして、MEOWOIRSの完全なクリエイティブ体験を楽しもう。';
+
+  @override
+  String get premiumUnlockFeatureTemplates => 'すべてのプレミアムコラージュテンプレート。';
+
+  @override
+  String get premiumUnlockFeatureLayouts => '限定クリエイティブレイアウト。';
+
+  @override
+  String get premiumUnlockFeatureAdFree => '広告なしの体験。';
+
+  @override
+  String get premiumUnlockFeatureEarlyAccess => '新機能への即時アクセス。';
+
+  @override
+  String get premiumUnlockFeatureBranding => 'プレミアムブランディング設定。';
+
+  @override
+  String get premiumUnlockExploreButton => 'プレミアムを見る';
+
+  @override
+  String get premiumUnlockLaterButton => 'また後で';
+
+  @override
+  String get premiumUnlockCountdownCaption =>
+      'または待つ — すべてのデザインは以下の時間後に無料で解放されます：';
 }

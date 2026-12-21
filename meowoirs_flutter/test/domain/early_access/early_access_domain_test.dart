@@ -124,29 +124,36 @@ Offerings _buildOfferings() {
 void main() {
   group('MeowoirsFeatureRegistry & EarlyAccessFeatureMetadata', () {
     test(
-      'default Memory Collage metadata is unscheduled (countdown inactive), keeps /premium paywall route, unlocks only for confirmed Premium, and never uses /supporter',
+      'default Memory Collage metadata is ACTIVATED (22 Dec 2026 12:00 Istanbul, 90d+12h window), keeps /premium paywall route, unlocks only for confirmed Premium during the window, and never uses /supporter',
       () {
         final collage = MeowoirsFeatureRegistry.collageFeature();
 
         expect(collage.featureId, MeowoirsFeatureRegistry.collageFeatureId);
-        expect(collage.launchDateUtc, isNull);
-        expect(collage.freeUnlockDateUtc, isNull);
-        expect(collage.isActivatedInRelease, isFalse);
+        expect(collage.launchDateUtc, DateTime.utc(2026, 12, 22, 9, 0, 0));
+        expect(
+          collage.freeUnlockDateUtc,
+          DateTime.utc(2027, 3, 22, 21, 0, 0),
+        );
+        expect(collage.isActivatedInRelease, isTrue);
         expect(collage.visibilityStatus, FeatureVisibilityStatus.visible);
         expect(collage.paywallRoutePath, '/premium');
         expect(collage.paywallRoutePath, isNot(contains('supporter')));
 
         const engine = EarlyAccessEngine();
+        // 2027-01-01 is inside the activated 90d+12h window.
         final freeEval = engine.evaluate(
           feature: collage,
           entitlementState: PremiumEntitlementState.free,
           atTime: DateTime.utc(2027, 1, 1),
         );
-        expect(freeEval.availabilityStatus, FeatureAvailabilityStatus.comingSoon);
+        expect(
+          freeEval.availabilityStatus,
+          FeatureAvailabilityStatus.premiumEarlyAccessLocked,
+        );
         expect(freeEval.isUnlocked, isFalse);
         expect(freeEval.canCreateNew, isFalse);
-        expect(freeEval.showCountdown, isFalse);
-        expect(freeEval.isCountdownActive, isFalse);
+        expect(freeEval.showCountdown, isTrue);
+        expect(freeEval.isCountdownActive, isTrue);
         expect(freeEval.showPaywallCta, isTrue);
         expect(freeEval.paywallRoutePath, '/premium');
         expect(
@@ -154,6 +161,20 @@ void main() {
           SavedArchiveAccessMode.readOnlyPreserved,
         );
         expect(freeEval.preservesExistingSavedItems, isTrue);
+
+        // After the window elapses, collage opens for everyone.
+        final freeAfterWindow = engine.evaluate(
+          feature: collage,
+          entitlementState: PremiumEntitlementState.free,
+          atTime: DateTime.utc(2028, 1, 1),
+        );
+        expect(
+          freeAfterWindow.availabilityStatus,
+          FeatureAvailabilityStatus.availableToEveryone,
+        );
+        expect(freeAfterWindow.isUnlocked, isTrue);
+        expect(freeAfterWindow.canCreateNew, isTrue);
+        expect(freeAfterWindow.isCountdownActive, isFalse);
 
         final premiumEval = engine.evaluate(
           feature: collage,
@@ -167,7 +188,7 @@ void main() {
         expect(premiumEval.isUnlocked, isTrue);
         expect(premiumEval.canCreateNew, isTrue);
         expect(premiumEval.showCountdown, isFalse);
-        expect(premiumEval.isCountdownActive, isFalse);
+        expect(premiumEval.isCountdownActive, isTrue);
 
         for (final state in [
           PremiumEntitlementState.unknown,
@@ -185,7 +206,7 @@ void main() {
           );
           expect(gatedEval.isUnlocked, isFalse);
           expect(gatedEval.canCreateNew, isFalse);
-          expect(gatedEval.isCountdownActive, isFalse);
+          expect(gatedEval.isCountdownActive, isTrue);
         }
 
         // Unbuilt roadmap items remain comingSoon for all states.

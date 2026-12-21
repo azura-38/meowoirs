@@ -19,6 +19,7 @@ import '../../data/models/collage_template.dart';
 import '../../data/models/memory_photo_source.dart';
 import '../../data/providers/collage_providers.dart';
 import '../../data/providers/database_provider.dart';
+import '../../domain/early_access/collage_template_access_policy.dart';
 import '../../domain/early_access/early_access_providers.dart';
 import '../../domain/early_access/feature_access_metadata.dart';
 import '../../services/ads/ad_entitlement_state.dart';
@@ -66,11 +67,18 @@ class CollageScreen extends ConsumerStatefulWidget {
     super.key,
     this.imagePicker,
     this.collageId,
+    this.initialEditorStateJson,
     this.useLegacyEditor = false,
   });
 
   final ImagePicker? imagePicker;
   final String? collageId;
+
+  /// Serialized [CollageState] used to open the advanced editor with a
+  /// prebuilt composition (e.g. a Collage Studio showcase design). Ignored
+  /// when [collageId] is set or the legacy editor is requested. Saving the
+  /// result creates a brand-new project — user projects are never touched.
+  final String? initialEditorStateJson;
   final bool useLegacyEditor;
 
   @override
@@ -99,8 +107,34 @@ class _CollageScreenState extends ConsumerState<CollageScreen> {
       _loadingInitialProject = true;
       _loadSavedProject(initialId);
     } else if (!widget.useLegacyEditor) {
-      _advancedController = CollageController();
+      _advancedController = _buildControllerForShowcaseState();
     }
+  }
+
+  /// Builds the initial advanced-editor controller from an optional
+  /// prebuilt showcase state, falling back to a fresh default project.
+  ///
+  /// SECURITY: the prebuilt state is re-validated against
+  /// [CollageTemplateAccessPolicy] and the CURRENT RevenueCat entitlement,
+  /// so a premium-locked design cannot be smuggled into the editor by
+  /// pushing `/collage` with a serialized showcase state. Non-premium
+  /// entitlement resolutions fail closed; the user simply gets a fresh
+  /// default project instead of the locked design.
+  CollageController _buildControllerForShowcaseState() {
+    final rawJson = widget.initialEditorStateJson?.trim();
+    if (rawJson != null && rawJson.isNotEmpty) {
+      final loadResult = CollageState.tryDeserialize(rawJson);
+      if (loadResult.state != null) {
+        final entitlement = ref.read(premiumEntitlementStateProvider);
+        if (CollageTemplateAccessPolicy.canOpenShowcaseState(
+          state: loadResult.state!,
+          entitlementState: entitlement,
+        )) {
+          return CollageController(initialState: loadResult.state);
+        }
+      }
+    }
+    return CollageController();
   }
 
   @override
@@ -912,6 +946,12 @@ class _CollageScreenState extends ConsumerState<CollageScreen> {
 
       final exportedPath = _savedProject?.exportedFilePath;
       final extraActions = <Widget>[
+        IconButton(
+          key: const Key('collage_studio_entry_button'),
+          tooltip: l10n.collageStudioTitle,
+          icon: const Icon(Icons.auto_awesome_mosaic_outlined),
+          onPressed: () => context.push('/collage/studio'),
+        ),
         IconButton(
           tooltip: l10n.collageMyCollages,
           icon: const Icon(Icons.photo_library_outlined),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/theme/meowoirs_theme.dart';
+import '../widgets/onboarding_stagger.dart';
 
 class OnboardingPage2 extends StatelessWidget {
   const OnboardingPage2({super.key, required this.onContinue});
@@ -27,7 +28,7 @@ class OnboardingPage2 extends StatelessWidget {
 
     return SingleChildScrollView(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-      child: Column(
+      child: OnboardingStagger(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           // Chapter Label

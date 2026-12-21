@@ -9,6 +9,7 @@ import '../../features/cats/add_cat_screen.dart';
 import '../../features/cats/cat_detail_screen.dart';
 import '../../features/cats/cats_screen.dart';
 import '../../features/collage/collage_screen.dart';
+import '../../features/collage/showcase/collage_studio_showcase_screen.dart';
 import '../../features/home/home_screen.dart';
 import '../../features/legal/legal_consent_gate_screen.dart';
 import '../../features/memories/add_memory_screen.dart';
@@ -276,9 +277,18 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/collage',
-        builder: (context, state) =>
-            CollageScreen(collageId: state.uri.queryParameters['collageId']),
+        builder: (context, state) => CollageScreen(
+          collageId: state.uri.queryParameters['collageId'],
+          initialEditorStateJson: state.extra is String
+              ? state.extra as String
+              : null,
+        ),
         routes: [
+          GoRoute(
+            path: 'studio',
+            builder: (context, state) =>
+                const CollageStudioShowcaseScreen(),
+          ),
           GoRoute(
             path: 'archive',
             builder: (context, state) => const CollageArchiveScreen(),

@@ -3099,7 +3099,7 @@ abstract class AppLocalizations {
   /// No description provided for @collageTemplatePolaroid.
   ///
   /// In en, this message translates to:
-  /// **'Polaroid'**
+  /// **'Instant Frame'**
   String get collageTemplatePolaroid;
 
   /// No description provided for @collageTemplateMemoryBoard.
@@ -3456,6 +3456,12 @@ abstract class AppLocalizations {
   /// **'Vignette'**
   String get collageUiVignette;
 
+  /// No description provided for @collageUiAngle.
+  ///
+  /// In en, this message translates to:
+  /// **'Angle'**
+  String get collageUiAngle;
+
   /// No description provided for @collageUiAddText.
   ///
   /// In en, this message translates to:
@@ -3635,6 +3641,252 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Background'**
   String get collageUiBackground;
+
+  /// No description provided for @collageStudioTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Collage Studio'**
+  String get collageStudioTitle;
+
+  /// No description provided for @collageStudioHeroTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Memories, Beautifully Arranged'**
+  String get collageStudioHeroTitle;
+
+  /// No description provided for @collageStudioHeroSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Explore curated editorial styles, then make them yours.'**
+  String get collageStudioHeroSubtitle;
+
+  /// No description provided for @collageStudioCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create Collage'**
+  String get collageStudioCreate;
+
+  /// No description provided for @collageStudioExplore.
+  ///
+  /// In en, this message translates to:
+  /// **'Explore Styles'**
+  String get collageStudioExplore;
+
+  /// No description provided for @collageStudioFeaturedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Featured Styles'**
+  String get collageStudioFeaturedTitle;
+
+  /// No description provided for @collageStudioToolsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Studio Tools'**
+  String get collageStudioToolsTitle;
+
+  /// No description provided for @collageStudioCatAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get collageStudioCatAll;
+
+  /// No description provided for @collageStudioCatEditorial.
+  ///
+  /// In en, this message translates to:
+  /// **'Editorial'**
+  String get collageStudioCatEditorial;
+
+  /// No description provided for @collageStudioCatLuxury.
+  ///
+  /// In en, this message translates to:
+  /// **'Luxury'**
+  String get collageStudioCatLuxury;
+
+  /// No description provided for @collageStudioCatStory.
+  ///
+  /// In en, this message translates to:
+  /// **'Story'**
+  String get collageStudioCatStory;
+
+  /// No description provided for @collageStudioCatFilm.
+  ///
+  /// In en, this message translates to:
+  /// **'Film'**
+  String get collageStudioCatFilm;
+
+  /// No description provided for @collageStudioCatMinimal.
+  ///
+  /// In en, this message translates to:
+  /// **'Minimal'**
+  String get collageStudioCatMinimal;
+
+  /// No description provided for @collageStudioCatTravel.
+  ///
+  /// In en, this message translates to:
+  /// **'Travel'**
+  String get collageStudioCatTravel;
+
+  /// No description provided for @collageStudioEditDesign.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit This Design'**
+  String get collageStudioEditDesign;
+
+  /// No description provided for @collageStudioDetailLayout.
+  ///
+  /// In en, this message translates to:
+  /// **'Layout'**
+  String get collageStudioDetailLayout;
+
+  /// No description provided for @collageStudioDetailStyle.
+  ///
+  /// In en, this message translates to:
+  /// **'Style'**
+  String get collageStudioDetailStyle;
+
+  /// No description provided for @collageStudioDetailAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'About'**
+  String get collageStudioDetailAbout;
+
+  /// No description provided for @collageStudioDetailTechniques.
+  ///
+  /// In en, this message translates to:
+  /// **'Techniques'**
+  String get collageStudioDetailTechniques;
+
+  /// No description provided for @collageStudioSampleNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Previews use bundled sample photos — your photos stay private.'**
+  String get collageStudioSampleNote;
+
+  /// No description provided for @collageStudioGroupPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo'**
+  String get collageStudioGroupPhoto;
+
+  /// No description provided for @collageStudioGroupText.
+  ///
+  /// In en, this message translates to:
+  /// **'Text'**
+  String get collageStudioGroupText;
+
+  /// No description provided for @collageStudioGroupLayers.
+  ///
+  /// In en, this message translates to:
+  /// **'Layers'**
+  String get collageStudioGroupLayers;
+
+  /// No description provided for @collageStudioGroupBackground.
+  ///
+  /// In en, this message translates to:
+  /// **'Background'**
+  String get collageStudioGroupBackground;
+
+  /// No description provided for @collageStudioGroupCreative.
+  ///
+  /// In en, this message translates to:
+  /// **'Creative'**
+  String get collageStudioGroupCreative;
+
+  /// No description provided for @collageStudioGroupExport.
+  ///
+  /// In en, this message translates to:
+  /// **'Export'**
+  String get collageStudioGroupExport;
+
+  /// No description provided for @collageCountdownSecondsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'SECONDS'**
+  String get collageCountdownSecondsLabel;
+
+  /// No description provided for @collageGalleryCountdownTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The Grand Reveal'**
+  String get collageGalleryCountdownTitle;
+
+  /// No description provided for @collageGalleryFreeDesignBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'FREE'**
+  String get collageGalleryFreeDesignBadge;
+
+  /// No description provided for @collageGalleryPremiumDesignBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'PREMIUM'**
+  String get collageGalleryPremiumDesignBadge;
+
+  /// No description provided for @collageGalleryAccessHint.
+  ///
+  /// In en, this message translates to:
+  /// **'10 designs are free to edit forever. Premium unlocks the full collection.'**
+  String get collageGalleryAccessHint;
+
+  /// No description provided for @premiumUnlockDialogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock Your Creativity'**
+  String get premiumUnlockDialogTitle;
+
+  /// No description provided for @premiumUnlockDialogDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock all collage designs and enjoy the complete MEOWOIRS creative experience.'**
+  String get premiumUnlockDialogDescription;
+
+  /// No description provided for @premiumUnlockFeatureTemplates.
+  ///
+  /// In en, this message translates to:
+  /// **'All premium collage templates.'**
+  String get premiumUnlockFeatureTemplates;
+
+  /// No description provided for @premiumUnlockFeatureLayouts.
+  ///
+  /// In en, this message translates to:
+  /// **'Exclusive creative layouts.'**
+  String get premiumUnlockFeatureLayouts;
+
+  /// No description provided for @premiumUnlockFeatureAdFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Ad-free experience.'**
+  String get premiumUnlockFeatureAdFree;
+
+  /// No description provided for @premiumUnlockFeatureEarlyAccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Instant access to new features.'**
+  String get premiumUnlockFeatureEarlyAccess;
+
+  /// No description provided for @premiumUnlockFeatureBranding.
+  ///
+  /// In en, this message translates to:
+  /// **'Premium branding controls.'**
+  String get premiumUnlockFeatureBranding;
+
+  /// No description provided for @premiumUnlockExploreButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Explore Premium'**
+  String get premiumUnlockExploreButton;
+
+  /// No description provided for @premiumUnlockLaterButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Maybe Later'**
+  String get premiumUnlockLaterButton;
+
+  /// No description provided for @premiumUnlockCountdownCaption.
+  ///
+  /// In en, this message translates to:
+  /// **'Or wait — every design unlocks for free in:'**
+  String get premiumUnlockCountdownCaption;
 }
 
 class _AppLocalizationsDelegate

@@ -294,7 +294,7 @@ void main() {
     );
 
     testWidgets(
-      '5. Null global launch date displays scheduled release notice without fake timer',
+      '5. Inactive release countdown displays scheduled release notice without fake timer',
       (tester) async {
         _configureTallViewport(tester);
         final deps = await _createDependencies();
@@ -303,13 +303,20 @@ void main() {
           deps.prefsRepo.dispose();
         });
 
-        expect(MeowoirsFeatureRegistry.collageLaunchDateUtc, isNull);
+        // The production config now carries an activated official launch
+        // timestamp, so this test pins the not-yet-activated variant
+        // deterministically (launch-pending notice, no ticking countdown).
+        final inactiveFeature = MeowoirsFeatureRegistry.collageFeature(
+          launchDateUtc: DateTime.utc(2026, 1, 1),
+          isActivatedInRelease: false,
+        );
 
         final container = _createProfileContainer(
           db: deps.db,
           prefsRepo: deps.prefsRepo,
           repo: deps.repo,
           entitlementState: PremiumEntitlementState.free,
+          featureOverride: inactiveFeature,
         );
 
         await tester.pumpWidget(

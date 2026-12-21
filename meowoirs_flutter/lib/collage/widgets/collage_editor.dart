@@ -208,16 +208,24 @@ class _CollageEditorState extends State<CollageEditor> {
       _syncDirtyFlag();
       widget.onExport?.call(result);
       if (mounted && widget.onExportBoundary == null) {
+        final l10n = collageL10n(context);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Exported ${result.width} x ${result.height} PNG'),
+            content: Text(
+              '${l10n?.collageExportSuccess ?? 'PNG exported'} '
+              '(${result.width} x ${result.height})',
+            ),
           ),
         );
       }
     } catch (err) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('Export failed: $err')));
+        final l10n = collageL10n(context);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('${l10n?.collageExportFailed ?? 'Export failed'}: $err'),
+          ),
+        );
       }
     } finally {
       if (mounted) setState(() => _isExporting = false);

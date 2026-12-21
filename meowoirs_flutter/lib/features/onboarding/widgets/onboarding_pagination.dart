@@ -1,7 +1,12 @@
 import 'package:flutter/material.dart';
+import '../../../core/theme/astryx_motion.dart';
 import '../../../core/theme/meowoirs_theme.dart';
 
-/// 4-Dot Editorial Pagination Indicator matching OnboardingPagination in OnboardingComponents.kt.
+/// Modern 4-dot editorial pagination indicator with morphing pill shapes.
+///
+/// The active dot stretches into an elongated pill with a soft accent glow,
+/// passed dots fade to a translucent accent, and upcoming dots stay neutral.
+/// All animations are finite so `pumpAndSettle` remains stable in tests.
 class OnboardingPagination extends StatelessWidget {
   const OnboardingPagination({
     super.key,
@@ -24,19 +29,33 @@ class OnboardingPagination extends StatelessWidget {
         final isSelected = step == currentStep;
         final isPassed = step < currentStep;
 
-        return AnimatedContainer(
-          duration: const Duration(milliseconds: 300),
-          curve: Curves.fastOutSlowIn,
-          margin: const EdgeInsets.symmetric(horizontal: 5),
-          height: 8,
-          width: isSelected ? 24 : 8,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(4),
-            color: isSelected
-                ? colors.orange
-                : isPassed
-                    ? colors.orange.withValues(alpha: 0.45)
-                    : colors.cardBorder,
+        return AnimatedScale(
+          duration: AstryxMotion.fastMax,
+          curve: Curves.easeOutBack,
+          scale: isSelected ? 1.12 : 1.0,
+          child: AnimatedContainer(
+            duration: AstryxMotion.fastMax,
+            curve: AstryxMotion.easeMove,
+            margin: const EdgeInsets.symmetric(horizontal: 5),
+            height: 8,
+            width: isSelected ? 28 : 8,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(4),
+              color: isSelected
+                  ? colors.orange
+                  : isPassed
+                        ? colors.orange.withValues(alpha: 0.45)
+                        : colors.cardBorder,
+              boxShadow: isSelected
+                  ? [
+                      BoxShadow(
+                        color: colors.orange.withValues(alpha: 0.35),
+                        blurRadius: 8,
+                        offset: const Offset(0, 2),
+                      ),
+                    ]
+                  : null,
+            ),
           ),
         );
       }),

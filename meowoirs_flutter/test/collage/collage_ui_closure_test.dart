@@ -655,16 +655,23 @@ void main() {
     });
 
     testWidgets(
-      'null launch date keeps free users in preview mode and unlocks immediately for premium',
+      'inactive release countdown keeps free users in preview mode and unlocks immediately for premium',
       (tester) async {
         final h = (await tester.runAsync(_makeHarness))!;
         _cleanup(tester, h);
+        // Explicitly-inactive feature: the production config now carries an
+        // activated official timestamp, so this test constructs the
+        // not-yet-activated variant deterministically.
+        final inactiveFeature = MeowoirsFeatureRegistry.collageFeature(
+          launchDateUtc: DateTime.utc(2026, 1, 1),
+          isActivatedInRelease: false,
+        );
         await tester.pumpWidget(
           h.app(
             home: const CollageScreen(),
             evaluation: EarlyAccessEngine(clock: () => DateTime.utc(2026))
                 .evaluate(
-                  feature: MeowoirsFeatureRegistry.collageFeature(),
+                  feature: inactiveFeature,
                   entitlementState: PremiumEntitlementState.free,
                 ),
           ),
@@ -678,7 +685,7 @@ void main() {
         expect(find.text('Save collage'), findsNothing);
         expect(await tester.runAsync(() => h.repo.getSavedCollages()), isEmpty);
 
-        // Premium unlocks editor immediately even when release timestamp is unset
+        // Premium unlocks editor immediately even when release countdown is inactive
         await tester.pumpWidget(const SizedBox.shrink());
         await tester.pumpAndSettle();
         await tester.pumpWidget(
@@ -686,7 +693,7 @@ void main() {
             home: const CollageScreen(useLegacyEditor: true),
             evaluation: EarlyAccessEngine(clock: () => DateTime.utc(2026))
                 .evaluate(
-                  feature: MeowoirsFeatureRegistry.collageFeature(),
+                  feature: inactiveFeature,
                   entitlementState: PremiumEntitlementState.premium,
                 ),
           ),

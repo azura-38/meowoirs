@@ -8,8 +8,10 @@
 ///   SharedPreferences or SQLite, so uninstall/reinstall, clearing app data,
 ///   clearing cache, creating profiles, switching devices, app updates, or
 ///   restoring backups cannot reset or regenerate a countdown.
-/// - [collageReleaseTimestampUtcIso] MUST remain `null` until the project owner
-///   explicitly announces Release readiness and provides the official timestamp.
+/// - [collageReleaseTimestampUtcIso] was activated on 2026-12-21 by explicit
+///   project-owner approval: the official window opens 22 December 2026,
+///   12:00 Europe/Istanbul and runs for exactly 90 days + 12 hours, after
+///   which the Collage system unlocks for everyone.
 ///
 /// TRUSTED TIME LIMITATION:
 /// - MEOWOIRS is strictly offline-first with no backend time server.
@@ -22,11 +24,14 @@ class CollageReleaseConfig {
   const CollageReleaseConfig._();
 
   /// Official UTC release timestamp (`COLLAGE_RELEASE_TIMESTAMP_UTC`) in strict
-  /// ISO-8601 UTC format (e.g. `'2027-01-15T12:00:00Z'`).
+  /// ISO-8601 UTC format.
   ///
-  /// Intentionally `null` (UNSET / INACTIVE) until explicit project-owner
-  /// approval for the Release build.
-  static const String? collageReleaseTimestampUtcIso = null;
+  /// ACTIVATED: 22 December 2026, 12:00 Europe/Istanbul == 09:00 UTC. The
+  /// 90-day + 12-hour early-access window opens at this instant; the feature
+  /// unlocks for everyone at [collageUnlockTimestampUtc]
+  /// (2027-03-22 21:00 UTC == 23 March 2027, 00:00 Istanbul).
+  static const String? collageReleaseTimestampUtcIso =
+      '2026-12-22T09:00:00Z';
 
   /// Official access duration (`COLLAGE_ACCESS_DURATION`): 90 days + 12 hours.
   static const Duration collageAccessDuration = Duration(days: 90, hours: 12);

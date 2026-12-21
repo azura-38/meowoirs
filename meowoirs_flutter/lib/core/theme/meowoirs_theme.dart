@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import 'astryx_page_transitions.dart';
 import 'package:flutter/services.dart';
 import 'meowoirs_colors.dart';
 import 'meowoirs_elevation.dart';
@@ -78,6 +80,12 @@ class MeowoirsTheme {
 
     return ThemeData(
       useMaterial3: true,
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: {
+          TargetPlatform.android: AstryxPageTransitions.builder,
+          TargetPlatform.iOS: AstryxPageTransitions.builder,
+        },
+      ),
       brightness: Brightness.light,
       colorScheme: lightColorScheme,
       scaffoldBackgroundColor: kCream,
@@ -156,6 +164,12 @@ class MeowoirsTheme {
 
     return ThemeData(
       useMaterial3: true,
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: {
+          TargetPlatform.android: AstryxPageTransitions.builder,
+          TargetPlatform.iOS: AstryxPageTransitions.builder,
+        },
+      ),
       brightness: Brightness.dark,
       colorScheme: darkColorScheme,
       scaffoldBackgroundColor: kDarkBg,

@@ -1716,7 +1716,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get collageTemplateVerticalStory => 'Storia verticale';
 
   @override
-  String get collageTemplatePolaroid => 'Polaroid';
+  String get collageTemplatePolaroid => 'Instant Frame';
 
   @override
   String get collageTemplateMemoryBoard => 'Bacheca ricordi';
@@ -1907,6 +1907,9 @@ class AppLocalizationsIt extends AppLocalizations {
   String get collageUiVignette => 'Vignettatura';
 
   @override
+  String get collageUiAngle => 'Angolo';
+
+  @override
   String get collageUiAddText => 'Aggiungi testo';
 
   @override
@@ -1996,4 +1999,135 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get collageUiBackground => 'Sfondo';
+
+  @override
+  String get collageStudioTitle => 'Studio di Collage';
+
+  @override
+  String get collageStudioHeroTitle =>
+      'I tuoi ricordi, splendidamente disposti';
+
+  @override
+  String get collageStudioHeroSubtitle =>
+      'Esplora stili editoriali curati e rendili tuoi.';
+
+  @override
+  String get collageStudioCreate => 'Crea collage';
+
+  @override
+  String get collageStudioExplore => 'Esplora stili';
+
+  @override
+  String get collageStudioFeaturedTitle => 'Stili in evidenza';
+
+  @override
+  String get collageStudioToolsTitle => 'Strumenti dello studio';
+
+  @override
+  String get collageStudioCatAll => 'Tutti';
+
+  @override
+  String get collageStudioCatEditorial => 'Editoriale';
+
+  @override
+  String get collageStudioCatLuxury => 'Lusso';
+
+  @override
+  String get collageStudioCatStory => 'Storia';
+
+  @override
+  String get collageStudioCatFilm => 'Pellicola';
+
+  @override
+  String get collageStudioCatMinimal => 'Minimalista';
+
+  @override
+  String get collageStudioCatTravel => 'Viaggi';
+
+  @override
+  String get collageStudioEditDesign => 'Modifica questo design';
+
+  @override
+  String get collageStudioDetailLayout => 'Layout';
+
+  @override
+  String get collageStudioDetailStyle => 'Stile';
+
+  @override
+  String get collageStudioDetailAbout => 'Informazioni';
+
+  @override
+  String get collageStudioDetailTechniques => 'Tecniche';
+
+  @override
+  String get collageStudioSampleNote =>
+      'Le anteprime usano foto campione incluse — le tue foto restano private.';
+
+  @override
+  String get collageStudioGroupPhoto => 'Foto';
+
+  @override
+  String get collageStudioGroupText => 'Testo';
+
+  @override
+  String get collageStudioGroupLayers => 'Livelli';
+
+  @override
+  String get collageStudioGroupBackground => 'Sfondo';
+
+  @override
+  String get collageStudioGroupCreative => 'Creativo';
+
+  @override
+  String get collageStudioGroupExport => 'Esporta';
+
+  @override
+  String get collageCountdownSecondsLabel => 'SECONDI';
+
+  @override
+  String get collageGalleryCountdownTitle => 'La grande rivelazione';
+
+  @override
+  String get collageGalleryFreeDesignBadge => 'GRATIS';
+
+  @override
+  String get collageGalleryPremiumDesignBadge => 'PREMIUM';
+
+  @override
+  String get collageGalleryAccessHint =>
+      '10 design sono gratuiti da modificare per sempre. Premium sblocca l\'intera collezione.';
+
+  @override
+  String get premiumUnlockDialogTitle => 'Sblocca la tua creatività';
+
+  @override
+  String get premiumUnlockDialogDescription =>
+      'Sblocca tutti i design collage e goditi l\'esperienza creativa MEOWOIRS completa.';
+
+  @override
+  String get premiumUnlockFeatureTemplates =>
+      'Tutti i modelli collage premium.';
+
+  @override
+  String get premiumUnlockFeatureLayouts => 'Layout creativi esclusivi.';
+
+  @override
+  String get premiumUnlockFeatureAdFree => 'Esperienza senza pubblicità.';
+
+  @override
+  String get premiumUnlockFeatureEarlyAccess =>
+      'Accesso immediato alle nuove funzionalità.';
+
+  @override
+  String get premiumUnlockFeatureBranding => 'Controlli di branding premium.';
+
+  @override
+  String get premiumUnlockExploreButton => 'Esplora Premium';
+
+  @override
+  String get premiumUnlockLaterButton => 'Forse più tardi';
+
+  @override
+  String get premiumUnlockCountdownCaption =>
+      'Oppure aspetta — tutti i design si sbloccano gratuitamente tra:';
 }

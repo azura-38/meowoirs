@@ -6,6 +6,7 @@ import '../../legal/legal_document.dart';
 import '../onboarding_state.dart';
 import '../widgets/onboarding_feature_card.dart';
 import '../widgets/privacy_lock_illustration.dart';
+import '../widgets/onboarding_stagger.dart';
 
 class OnboardingPage4 extends StatelessWidget {
   const OnboardingPage4({
@@ -50,7 +51,7 @@ class OnboardingPage4 extends StatelessWidget {
 
     return SingleChildScrollView(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-      child: Column(
+      child: OnboardingStagger(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           // Chapter Label

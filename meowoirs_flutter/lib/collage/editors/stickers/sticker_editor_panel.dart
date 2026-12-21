@@ -166,11 +166,11 @@ class StickerEditorPanel extends StatelessWidget {
                   blendTarget.id,
                   LayerOrderDirection.back,
                 ),
-                child: const Text('Back'),
+                child: Text(l10n?.collageUiBack ?? 'Back'),
               ),
               OutlinedButton(
                 onPressed: () => controller.duplicateLayer(blendTarget.id),
-                child: const Text('Duplicate'),
+                child: Text(l10n?.collageUiDuplicate ?? 'Duplicate'),
               ),
               OutlinedButton(
                 onPressed: () => controller.deleteLayer(blendTarget.id),

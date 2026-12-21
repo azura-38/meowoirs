@@ -121,9 +121,12 @@ class BackgroundEditorPanel extends StatelessWidget {
           const SizedBox(height: 8),
           Row(
             children: [
-              const SizedBox(
+              SizedBox(
                 width: 82,
-                child: Text('Angle', style: TextStyle(fontSize: 12)),
+                child: Text(
+                  l10n?.collageUiAngle ?? 'Angle',
+                  style: const TextStyle(fontSize: 12),
+                ),
               ),
               Expanded(
                 child: Slider(
