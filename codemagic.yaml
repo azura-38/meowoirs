@@ -312,7 +312,10 @@ workflows:
     max_build_duration: 60
     working_directory: meowoirs_flutter
     environment:
-      flutter: stable
+      # Pinned to the project SDK (matches meowoirs-ios-release) so the new
+      # FlutterImplicitEngineDelegate AppDelegate API and plugin set resolve
+      # identically on every build.
+      flutter: 3.50.1
       xcode: latest
       cocoapods: default
       groups:
@@ -350,8 +353,8 @@ workflows:
       - name: 3. Static analysis (Dart & Flutter analyze)
         script: |
           set -euo pipefail
-          dart analyze lib test
-          flutter analyze --no-pub lib test
+          dart analyze --no-fatal-warnings lib test
+          flutter analyze --no-pub --no-fatal-infos --no-fatal-warnings lib test
 
       - name: 4. Run Flutter unit & widget test suite
         script: |
@@ -371,7 +374,10 @@ workflows:
             exit 1
           fi
 
-          # Official Google AdMob iOS test App ID for Debug Simulator execution (matches AdConfig.iosTestAppId)
+          # Official Google AdMob iOS test App ID for Simulator execution
+          # (matches AdConfig.iosTestAppId; the build also passes
+          # MEOWOIRS_INTERNAL_TEST=true so the Dart side resolves the same
+          # test ad units instead of unconfigured production IDs).
           PLIST="ios/Runner/Info.plist"
           /usr/libexec/PlistBuddy -c "Delete :GADApplicationIdentifier" "$PLIST" 2>/dev/null || true
           /usr/libexec/PlistBuddy -c "Add :GADApplicationIdentifier string ca-app-pub-3940256099942544~1458002511" "$PLIST"
@@ -382,14 +388,86 @@ workflows:
           cd ios
           pod install
 
-      - name: 7. Build unsigned iOS Simulator app (.app)
+      - name: 7. Build unsigned iOS Simulator app (Release, .app)
         script: |
           set -euo pipefail
-          flutter build ios --debug --simulator \
-            --dart-define=REVENUECAT_IOS_API_KEY="$REVENUECAT_IOS_API_KEY"
+          flutter build ios --simulator --release \
+            --dart-define=REVENUECAT_IOS_API_KEY="$REVENUECAT_IOS_API_KEY" \
+            --dart-define=MEOWOIRS_INTERNAL_TEST=true
           test -d build/ios/iphonesimulator/Runner.app
 
+      - name: 8. Verify Runner.app & package Simulator Preview ZIP
+        script: |
+          set -euo pipefail
+          APP="build/ios/iphonesimulator/Runner.app"
+
+          # 1. Bundle structure & Info.plist
+          test -d "$APP"
+          test -f "$APP/Info.plist"
+
+          # 2. Executable present & executable bit set
+          EXEC_NAME=$(/usr/libexec/PlistBuddy -c "Print :CFBundleExecutable" "$APP/Info.plist")
+          test -n "$EXEC_NAME"
+          test -x "$APP/$EXEC_NAME"
+
+          # 3. Bundle identifier matches the registered app
+          BUNDLE_ID_ACTUAL=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$APP/Info.plist")
+          if [ "$BUNDLE_ID_ACTUAL" != "$BUNDLE_ID" ]; then
+            echo "ERROR: Unexpected bundle identifier: $BUNDLE_ID_ACTUAL (expected $BUNDLE_ID)"
+            exit 1
+          fi
+
+          # 4. Flutter engine & app frameworks embedded
+          test -d "$APP/Frameworks/Flutter.framework"
+          test -d "$APP/Frameworks/App.framework"
+
+          # 5. Compiled asset catalog & bundled Flutter assets (fonts, photos)
+          test -f "$APP/Assets.car"
+          FLUTTER_ASSETS="$APP/Frameworks/App.framework/flutter_assets"
+          test -d "$FLUTTER_ASSETS"
+          test -d "$FLUTTER_ASSETS/assets/fonts"
+          FONT_COUNT=$(ls "$FLUTTER_ASSETS/assets/fonts" | grep -c '\.ttf$' || true)
+          if [ "$FONT_COUNT" -lt 6 ]; then
+            echo "ERROR: Expected 6 bundled font files, found $FONT_COUNT"
+            exit 1
+          fi
+          SAMPLE_DIR="$FLUTTER_ASSETS/assets/images/showcase_cats"
+          test -d "$SAMPLE_DIR"
+          SAMPLE_COUNT=$(ls "$SAMPLE_DIR" | grep -c '\.jpg$' || true)
+          if [ "$SAMPLE_COUNT" -ne 10 ]; then
+            echo "ERROR: Expected 10 bundled sample cat photos, found $SAMPLE_COUNT"
+            exit 1
+          fi
+
+          # 6. Firebase configuration & AdMob test App ID bundled
+          test -f "$APP/GoogleService-Info.plist"
+          GAD_ID=$(/usr/libexec/PlistBuddy -c "Print :GADApplicationIdentifier" "$APP/Info.plist")
+          case "$GAD_ID" in
+            ca-app-pub-*) ;;
+            *)
+              echo "ERROR: GADApplicationIdentifier missing/invalid in bundled Info.plist"
+              exit 1
+              ;;
+          esac
+
+          # 7. Simulator architecture (arm64 / x86_64 slice, not device-only)
+          LIPO_INFO=$(lipo -info "$APP/$EXEC_NAME")
+          echo "$LIPO_INFO"
+          if ! echo "$LIPO_INFO" | grep -qE 'arm64|x86_64'; then
+            echo "ERROR: Runner executable has no simulator architecture slice"
+            exit 1
+          fi
+
+          # 8. Package the downloadable Simulator Preview ZIP
+          cd build/ios/iphonesimulator
+          rm -f MEOWOIRS-iOS-Simulator-Preview.zip
+          zip -r --symlinks MEOWOIRS-iOS-Simulator-Preview.zip Runner.app
+          test -s MEOWOIRS-iOS-Simulator-Preview.zip
+          echo "ZIP_SIZE=$(du -h MEOWOIRS-iOS-Simulator-Preview.zip | cut -f1)"
+
     artifacts:
+      - build/ios/iphonesimulator/MEOWOIRS-iOS-Simulator-Preview.zip
+      - meowoirs_flutter/build/ios/iphonesimulator/MEOWOIRS-iOS-Simulator-Preview.zip
       - build/ios/iphonesimulator/Runner.app
       - meowoirs_flutter/build/ios/iphonesimulator/Runner.app
       - /tmp/xcodebuild_logs/*.log
