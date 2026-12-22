@@ -2126,4 +2126,12 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String get premiumUnlockCountdownCaption =>
       'Of wacht — alle designs worden gratis ontgrendeld over:';
+
+  @override
+  String get premiumStorekitPreviewBadge =>
+      'StoreKit-voorbeeld — prijzen zijn simulator-testwaarden; aankopen zijn uitgeschakeld in deze preview-build.';
+
+  @override
+  String get premiumStorekitPreviewNotice =>
+      'Preview-build: aankopen zijn uitgeschakeld. Abonneren werkt in de App Store-versie.';
 }

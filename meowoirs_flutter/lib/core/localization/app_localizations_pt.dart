@@ -2129,4 +2129,12 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get premiumUnlockCountdownCaption =>
       'Ou espere — todos os designs desbloqueiam gratuitamente em:';
+
+  @override
+  String get premiumStorekitPreviewBadge =>
+      'Pré-visualização do StoreKit — os preços são valores de teste do simulador; as compras estão desativadas nesta versão de pré-visualização.';
+
+  @override
+  String get premiumStorekitPreviewNotice =>
+      'Versão de pré-visualização: as compras estão desativadas. Assinar funciona na versão da App Store.';
 }

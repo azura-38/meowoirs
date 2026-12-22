@@ -2139,4 +2139,12 @@ class AppLocalizationsPl extends AppLocalizations {
   @override
   String get premiumUnlockCountdownCaption =>
       'Albo poczekaj — wszystkie projekty odblokują się za darmo za:';
+
+  @override
+  String get premiumStorekitPreviewBadge =>
+      'Podgląd StoreKit — ceny są wartościami testowymi symulatora; zakupy są wyłączone w tej wersji podglądowej.';
+
+  @override
+  String get premiumStorekitPreviewNotice =>
+      'Wersja podglądowa: zakupy są wyłączone. Subskrypcja działa w wersji z App Store.';
 }

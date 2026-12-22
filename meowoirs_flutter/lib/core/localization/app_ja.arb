@@ -628,5 +628,7 @@
     "premiumUnlockFeatureBranding": "プレミアムブランディング設定。",
     "premiumUnlockExploreButton": "プレミアムを見る",
     "premiumUnlockLaterButton": "また後で",
-    "premiumUnlockCountdownCaption": "または待つ — すべてのデザインは以下の時間後に無料で解放されます："
+    "premiumUnlockCountdownCaption": "または待つ — すべてのデザインは以下の時間後に無料で解放されます：",
+    "premiumStorekitPreviewBadge": "StoreKitプレビュー — 価格はシミュレータのテスト値です。このプレビュービルドでは購入できません。",
+    "premiumStorekitPreviewNotice": "プレビュービルド：購入は無効です。App Store版ではサブスクライブできます。"
 }

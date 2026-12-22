@@ -8,6 +8,7 @@ import '../../core/localization/app_localizations.dart';
 import '../../core/theme/meowoirs_theme.dart';
 import '../../services/purchases/revenuecat_providers.dart';
 import '../../services/purchases/revenuecat_service.dart';
+import '../../services/purchases/storekit_preview_catalog.dart';
 import '../../widgets/meowoirs_card.dart';
 import '../legal/legal_document.dart';
 import '../legal/legal_document_viewer.dart';
@@ -131,6 +132,18 @@ class _PremiumPaywallScreenState extends ConsumerState<PremiumPaywallScreen> {
   Future<void> _handlePurchase(AppLocalizations l10n, Package package) async {
     final currentState = ref.read(revenueCatControllerProvider);
     if (currentState.isBusy || currentState.isPremiumActive) return;
+
+    // StoreKit preview packages are display-only: never start a real (or
+    // test) purchase and never grant a Premium entitlement from the preview
+    // catalog.
+    if (StoreKitPreviewCatalog.isPreviewPackage(package)) {
+      _showFeedback(
+        l10n.premiumStorekitPreviewNotice,
+        _PaywallFeedbackKind.info,
+        snackBarKey: const Key('premium_storekit_preview_snackbar'),
+      );
+      return;
+    }
 
     final outcome = await ref
         .read(revenueCatControllerProvider.notifier)
@@ -290,7 +303,9 @@ class _PremiumPaywallScreenState extends ConsumerState<PremiumPaywallScreen> {
     );
 
     final rcState = ref.watch(revenueCatControllerProvider);
-    final packages = rcState.availablePackages;
+    // Display packages: real RevenueCat packages, with the local StoreKit
+    // preview catalog as an internal-test-only fallback (simulator preview).
+    final packages = ref.watch(revenueCatDisplayPackagesProvider);
     final selectedPkg = _resolveSelectedPackage(packages);
     final isPremium = rcState.isPremiumActive;
 
@@ -1000,10 +1015,33 @@ class _PremiumPaywallScreenState extends ConsumerState<PremiumPaywallScreen> {
         ? PremiumPackageHelper.eligibleFreeTrialDays(selectedPkg)
         : null;
 
+    final isPreviewCatalogActive =
+        packages.isNotEmpty && StoreKitPreviewCatalog.isPreviewPackage(packages.first);
+
     return Column(
       key: const Key('premium_pricing_section'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        if (isPreviewCatalogActive)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Row(
+              key: const Key('premium_storekit_preview_banner'),
+              children: [
+                Icon(Icons.science_outlined, size: 15, color: colors.orange),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    l10n.premiumStorekitPreviewBadge,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: colors.textTertiary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
         Text(
           l10n.premiumChoosePlanTitle,
           style: Theme.of(context).textTheme.titleMedium?.copyWith(

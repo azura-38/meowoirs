@@ -628,5 +628,7 @@
     "premiumUnlockFeatureBranding": "Controlli di branding premium.",
     "premiumUnlockExploreButton": "Esplora Premium",
     "premiumUnlockLaterButton": "Forse più tardi",
-    "premiumUnlockCountdownCaption": "Oppure aspetta — tutti i design si sbloccano gratuitamente tra:"
+    "premiumUnlockCountdownCaption": "Oppure aspetta — tutti i design si sbloccano gratuitamente tra:",
+    "premiumStorekitPreviewBadge": "Anteprima StoreKit — i prezzi sono valori di test del simulatore; gli acquisti sono disattivati in questa build di anteprima.",
+    "premiumStorekitPreviewNotice": "Build di anteprima: gli acquisti sono disattivati. L'abbonamento funziona nella versione dell'App Store."
 }

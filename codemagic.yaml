@@ -402,6 +402,33 @@ workflows:
             --dart-define=MEOWOIRS_INTERNAL_TEST=true
           test -d build/ios/iphonesimulator/Runner.app
 
+      - name: 7b. Verify StoreKit preview configuration (scheme-bound)
+        script: |
+          set -euo pipefail
+          # The .storekit file backs Xcode-scheme StoreKit testing for the
+          # three premium subscription products...
+          STOREKIT_FILE="ios/Runner/MeowoirsStoreKitPreview.storekit"
+          test -f "$STOREKIT_FILE"
+          for product_id in \
+            com.limanex.meowoirs.premium.monthly \
+            com.limanex.meowoirs.premium.3months \
+            com.limanex.meowoirs.premium.6months; do
+            if ! grep -q "$product_id" "$STOREKIT_FILE"; then
+              echo "ERROR: StoreKit preview config is missing product $product_id"
+              exit 1
+            fi
+          done
+          # ...and the Runner scheme must reference it so Xcode runs use it.
+          SCHEME="ios/Runner.xcodeproj/xcshareddata/xcschemes/Runner.xcscheme"
+          test -f "$SCHEME"
+          if ! grep -q "MeowoirsStoreKitPreview.storekit" "$SCHEME"; then
+            echo "ERROR: Runner.xcscheme does not reference the StoreKit preview configuration"
+            exit 1
+          fi
+          # The build also carries MEOWOIRS_INTERNAL_TEST=true so the in-app
+          # preview catalog fallback (simctl-launched ZIP preview) is active.
+          echo "StoreKit preview configuration verified."
+
       - name: 8. Verify Runner.app & package Simulator Preview ZIP
         script: |
           set -euo pipefail

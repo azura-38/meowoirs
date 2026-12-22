@@ -628,5 +628,7 @@
     "premiumUnlockFeatureBranding": "Controles de marca premium.",
     "premiumUnlockExploreButton": "Explorar Premium",
     "premiumUnlockLaterButton": "Talvez depois",
-    "premiumUnlockCountdownCaption": "Ou espere — todos os designs desbloqueiam gratuitamente em:"
+    "premiumUnlockCountdownCaption": "Ou espere — todos os designs desbloqueiam gratuitamente em:",
+    "premiumStorekitPreviewBadge": "Pré-visualização do StoreKit — os preços são valores de teste do simulador; as compras estão desativadas nesta versão de pré-visualização.",
+    "premiumStorekitPreviewNotice": "Versão de pré-visualização: as compras estão desativadas. Assinar funciona na versão da App Store."
 }

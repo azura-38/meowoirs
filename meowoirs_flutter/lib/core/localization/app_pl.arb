@@ -628,5 +628,7 @@
     "premiumUnlockFeatureBranding": "Premium sterowanie znakiem firmowym.",
     "premiumUnlockExploreButton": "Poznaj Premium",
     "premiumUnlockLaterButton": "Może później",
-    "premiumUnlockCountdownCaption": "Albo poczekaj — wszystkie projekty odblokują się za darmo za:"
+    "premiumUnlockCountdownCaption": "Albo poczekaj — wszystkie projekty odblokują się za darmo za:",
+    "premiumStorekitPreviewBadge": "Podgląd StoreKit — ceny są wartościami testowymi symulatora; zakupy są wyłączone w tej wersji podglądowej.",
+    "premiumStorekitPreviewNotice": "Wersja podglądowa: zakupy są wyłączone. Subskrypcja działa w wersji z App Store."
 }

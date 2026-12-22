@@ -3887,6 +3887,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Or wait — every design unlocks for free in:'**
   String get premiumUnlockCountdownCaption;
+
+  /// No description provided for @premiumStorekitPreviewBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'StoreKit Preview — prices are simulator test values; purchases are disabled in this preview build.'**
+  String get premiumStorekitPreviewBadge;
+
+  /// No description provided for @premiumStorekitPreviewNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview build: purchases are disabled. Subscribe works in the App Store release.'**
+  String get premiumStorekitPreviewNotice;
 }
 
 class _AppLocalizationsDelegate

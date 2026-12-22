@@ -2107,4 +2107,12 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get premiumUnlockCountdownCaption =>
       'Ya da bekle — tüm tasarımlar şu süre sonra ücretsiz açılacak:';
+
+  @override
+  String get premiumStorekitPreviewBadge =>
+      'StoreKit Önizleme — fiyatlar simülatör test değerleridir; bu önizleme sürümünde satın almalar devre dışıdır.';
+
+  @override
+  String get premiumStorekitPreviewNotice =>
+      'Önizleme sürümü: satın almalar devre dışı. Abone olma App Store sürümünde çalışır.';
 }

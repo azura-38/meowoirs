@@ -628,5 +628,7 @@
     "premiumUnlockFeatureBranding": "Premium-Branding-Steuerung.",
     "premiumUnlockExploreButton": "Premium entdecken",
     "premiumUnlockLaterButton": "Vielleicht später",
-    "premiumUnlockCountdownCaption": "Oder warte — alle Designs werden kostenlos freigeschaltet in:"
+    "premiumUnlockCountdownCaption": "Oder warte — alle Designs werden kostenlos freigeschaltet in:",
+    "premiumStorekitPreviewBadge": "StoreKit-Vorschau — Preise sind Simulator-Testwerte; Käufe sind in diesem Preview-Build deaktiviert.",
+    "premiumStorekitPreviewNotice": "Preview-Build: Käufe sind deaktiviert. Abonnieren funktioniert in der App-Store-Version."
 }

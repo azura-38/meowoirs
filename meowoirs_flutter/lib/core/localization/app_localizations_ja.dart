@@ -2055,4 +2055,12 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get premiumUnlockCountdownCaption =>
       'または待つ — すべてのデザインは以下の時間後に無料で解放されます：';
+
+  @override
+  String get premiumStorekitPreviewBadge =>
+      'StoreKitプレビュー — 価格はシミュレータのテスト値です。このプレビュービルドでは購入できません。';
+
+  @override
+  String get premiumStorekitPreviewNotice =>
+      'プレビュービルド：購入は無効です。App Store版ではサブスクライブできます。';
 }

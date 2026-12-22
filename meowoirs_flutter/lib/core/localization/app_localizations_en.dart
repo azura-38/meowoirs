@@ -2114,4 +2114,12 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get premiumUnlockCountdownCaption =>
       'Or wait — every design unlocks for free in:';
+
+  @override
+  String get premiumStorekitPreviewBadge =>
+      'StoreKit Preview — prices are simulator test values; purchases are disabled in this preview build.';
+
+  @override
+  String get premiumStorekitPreviewNotice =>
+      'Preview build: purchases are disabled. Subscribe works in the App Store release.';
 }

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/legacy.dart';
 import 'package:purchases_flutter/purchases_flutter.dart';
 
 import 'revenuecat_service.dart';
+import 'storekit_preview_catalog.dart';
 
 /// Singleton [RevenueCatService] provider. Override in tests with an isolated
 /// [RevenueCatService] backed by an in-memory [RevenueCatClient].
@@ -115,6 +116,30 @@ final revenueCatAvailablePackagesProvider = Provider<List<Package>>((ref) {
   return ref.watch(
     revenueCatControllerProvider.select((s) => s.availablePackages),
   );
+});
+
+/// Whether the StoreKit preview catalog fallback may activate. Resolves the
+/// compile-time `MEOWOIRS_INTERNAL_TEST` flag restricted to iOS; overridable
+/// in tests to exercise the fallback wiring end to end.
+final storekitPreviewModeProvider = Provider<bool>((ref) {
+  return StoreKitPreviewCatalog.isPreviewMode;
+});
+
+/// Package list the Premium paywall displays.
+///
+/// Production and Android builds always show the real RevenueCat packages.
+/// In `MEOWOIRS_INTERNAL_TEST=true` iOS Simulator Preview builds, when real
+/// RevenueCat offerings resolve empty (no App Store products on a plain
+/// simulator), this falls back to the local [StoreKitPreviewCatalog] so the
+/// three subscription tiers remain visible. Preview packages are synthetic
+/// and can never be purchased — the paywall blocks them before touching
+/// RevenueCat.
+final revenueCatDisplayPackagesProvider = Provider<List<Package>>((ref) {
+  final real = ref.watch(revenueCatAvailablePackagesProvider);
+  if (!ref.watch(storekitPreviewModeProvider) || real.isNotEmpty) {
+    return real;
+  }
+  return StoreKitPreviewCatalog.previewPackages;
 });
 
 /// Whether a purchase or restore operation is currently in progress.

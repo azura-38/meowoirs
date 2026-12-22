@@ -1868,5 +1868,7 @@
     "premiumUnlockFeatureBranding": "Premium branding controls.",
     "premiumUnlockExploreButton": "Explore Premium",
     "premiumUnlockLaterButton": "Maybe Later",
-    "premiumUnlockCountdownCaption": "Or wait — every design unlocks for free in:"
+    "premiumUnlockCountdownCaption": "Or wait — every design unlocks for free in:",
+    "premiumStorekitPreviewBadge": "StoreKit Preview — prices are simulator test values; purchases are disabled in this preview build.",
+    "premiumStorekitPreviewNotice": "Preview build: purchases are disabled. Subscribe works in the App Store release."
 }

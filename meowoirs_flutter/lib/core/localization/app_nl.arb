@@ -628,5 +628,7 @@
     "premiumUnlockFeatureBranding": "Premium brandingbediening.",
     "premiumUnlockExploreButton": "Premium ontdekken",
     "premiumUnlockLaterButton": "Misschien later",
-    "premiumUnlockCountdownCaption": "Of wacht — alle designs worden gratis ontgrendeld over:"
+    "premiumUnlockCountdownCaption": "Of wacht — alle designs worden gratis ontgrendeld over:",
+    "premiumStorekitPreviewBadge": "StoreKit-voorbeeld — prijzen zijn simulator-testwaarden; aankopen zijn uitgeschakeld in deze preview-build.",
+    "premiumStorekitPreviewNotice": "Preview-build: aankopen zijn uitgeschakeld. Abonneren werkt in de App Store-versie."
 }
