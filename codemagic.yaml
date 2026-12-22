@@ -388,10 +388,16 @@ workflows:
           cd ios
           pod install
 
-      - name: 7. Build unsigned iOS Simulator app (Release, .app)
+      - name: 7. Build unsigned iOS Simulator app (Debug, .app)
         script: |
           set -euo pipefail
-          flutter build ios --simulator --release \
+          # Flutter rejects Release mode for simulator targets
+          # ("Release mode is not supported for simulators."), so the
+          # Simulator Preview uses a Debug, unsigned build. Debug mode also
+          # resolves AdConfig.iosDebugConfig (Google test ad units), matching
+          # the test GADApplicationIdentifier injected in step 5;
+          # MEOWOIRS_INTERNAL_TEST=true is kept for explicitness.
+          flutter build ios --simulator --debug --no-codesign \
             --dart-define=REVENUECAT_IOS_API_KEY="$REVENUECAT_IOS_API_KEY" \
             --dart-define=MEOWOIRS_INTERNAL_TEST=true
           test -d build/ios/iphonesimulator/Runner.app
