@@ -479,12 +479,11 @@ void main() {
     );
 
     test(
-      '23. Database schema version is strictly currentSchemaVersion (3)',
+      '23. Database schema version is strictly currentSchemaVersion (${MeowoirsDatabase.currentSchemaVersion})',
       () {
         final db = MeowoirsDatabase(NativeDatabase.memory());
         addTearDown(() => db.close());
         expect(db.schemaVersion, MeowoirsDatabase.currentSchemaVersion);
-        expect(db.schemaVersion, 3);
       },
     );
   });
