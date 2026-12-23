@@ -49,3 +49,7 @@ app.*.map.json
 /android/app/google-services.json
 /ios/Runner/GoogleService-Info.plist
 
+
+# CI-generated Firebase iOS options (real values from FIREBASE_IOS_CONFIG secret;
+# the committed *_template.dart carries only empty placeholders)
+lib/services/crashlytics/firebase_ios_options.dart

@@ -72,6 +72,46 @@ void main() {
     });
 
     test(
+      'FirebaseInitProvider stays removed and Firebase collection defaults stay disabled (consent-gated init)',
+      () {
+        final manifest = File(
+          'android/app/src/main/AndroidManifest.xml',
+        ).readAsStringSync();
+
+        // 1. The automatic Firebase init provider must stay removed so
+        //    FirebaseApp cannot exist before user consent.
+        final provider = RegExp(
+          r'<provider[^>]*com\.google\.firebase\.provider\.FirebaseInitProvider[^>]*tools:node="remove"',
+          dotAll: true,
+        );
+        expect(
+          provider.hasMatch(manifest),
+          isTrue,
+          reason:
+              'FirebaseInitProvider removal must be preserved: Firebase may '
+              'only initialize from Dart after Legal + diagnostics consent.',
+        );
+
+        // 2. Default data collection and Crashlytics collection stay OFF
+        //    until explicit consent.
+        expect(
+          RegExp(
+            r'android:name="firebase_data_collection_default_enabled"\s+android:value="false"',
+          ).hasMatch(manifest),
+          isTrue,
+          reason: 'firebase_data_collection_default_enabled must be false',
+        );
+        expect(
+          RegExp(
+            r'android:name="firebase_crashlytics_collection_enabled"\s+android:value="false"',
+          ).hasMatch(manifest),
+          isTrue,
+          reason: 'firebase_crashlytics_collection_enabled must be false',
+        );
+      },
+    );
+
+    test(
       'verified 16-digit AdMob publisher ID is used and old incorrect prefix is absent from active config',
       () {
         const legacyWrongPrefix =

@@ -4,6 +4,8 @@ import 'package:flutter/foundation.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 
+import 'firebase_ios_options.dart';
+
 /// Privacy-safe exception wrapper forwarded to Firebase Crashlytics so raw
 /// exception messages (which may contain file paths, SQL parameters, or
 /// user-entered strings) are never transmitted in crash or non-fatal payloads.
@@ -268,14 +270,35 @@ class CrashlyticsService {
       _isSupportedMobilePlatform &&
       _effectiveReleaseMode;
 
+  /// iOS: explicit consent-time options. The iOS bundle deliberately carries
+  /// NO GoogleService-Info.plist, so the FlutterFire plugin cannot call
+  /// `FirebaseApp.configure()` during plugin registration (pre-consent).
+  /// Options come from the CI-generated [FirebaseIOSOptions] and fail closed
+  /// (StateError) when absent — caught by the caller, never crashes the app.
+  ///
+  /// Android: `null` keeps the existing resource-based default
+  /// initialization (google-services.json / FirebaseInitProvider-removed
+  /// architecture) unchanged.
+  FirebaseOptions? _firebaseOptionsForCurrentPlatform() {
+    if (kIsWeb) return null;
+    if (Platform.isIOS) {
+      return FirebaseIOSOptions.current;
+    }
+    return null;
+  }
+
   Future<void> _performConsentGatedEnable() async {
     try {
       if (!_firebaseAppInitialized) {
         if (_firebaseInitializerOverride != null) {
           await _firebaseInitializerOverride!();
         } else if (Firebase.apps.isEmpty) {
-          // Will initialize if google-services.json / GoogleService-Info.plist is bundled
-          await Firebase.initializeApp();
+          // iOS: options-based init strictly after consent (no bundled
+          // GoogleService-Info.plist → no native auto-configuration).
+          // Android: default resource-based initialization is preserved.
+          await Firebase.initializeApp(
+            options: _firebaseOptionsForCurrentPlatform(),
+          );
         }
         _firebaseAppInitialized = true;
       }

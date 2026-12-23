@@ -58,35 +58,98 @@ workflows:
               ;;
           esac
 
-      - name: 2. Flutter setup & dependency installation (Flutter pub get)
+      - name: 2. Generate Firebase iOS Dart options (consent-gated init)
+        script: |
+          set -euo pipefail
+          # Privacy architecture: GoogleService-Info.plist is NEVER bundled
+          # into the iOS app (a bundled plist would make the FlutterFire
+          # firebase_core plugin call FirebaseApp.configure() during plugin
+          # registration, before Dart main() and before user consent).
+          # Instead, the plist from the FIREBASE_IOS_CONFIG secret is decoded
+          # here and its option values are written into the gitignored
+          # firebase_ios_options.dart consumed strictly AFTER consent.
+          # Values are never logged.
+          PLIST_TMP="$(mktemp)"
+          trap 'rm -f "$PLIST_TMP"' EXIT
+          echo "$FIREBASE_IOS_CONFIG" | base64 --decode > "$PLIST_TMP"
+          if [ ! -s "$PLIST_TMP" ]; then
+            echo "ERROR: Failed to decode GoogleService-Info.plist from FIREBASE_IOS_CONFIG"
+            exit 1
+          fi
+          if ! grep -q "com.limanex.meowoirs" "$PLIST_TMP"; then
+            echo "ERROR: Decoded Firebase configuration does not match com.limanex.meowoirs"
+            exit 1
+          fi
+          FIREBASE_API_KEY="$(/usr/libexec/PlistBuddy -c 'Print :API_KEY' "$PLIST_TMP")"
+          FIREBASE_APP_ID="$(/usr/libexec/PlistBuddy -c 'Print :GOOGLE_APP_ID' "$PLIST_TMP")"
+          FIREBASE_PROJECT_ID="$(/usr/libexec/PlistBuddy -c 'Print :PROJECT_ID' "$PLIST_TMP")"
+          FIREBASE_SENDER_ID="$(/usr/libexec/PlistBuddy -c 'Print :GCM_SENDER_ID' "$PLIST_TMP")"
+          FIREBASE_STORAGE_BUCKET="$(/usr/libexec/PlistBuddy -c 'Print :STORAGE_BUCKET' "$PLIST_TMP" 2>/dev/null || true)"
+          for var_name in \
+            FIREBASE_API_KEY \
+            FIREBASE_APP_ID \
+            FIREBASE_PROJECT_ID \
+            FIREBASE_SENDER_ID; do
+            if [ -z "$(eval "echo \$$var_name")" ]; then
+              echo "ERROR: Required Firebase option $var_name is missing"
+              exit 1
+            fi
+          done
+          cat > lib/services/crashlytics/firebase_ios_options.dart <<DART_EOF
+          // GENERATED DURING CI BUILD from FIREBASE_IOS_CONFIG - DO NOT EDIT OR COMMIT.
+          // iOS initializes Firebase strictly after Legal + diagnostics consent.
+          import 'package:firebase_core/firebase_core.dart';
+
+          class FirebaseIOSOptions {
+            FirebaseIOSOptions._();
+
+            static const String apiKey = '$FIREBASE_API_KEY';
+            static const String appId = '$FIREBASE_APP_ID';
+            static const String projectId = '$FIREBASE_PROJECT_ID';
+            static const String messagingSenderId = '$FIREBASE_SENDER_ID';
+            static const String storageBucket = '$FIREBASE_STORAGE_BUCKET';
+
+            static bool get isConfigured =>
+                apiKey.isNotEmpty &&
+                appId.isNotEmpty &&
+                projectId.isNotEmpty &&
+                messagingSenderId.isNotEmpty;
+
+            static FirebaseOptions get current {
+              if (!isConfigured) {
+                throw StateError(
+                  'Firebase iOS options are not configured.',
+                );
+              }
+              return FirebaseOptions(
+                apiKey: apiKey,
+                appId: appId,
+                messagingSenderId: messagingSenderId,
+                projectId: projectId,
+                storageBucket: storageBucket.isEmpty ? null : storageBucket,
+              );
+            }
+          }
+          DART_EOF
+          test -s lib/services/crashlytics/firebase_ios_options.dart
+          echo "Firebase iOS Dart options generated (values redacted)."
+
+      - name: 3. Flutter setup & dependency installation (Flutter pub get)
         script: |
           set -euo pipefail
           flutter --version
           flutter pub get
 
-      - name: 3. Static analysis (Dart & Flutter analyze)
+      - name: 4. Static analysis (Dart & Flutter analyze)
         script: |
           set -euo pipefail
           dart analyze --no-fatal-warnings lib test
           flutter analyze --no-pub --no-fatal-infos --no-fatal-warnings lib test
 
-      - name: 4. Run Flutter unit & widget test suite
+      - name: 5. Run Flutter unit & widget test suite
         script: |
           set -euo pipefail
           flutter test --no-pub
-
-      - name: 5. Restore Firebase iOS configuration
-        script: |
-          set -euo pipefail
-          echo "$FIREBASE_IOS_CONFIG" | base64 --decode > ios/Runner/GoogleService-Info.plist
-          if [ ! -s ios/Runner/GoogleService-Info.plist ]; then
-            echo "ERROR: Failed to decode non-empty ios/Runner/GoogleService-Info.plist"
-            exit 1
-          fi
-          if ! grep -q "com.limanex.meowoirs" ios/Runner/GoogleService-Info.plist; then
-            echo "ERROR: Decoded ios/Runner/GoogleService-Info.plist does not match com.limanex.meowoirs"
-            exit 1
-          fi
 
       - name: 6. Inject iOS AdMob App ID & Google SKAdNetworkItems into Info.plist for CI build
         script: |
@@ -241,24 +304,34 @@ workflows:
               ;;
           esac
 
-      - name: 2. Flutter setup & dependency installation (Flutter pub get)
+      - name: 2. Materialize Firebase iOS options stub (compile-time only)
+        script: |
+          set -euo pipefail
+          # The Android build never initializes Firebase on iOS, but the Dart
+          # compilation unit imports the (gitignored, CI-generated)
+          # firebase_ios_options.dart. Materialize the empty placeholder
+          # template so analysis/tests compile; it fails closed if ever used.
+          cp lib/services/crashlytics/firebase_ios_options_template.dart \
+             lib/services/crashlytics/firebase_ios_options.dart
+
+      - name: 3. Flutter setup & dependency installation (Flutter pub get)
         script: |
           set -euo pipefail
           flutter --version
           flutter pub get
 
-      - name: 3. Static analysis (Dart & Flutter analyze)
+      - name: 4. Static analysis (Dart & Flutter analyze)
         script: |
           set -euo pipefail
           dart analyze lib test
           flutter analyze --no-pub lib test
 
-      - name: 4. Run Flutter unit & widget test suite
+      - name: 5. Run Flutter unit & widget test suite
         script: |
           set -euo pipefail
           flutter test --no-pub
 
-      - name: 5. Restore Android Firebase configuration & existing release keystore
+      - name: 6. Restore Android Firebase configuration & existing release keystore
         script: |
           set -euo pipefail
           echo "$FIREBASE_ANDROID_CONFIG" | base64 --decode > android/app/google-services.json
@@ -279,13 +352,32 @@ workflows:
           fi
           echo "KEYSTORE_FILE=/tmp/meowoirs-release.keystore" >> "$CM_ENV"
 
-      - name: 6. Build signed Android Release AAB
+      - name: 7. Build signed Android Release AAB
         script: |
           set -euo pipefail
           test -s "$KEYSTORE_FILE"
           test -s android/app/google-services.json
           flutter build appbundle --release \
             --dart-define=REVENUECAT_ANDROID_API_KEY="$REVENUECAT_ANDROID_API_KEY"
+
+      - name: 8. Verify merged Release manifest Firebase privacy guards
+        script: |
+          set -euo pipefail
+          # The manifest merger must keep FirebaseInitProvider removed so
+          # FirebaseApp cannot exist before user consent (G1 CI guard).
+          MERGED="$(find build/app/intermediates -name 'AndroidManifest.xml' -ipath '*merged*' -ipath '*release*' | head -n 1)"
+          if [ -z "$MERGED" ] || [ ! -f "$MERGED" ]; then
+            echo "ERROR: Merged Release manifest not found"
+            exit 1
+          fi
+          echo "Inspecting merged manifest: $MERGED"
+          if grep -q "FirebaseInitProvider" "$MERGED"; then
+            echo "ERROR: FirebaseInitProvider is present in the merged Release manifest"
+            exit 1
+          fi
+          grep -q 'android:name="firebase_data_collection_default_enabled"' "$MERGED"
+          grep -q 'android:name="firebase_crashlytics_collection_enabled"' "$MERGED"
+          echo "Merged Release manifest Firebase privacy guards verified."
 
     artifacts:
       - meowoirs_flutter/build/app/outputs/bundle/release/app-release.aab
@@ -345,35 +437,98 @@ workflows:
               ;;
           esac
 
-      - name: 2. Dependency installation (Flutter pub get)
+      - name: 2. Generate Firebase iOS Dart options (consent-gated init)
+        script: |
+          set -euo pipefail
+          # Privacy architecture (same as meowoirs-ios-release): the iOS
+          # bundle carries NO GoogleService-Info.plist; option values from
+          # the FIREBASE_IOS_CONFIG secret are written into the gitignored
+          # firebase_ios_options.dart consumed strictly AFTER consent.
+          # Values are never logged.
+          PLIST_TMP="$(mktemp)"
+          trap 'rm -f "$PLIST_TMP"' EXIT
+          echo "$FIREBASE_IOS_CONFIG" | base64 --decode > "$PLIST_TMP"
+          if [ ! -s "$PLIST_TMP" ]; then
+            echo "ERROR: Failed to decode GoogleService-Info.plist from FIREBASE_IOS_CONFIG"
+            exit 1
+          fi
+          if ! grep -q "com.limanex.meowoirs" "$PLIST_TMP"; then
+            echo "ERROR: Decoded Firebase configuration does not match com.limanex.meowoirs"
+            exit 1
+          fi
+          FIREBASE_API_KEY="$(/usr/libexec/PlistBuddy -c 'Print :API_KEY' "$PLIST_TMP")"
+          FIREBASE_APP_ID="$(/usr/libexec/PlistBuddy -c 'Print :GOOGLE_APP_ID' "$PLIST_TMP")"
+          FIREBASE_PROJECT_ID="$(/usr/libexec/PlistBuddy -c 'Print :PROJECT_ID' "$PLIST_TMP")"
+          FIREBASE_SENDER_ID="$(/usr/libexec/PlistBuddy -c 'Print :GCM_SENDER_ID' "$PLIST_TMP")"
+          FIREBASE_STORAGE_BUCKET="$(/usr/libexec/PlistBuddy -c 'Print :STORAGE_BUCKET' "$PLIST_TMP" 2>/dev/null || true)"
+          for var_name in \
+            FIREBASE_API_KEY \
+            FIREBASE_APP_ID \
+            FIREBASE_PROJECT_ID \
+            FIREBASE_SENDER_ID; do
+            if [ -z "$(eval "echo \$$var_name")" ]; then
+              echo "ERROR: Required Firebase option $var_name is missing"
+              exit 1
+            fi
+          done
+          cat > lib/services/crashlytics/firebase_ios_options.dart <<DART_EOF
+          // GENERATED DURING CI BUILD from FIREBASE_IOS_CONFIG - DO NOT EDIT OR COMMIT.
+          // iOS initializes Firebase strictly after Legal + diagnostics consent.
+          import 'package:firebase_core/firebase_core.dart';
+
+          class FirebaseIOSOptions {
+            FirebaseIOSOptions._();
+
+            static const String apiKey = '$FIREBASE_API_KEY';
+            static const String appId = '$FIREBASE_APP_ID';
+            static const String projectId = '$FIREBASE_PROJECT_ID';
+            static const String messagingSenderId = '$FIREBASE_SENDER_ID';
+            static const String storageBucket = '$FIREBASE_STORAGE_BUCKET';
+
+            static bool get isConfigured =>
+                apiKey.isNotEmpty &&
+                appId.isNotEmpty &&
+                projectId.isNotEmpty &&
+                messagingSenderId.isNotEmpty;
+
+            static FirebaseOptions get current {
+              if (!isConfigured) {
+                throw StateError(
+                  'Firebase iOS options are not configured.',
+                );
+              }
+              return FirebaseOptions(
+                apiKey: apiKey,
+                appId: appId,
+                messagingSenderId: messagingSenderId,
+                projectId: projectId,
+                storageBucket: storageBucket.isEmpty ? null : storageBucket,
+              );
+            }
+          }
+          DART_EOF
+          test -s lib/services/crashlytics/firebase_ios_options.dart
+          echo "Firebase iOS Dart options generated (values redacted)."
+
+      - name: 3. Dependency installation (Flutter pub get)
         script: |
           set -euo pipefail
           flutter pub get
 
-      - name: 3. Static analysis (Dart & Flutter analyze)
+      - name: 4. Static analysis (Dart & Flutter analyze)
         script: |
           set -euo pipefail
           dart analyze --no-fatal-warnings lib test
           flutter analyze --no-pub --no-fatal-infos --no-fatal-warnings lib test
 
-      - name: 4. Run Flutter unit & widget test suite
+      - name: 5. Run Flutter unit & widget test suite
         script: |
           set -euo pipefail
           flutter test --no-pub
 
-      - name: 5. Restore Firebase iOS configuration & Simulator AdMob test App ID
+      - name: 6. Inject Simulator AdMob test App ID
         script: |
           set -euo pipefail
-          echo "$FIREBASE_IOS_CONFIG" | base64 --decode > ios/Runner/GoogleService-Info.plist
-          if [ ! -s ios/Runner/GoogleService-Info.plist ]; then
-            echo "ERROR: Failed to decode non-empty ios/Runner/GoogleService-Info.plist"
-            exit 1
-          fi
-          if ! grep -q "com.limanex.meowoirs" ios/Runner/GoogleService-Info.plist; then
-            echo "ERROR: Decoded ios/Runner/GoogleService-Info.plist does not match com.limanex.meowoirs"
-            exit 1
-          fi
-
           # Official Google AdMob iOS test App ID for Simulator execution
           # (matches AdConfig.iosTestAppId; the build also passes
           # MEOWOIRS_INTERNAL_TEST=true so the Dart side resolves the same
@@ -382,13 +537,13 @@ workflows:
           /usr/libexec/PlistBuddy -c "Delete :GADApplicationIdentifier" "$PLIST" 2>/dev/null || true
           /usr/libexec/PlistBuddy -c "Add :GADApplicationIdentifier string ca-app-pub-3940256099942544~1458002511" "$PLIST"
 
-      - name: 6. CocoaPods installation
+      - name: 7. CocoaPods installation
         script: |
           set -euo pipefail
           cd ios
           pod install
 
-      - name: 7. Build unsigned iOS Simulator app (Debug, .app)
+      - name: 8. Build unsigned iOS Simulator app (Debug, .app)
         script: |
           set -euo pipefail
           # Flutter rejects Release mode for simulator targets
@@ -402,7 +557,7 @@ workflows:
             --dart-define=MEOWOIRS_INTERNAL_TEST=true
           test -d build/ios/iphonesimulator/Runner.app
 
-      - name: 7b. Verify StoreKit preview configuration (scheme-bound)
+      - name: 8b. Verify StoreKit preview configuration (scheme-bound)
         script: |
           set -euo pipefail
           # The .storekit file backs Xcode-scheme StoreKit testing for the
@@ -429,7 +584,7 @@ workflows:
           # preview catalog fallback (simctl-launched ZIP preview) is active.
           echo "StoreKit preview configuration verified."
 
-      - name: 8. Verify Runner.app & package Simulator Preview ZIP
+      - name: 9. Verify Runner.app & package Simulator Preview ZIP
         script: |
           set -euo pipefail
           APP="build/ios/iphonesimulator/Runner.app"
