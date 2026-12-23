@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../domain/early_access/collage_access_policy.dart';
 import '../canvas/collage_canvas.dart';
 import '../controllers/collage_controller.dart';
 import '../core/collage_l10n.dart';
@@ -107,17 +108,65 @@ class _CollageEditorState extends State<CollageEditor> {
         initialState: restored,
       );
     }
+    if (_controller.isFreeLimitedMode) {
+      _activeTab = _EditorTab.photos;
+    }
     _savedStateSnapshot = _controller.state.serialize();
-    _controller.addListener(_syncDirtyFlag);
+    _controller.addListener(_syncControllerState);
   }
 
   @override
   void dispose() {
-    _controller.removeListener(_syncDirtyFlag);
+    _controller.removeListener(_syncControllerState);
     if (_ownsController) {
       _controller.dispose();
     }
     super.dispose();
+  }
+
+  void _syncControllerState() {
+    _syncDirtyFlag();
+    final tabFeature = _lockedFeatureForTab(_activeTab);
+    if (tabFeature != null && !_controller.canUseFeature(tabFeature)) {
+      if (mounted) {
+        setState(() => _activeTab = _EditorTab.photos);
+      } else {
+        _activeTab = _EditorTab.photos;
+      }
+    }
+  }
+
+  CollageEditorFeature? _lockedFeatureForTab(_EditorTab tab) {
+    return switch (tab) {
+      _EditorTab.layout => CollageEditorFeature.switchLayout,
+      _EditorTab.photos => null,
+      _EditorTab.text => null,
+      _EditorTab.background => CollageEditorFeature.backgroundControls,
+      _EditorTab.border => CollageEditorFeature.framesAndBorders,
+      _EditorTab.stickers => CollageEditorFeature.stickersAndDecorations,
+      _EditorTab.canvas => CollageEditorFeature.canvasAspectRatio,
+    };
+  }
+
+  bool _isTabLocked(_EditorTab tab) {
+    final feature = _lockedFeatureForTab(tab);
+    if (feature == null) return false;
+    return !_controller.canUseFeature(feature);
+  }
+
+  String? _resolveTargetPhotoLayerId(String? explicitId) {
+    if (explicitId != null &&
+        _controller.state.layers.any(
+          (l) => l.id == explicitId && l is PhotoLayer,
+        )) {
+      return explicitId;
+    }
+    final selected = _controller.state.selectedLayer;
+    if (selected is PhotoLayer) return selected.id;
+    return _controller.state.layers
+        .whereType<PhotoLayer>()
+        .firstOrNull
+        ?.id;
   }
 
   void _syncDirtyFlag() {
@@ -144,11 +193,8 @@ class _CollageEditorState extends State<CollageEditor> {
     if (inputs.isEmpty || !mounted) return;
 
     if (replaceSingle) {
-      final resolvedId = targetLayerId ?? _controller.state.selectedLayerId;
-      if (resolvedId != null &&
-          _controller.state.layers.any(
-            (l) => l.id == resolvedId && l is PhotoLayer,
-          )) {
+      final resolvedId = _resolveTargetPhotoLayerId(targetLayerId);
+      if (resolvedId != null) {
         _controller.replacePhoto(resolvedId, inputs.first);
         return;
       }
@@ -156,16 +202,19 @@ class _CollageEditorState extends State<CollageEditor> {
     _controller.addPhotos(inputs);
   }
 
-  Future<void> _pickFromMemories({bool replaceSingle = false}) async {
+  Future<void> _pickFromMemories({
+    bool replaceSingle = false,
+    String? targetLayerId,
+  }) async {
     if (widget.onPickFromMemories == null) return;
     final inputs = await widget.onPickFromMemories!(
       replaceSingle: replaceSingle,
     );
     if (inputs.isEmpty || !mounted) return;
     if (replaceSingle) {
-      final selected = _controller.state.selectedLayer;
-      if (selected is PhotoLayer) {
-        _controller.replacePhoto(selected.id, inputs.first);
+      final resolvedId = _resolveTargetPhotoLayerId(targetLayerId);
+      if (resolvedId != null) {
+        _controller.replacePhoto(resolvedId, inputs.first);
         return;
       }
     }
@@ -176,9 +225,13 @@ class _CollageEditorState extends State<CollageEditor> {
     if (widget.onSaveProject == null || _isSaving || _isExporting) return;
     setState(() => _isSaving = true);
     try {
+      await WidgetsBinding.instance.endOfFrame;
+      if (!mounted) return;
       await widget.onSaveProject!(_controller.state, _boundaryKey);
       _savedStateSnapshot = _controller.state.serialize();
       _syncDirtyFlag();
+    } catch (_) {
+      // Save callback already surfaced user feedback; keep dirty state intact.
     } finally {
       if (mounted) setState(() => _isSaving = false);
     }
@@ -322,11 +375,22 @@ class _CollageEditorState extends State<CollageEditor> {
                     controller: _controller,
                     repaintBoundaryKey: _boundaryKey,
                     isPreviewMode: _isPreview,
-                    isExporting: _isExporting,
+                    isExporting: _isExporting || _isSaving,
                     onRequestPhotoPick: (layerId) => _pickPhotos(
                       replaceSingle: true,
                       targetLayerId: layerId,
                     ),
+                    onLayerTapped: (layer) {
+                      if (_controller.isFreeLimitedMode) {
+                        if (layer is PhotoLayer &&
+                            _activeTab != _EditorTab.photos) {
+                          setState(() => _activeTab = _EditorTab.photos);
+                        } else if (layer is TextLayer &&
+                            _activeTab != _EditorTab.text) {
+                          setState(() => _activeTab = _EditorTab.text);
+                        }
+                      }
+                    },
                   ),
                 ),
                 if (!_isPreview) ...[
@@ -353,35 +417,71 @@ class _CollageEditorState extends State<CollageEditor> {
                       height: 62,
                       backgroundColor: CollageTheme.canvasBg,
                       selectedIndex: _activeTab.index,
-                      onDestinationSelected: (idx) =>
-                          setState(() => _activeTab = _EditorTab.values[idx]),
+                      onDestinationSelected: (idx) {
+                        final targetTab = _EditorTab.values[idx];
+                        final lockedFeature = _lockedFeatureForTab(targetTab);
+                        if (lockedFeature != null &&
+                            !_controller.canUseFeature(lockedFeature)) {
+                          _controller.requestFeature(lockedFeature);
+                          return;
+                        }
+                        setState(() => _activeTab = targetTab);
+                      },
                       destinations: [
                         NavigationDestination(
-                          icon: const Icon(Icons.grid_view),
+                          icon: _TabDestinationIcon(
+                            tab: _EditorTab.layout,
+                            icon: Icons.grid_view,
+                            isLocked: _isTabLocked(_EditorTab.layout),
+                          ),
                           label: l10n?.collageUiLayout ?? 'Layout',
                         ),
                         NavigationDestination(
-                          icon: const Icon(Icons.photo_library_outlined),
+                          icon: _TabDestinationIcon(
+                            tab: _EditorTab.photos,
+                            icon: Icons.photo_library_outlined,
+                            isLocked: _isTabLocked(_EditorTab.photos),
+                          ),
                           label: l10n?.collageUiPhotos ?? 'Photos',
                         ),
                         NavigationDestination(
-                          icon: const Icon(Icons.title),
+                          icon: _TabDestinationIcon(
+                            tab: _EditorTab.text,
+                            icon: Icons.title,
+                            isLocked: _isTabLocked(_EditorTab.text),
+                          ),
                           label: l10n?.collageUiText ?? 'Text',
                         ),
                         NavigationDestination(
-                          icon: const Icon(Icons.palette_outlined),
+                          icon: _TabDestinationIcon(
+                            tab: _EditorTab.background,
+                            icon: Icons.palette_outlined,
+                            isLocked: _isTabLocked(_EditorTab.background),
+                          ),
                           label: l10n?.collageUiBackground ?? 'Bg',
                         ),
                         NavigationDestination(
-                          icon: const Icon(Icons.border_style),
+                          icon: _TabDestinationIcon(
+                            tab: _EditorTab.border,
+                            icon: Icons.border_style,
+                            isLocked: _isTabLocked(_EditorTab.border),
+                          ),
                           label: l10n?.collageUiBorder ?? 'Border',
                         ),
                         NavigationDestination(
-                          icon: const Icon(Icons.emoji_emotions_outlined),
+                          icon: _TabDestinationIcon(
+                            tab: _EditorTab.stickers,
+                            icon: Icons.emoji_emotions_outlined,
+                            isLocked: _isTabLocked(_EditorTab.stickers),
+                          ),
                           label: l10n?.collageUiStickers ?? 'Stickers',
                         ),
                         NavigationDestination(
-                          icon: const Icon(Icons.aspect_ratio),
+                          icon: _TabDestinationIcon(
+                            tab: _EditorTab.canvas,
+                            icon: Icons.aspect_ratio,
+                            isLocked: _isTabLocked(_EditorTab.canvas),
+                          ),
                           label: l10n?.collageUiCanvas ?? 'Canvas',
                         ),
                       ],
@@ -422,6 +522,9 @@ class _CollageEditorState extends State<CollageEditor> {
             ? null
             : () => _pickFromMemories(),
         onReplacePhoto: () => _pickPhotos(replaceSingle: true),
+        onReplaceFromMemories: widget.onPickFromMemories == null
+            ? null
+            : () => _pickFromMemories(replaceSingle: true),
       ),
       _EditorTab.text => TextEditorPanel(controller: _controller),
       _EditorTab.background => BackgroundEditorPanel(
@@ -448,5 +551,47 @@ class _CollageEditorState extends State<CollageEditor> {
         ],
       ),
     };
+  }
+}
+
+class _TabDestinationIcon extends StatelessWidget {
+  const _TabDestinationIcon({
+    required this.tab,
+    required this.icon,
+    required this.isLocked,
+  });
+
+  final _EditorTab tab;
+  final IconData icon;
+  final bool isLocked;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!isLocked) {
+      return Icon(icon);
+    }
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Opacity(opacity: 0.6, child: Icon(icon)),
+        Positioned(
+          right: -6,
+          top: -4,
+          child: Container(
+            key: Key('collage_tab_lock_${tab.name}'),
+            padding: const EdgeInsets.all(1.5),
+            decoration: const BoxDecoration(
+              color: CollageTheme.canvasBg,
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              Icons.lock_rounded,
+              size: 11,
+              color: CollageTheme.accent,
+            ),
+          ),
+        ),
+      ],
+    );
   }
 }

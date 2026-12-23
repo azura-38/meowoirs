@@ -23,12 +23,91 @@ enum CollagePresetQuote {
   }
 }
 
+@immutable
+class CollageExportMetadata {
+  const CollageExportMetadata({
+    required this.width,
+    required this.height,
+    required this.byteLength,
+    required this.watermarked,
+    this.mimeType = 'image/png',
+    this.watermarkCorner,
+    this.exportedAt,
+  });
+
+  final int width;
+  final int height;
+  final int byteLength;
+  final bool watermarked;
+  final String mimeType;
+  final String? watermarkCorner;
+  final int? exportedAt;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'width': width,
+    'height': height,
+    'byteLength': byteLength,
+    'watermarked': watermarked,
+    'mimeType': mimeType,
+    if (watermarkCorner != null) 'watermarkCorner': watermarkCorner,
+    if (exportedAt != null) 'exportedAt': exportedAt,
+  };
+
+  String serialize() => jsonEncode(toJson());
+
+  static CollageExportMetadata? tryParse(String? raw) {
+    final trimmed = raw?.trim();
+    if (trimmed == null || trimmed.isEmpty) return null;
+    try {
+      final decoded = jsonDecode(trimmed);
+      if (decoded is! Map) return null;
+      return CollageExportMetadata(
+        width: (decoded['width'] as num?)?.toInt() ?? 0,
+        height: (decoded['height'] as num?)?.toInt() ?? 0,
+        byteLength: (decoded['byteLength'] as num?)?.toInt() ?? 0,
+        watermarked: (decoded['watermarked'] as bool?) ?? false,
+        mimeType: (decoded['mimeType'] as String?) ?? 'image/png',
+        watermarkCorner: decoded['watermarkCorner'] as String?,
+        exportedAt: (decoded['exportedAt'] as num?)?.toInt(),
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is CollageExportMetadata &&
+          runtimeType == other.runtimeType &&
+          width == other.width &&
+          height == other.height &&
+          byteLength == other.byteLength &&
+          watermarked == other.watermarked &&
+          mimeType == other.mimeType &&
+          watermarkCorner == other.watermarkCorner &&
+          exportedAt == other.exportedAt;
+
+  @override
+  int get hashCode => Object.hash(
+    width,
+    height,
+    byteLength,
+    watermarked,
+    mimeType,
+    watermarkCorner,
+    exportedAt,
+  );
+}
+
 /// Immutable data model representing a locally stored Memory Collage project.
 ///
 /// - [sourcePhotoUris] hold persistent app-private or existing memory photo
 ///   paths and NEVER trigger deletion of original device gallery files.
 /// - [exportedFilePath] points to a rendered PNG inside `<docsDir>/collages/`.
-/// - [includeTextOverlay] and [includeAppBranding] default to `false`.
+/// - [thumbnailFilePath] points to a lightweight preview PNG inside `<docsDir>/collages/`.
+/// - [watermarkCorner] preserves the corner placement (`topLeft`, `topRight`,
+///   `bottomLeft`, `bottomRight`) so Save, Download, and Share remain visually identical.
 @immutable
 class CollageProject {
   CollageProject({
@@ -47,6 +126,10 @@ class CollageProject {
     this.includeAppBranding = false,
     this.exportedFilePath,
     this.editorStateJson,
+    this.title = '',
+    this.thumbnailFilePath,
+    this.watermarkCorner,
+    this.exportMetadataJson,
   }) : sourcePhotoUris = List<String>.unmodifiable(sourcePhotoUris),
        sourceMemoryIds = List<String?>.unmodifiable(
          sourceMemoryIds.isEmpty
@@ -76,6 +159,13 @@ class CollageProject {
   final bool includeAppBranding;
   final String? exportedFilePath;
   final String? editorStateJson;
+  final String title;
+  final String? thumbnailFilePath;
+  final String? watermarkCorner;
+  final String? exportMetadataJson;
+
+  CollageExportMetadata? get exportMetadata =>
+      CollageExportMetadata.tryParse(exportMetadataJson);
 
   CollageTemplateDefinition get template =>
       CollageTemplateDefinition.byId(templateId);
@@ -233,6 +323,13 @@ class CollageProject {
     bool clearExportedFile = false,
     String? editorStateJson,
     bool clearEditorState = false,
+    String? title,
+    String? thumbnailFilePath,
+    bool clearThumbnailFile = false,
+    String? watermarkCorner,
+    bool clearWatermarkCorner = false,
+    String? exportMetadataJson,
+    bool clearExportMetadata = false,
   }) {
     final nextPhotoUris = sourcePhotoUris ?? this.sourcePhotoUris;
     final nextMemoryIds =
@@ -262,6 +359,16 @@ class CollageProject {
       editorStateJson: clearEditorState
           ? null
           : (editorStateJson ?? this.editorStateJson),
+      title: title ?? this.title,
+      thumbnailFilePath: clearThumbnailFile
+          ? null
+          : (thumbnailFilePath ?? this.thumbnailFilePath),
+      watermarkCorner: clearWatermarkCorner
+          ? null
+          : (watermarkCorner ?? this.watermarkCorner),
+      exportMetadataJson: clearExportMetadata
+          ? null
+          : (exportMetadataJson ?? this.exportMetadataJson),
     );
   }
 
@@ -282,6 +389,10 @@ class CollageProject {
       'includeAppBranding': includeAppBranding,
       'exportedFilePath': exportedFilePath,
       'editorStateJson': editorStateJson,
+      'title': title,
+      'thumbnailFilePath': thumbnailFilePath,
+      'watermarkCorner': watermarkCorner,
+      'exportMetadataJson': exportMetadataJson,
     };
   }
 
@@ -323,6 +434,10 @@ class CollageProject {
       includeAppBranding: (json['includeAppBranding'] as bool?) ?? false,
       exportedFilePath: json['exportedFilePath'] as String?,
       editorStateJson: json['editorStateJson'] as String?,
+      title: (json['title'] as String?) ?? '',
+      thumbnailFilePath: json['thumbnailFilePath'] as String?,
+      watermarkCorner: json['watermarkCorner'] as String?,
+      exportMetadataJson: json['exportMetadataJson'] as String?,
     );
   }
 
@@ -345,7 +460,11 @@ class CollageProject {
           memoryDateIso == other.memoryDateIso &&
           includeAppBranding == other.includeAppBranding &&
           exportedFilePath == other.exportedFilePath &&
-          editorStateJson == other.editorStateJson;
+          editorStateJson == other.editorStateJson &&
+          title == other.title &&
+          thumbnailFilePath == other.thumbnailFilePath &&
+          watermarkCorner == other.watermarkCorner &&
+          exportMetadataJson == other.exportMetadataJson;
 
   @override
   int get hashCode => Object.hash(
@@ -364,6 +483,10 @@ class CollageProject {
     includeAppBranding,
     exportedFilePath,
     editorStateJson,
+    title,
+    thumbnailFilePath,
+    watermarkCorner,
+    exportMetadataJson,
   );
 }
 

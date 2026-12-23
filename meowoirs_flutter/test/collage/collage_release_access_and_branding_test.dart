@@ -21,6 +21,7 @@ import 'package:meowoirs/data/repositories/drift_meowoirs_repository.dart';
 import 'package:meowoirs/data/repositories/preferences_repository.dart';
 import 'package:meowoirs/domain/early_access/early_access.dart';
 import 'package:meowoirs/features/collage/collage_screen.dart';
+import 'package:meowoirs/features/collage/showcase/collage_studio_showcase_screen.dart';
 import 'package:meowoirs/features/home/home_screen.dart';
 import 'package:meowoirs/features/settings/settings_screen.dart';
 import 'package:meowoirs/services/collage/collage_branding_renderer.dart';
@@ -539,45 +540,34 @@ void main() {
         expect(find.byTooltip('Save'), findsOneWidget);
         expect(find.text('Export'), findsOneWidget);
 
-        // 6. Free user inside 90d+12h window -> large countdown, examples, 9 templates, CTA, NO create/export
+        // 6. Free user inside 90d+12h window -> Free Limited Editor Mode:
+        // Replace Photo unlocked, all Premium tabs & branding locked
         await pumpCollage(
           entitlement: PremiumEntitlementState.free,
           clockUtc: DateTime.utc(2027, 1, 15, 6, 15),
           feature: activeFeature,
         );
-        expect(find.text('COLLAGE UNLOCKS IN'), findsOneWidget);
         expect(
-          find.byKey(const Key('collage_large_countdown_display')),
+          find.byKey(const Key('collage_free_replace_photo_button')),
           findsOneWidget,
         );
+        expect(find.byKey(const Key('collage_tab_lock_layout')), findsOneWidget);
         expect(
-          find.byKey(const Key('collage_local_unlock_timestamp')),
+          find.byKey(const Key('collage_tab_lock_background')),
           findsOneWidget,
         );
+        expect(find.byKey(const Key('collage_tab_lock_border')), findsOneWidget);
         expect(
-          find.byKey(const Key('collage_unlock_premium_button')),
+          find.byKey(const Key('collage_tab_lock_stickers')),
           findsOneWidget,
         );
-        final sixPhotoTemplate = find.byKey(
-          const Key('collage_template_six_photo'),
-        );
-        await tester.ensureVisible(sixPhotoTemplate);
-        await tester.pumpAndSettle();
-        expect(sixPhotoTemplate, findsOneWidget);
-        await tester.tap(sixPhotoTemplate);
-        await tester.pumpAndSettle();
-        await tester.scrollUntilVisible(
-          find.byKey(const Key('collage_preview_examples_section')),
-          200,
-          scrollable: find.byType(Scrollable).first,
-        );
-        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('collage_tab_lock_canvas')), findsOneWidget);
         expect(
-          find.byKey(const Key('collage_preview_examples_section')),
+          find.byKey(const Key('collage_editor_branding_locked_button')),
           findsOneWidget,
         );
-        expect(find.byTooltip('Save'), findsNothing);
-        expect(find.text('Export'), findsNothing);
+        expect(find.byTooltip('Save'), findsOneWidget);
+        expect(find.text('Export'), findsOneWidget);
 
         // 8b. Premium user inside 90d+12h window -> unlocked immediately, hides countdown
         await pumpCollage(
@@ -771,7 +761,7 @@ void main() {
             await tester.tap(btn);
             await tester.pump(const Duration(milliseconds: 300));
             await tester.pump(const Duration(milliseconds: 200));
-            expect(find.byType(CollageScreen), findsOneWidget);
+            expect(find.byType(CollageStudioShowcaseScreen), findsOneWidget);
           }
 
           await tester.pumpWidget(const SizedBox.shrink());
@@ -827,6 +817,9 @@ void main() {
                 recentMemoriesStreamProvider.overrideWith(
                   (_) => Stream.value(const []),
                 ),
+                savedCollagesStreamProvider.overrideWith(
+                  (_) => Stream.value(const []),
+                ),
                 collageRepositoryProvider.overrideWithValue(deps.collageRepo),
                 collageFeatureMetadataProvider.overrideWithValue(
                   MeowoirsFeatureRegistry.collageFeature(
@@ -874,13 +867,13 @@ void main() {
                   localizationsDelegates:
                       AppLocalizations.localizationsDelegates,
                   supportedLocales: AppLocalizations.supportedLocales,
-                  home: const CollageScreen(),
+                  home: const CollageStudioShowcaseScreen(),
                 ),
               ),
             );
             await tester.pump(const Duration(milliseconds: 200));
             expect(
-              find.byKey(const Key('collage_large_countdown_display')),
+              find.byKey(const Key('collage_studio_create_button')),
               findsOneWidget,
             );
             expect(tester.takeException(), isNull);

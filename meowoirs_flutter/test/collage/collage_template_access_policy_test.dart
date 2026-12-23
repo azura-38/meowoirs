@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 import 'package:meowoirs/collage/presets/editorial_templates.dart';
 import 'package:meowoirs/core/localization/app_localizations.dart';
 import 'package:meowoirs/core/theme/meowoirs_theme.dart';
-import 'package:meowoirs/domain/early_access/collage_template_access_policy.dart';
 import 'package:meowoirs/domain/early_access/early_access.dart';
 import 'package:meowoirs/features/collage/collage_screen.dart';
 import 'package:meowoirs/services/ads/ad_entitlement_state.dart';

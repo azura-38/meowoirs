@@ -263,7 +263,7 @@ void main() {
 
       final db3 = MeowoirsDatabase(NativeDatabase(dbFile));
       addTearDown(db3.close);
-      expect(db3.schemaVersion, 3);
+      expect(db3.schemaVersion, MeowoirsDatabase.currentSchemaVersion);
 
       final cats = await db3.catDao.watchAllCats().first;
       final memories = await db3.memoryDao.watchAllMemories().first;
@@ -274,7 +274,16 @@ void main() {
           .customSelect('PRAGMA table_info(collages)')
           .get();
       final cols = colRows.map((r) => r.read<String>('name')).toSet();
-      expect(cols, contains('editor_state_json'));
+      expect(
+        cols,
+        containsAll([
+          'editor_state_json',
+          'title',
+          'thumbnail_file_path',
+          'watermark_corner',
+          'export_metadata_json',
+        ]),
+      );
     });
 
     test('v2 -> v3 migration preserves existing Collages with null editorStateJson and supports empty DB', () async {

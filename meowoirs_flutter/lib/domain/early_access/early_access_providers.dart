@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../services/ads/ad_entitlement_state.dart';
 import '../../services/purchases/revenuecat_providers.dart';
+import 'collage_access_policy.dart';
 import 'early_access_engine.dart';
 import 'feature_access_metadata.dart';
 import 'feature_registry.dart';
@@ -51,4 +53,23 @@ final collageAccessEvaluationProvider = Provider<FeatureAccessEvaluation>((
 /// definite free user to [PremiumPaywallScreen], or `null` otherwise.
 final collagePaywallRouteProvider = Provider<String?>((ref) {
   return ref.watch(collageAccessEvaluationProvider).paywallRoutePath;
+});
+
+/// Centralized Free/Premium access policy for Collage Studio & Collage Editor.
+///
+/// Driven by RevenueCat's `premium` entitlement ([premiumEntitlementStateProvider])
+/// and synchronized with [collageAccessEvaluationProvider]. Automatically
+/// reacts whenever RevenueCat entitlement transitions (e.g., purchase, restore,
+/// or subscription expiration).
+final collageEditorAccessProvider = Provider<CollageEditorAccess>((ref) {
+  final accessEval = ref.watch(collageAccessEvaluationProvider);
+  final directEntitlement = ref.watch(premiumEntitlementStateProvider);
+  final effectiveEntitlement =
+      directEntitlement != PremiumEntitlementState.unknown
+          ? directEntitlement
+          : accessEval.entitlementState;
+  return CollageEditorAccess.fromEvaluation(
+    entitlementState: effectiveEntitlement,
+    accessEvaluation: accessEval,
+  );
 });

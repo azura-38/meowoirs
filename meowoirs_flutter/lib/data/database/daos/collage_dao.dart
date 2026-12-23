@@ -30,6 +30,10 @@ class CollageDao extends DatabaseAccessor<MeowoirsDatabase>
       includeAppBranding: entry.includeAppBranding,
       exportedFilePath: entry.exportedFilePath,
       editorStateJson: entry.editorStateJson,
+      title: entry.title,
+      thumbnailFilePath: entry.thumbnailFilePath,
+      watermarkCorner: entry.watermarkCorner,
+      exportMetadataJson: entry.exportMetadataJson,
       createdAt: entry.createdAt,
       updatedAt: entry.updatedAt,
     );
@@ -54,6 +58,10 @@ class CollageDao extends DatabaseAccessor<MeowoirsDatabase>
       includeAppBranding: Value(project.includeAppBranding),
       exportedFilePath: Value(project.exportedFilePath),
       editorStateJson: Value(project.editorStateJson),
+      title: Value(project.title),
+      thumbnailFilePath: Value(project.thumbnailFilePath),
+      watermarkCorner: Value(project.watermarkCorner),
+      exportMetadataJson: Value(project.exportMetadataJson),
       createdAt: Value(project.createdAt),
       updatedAt: Value(project.updatedAt),
     );
@@ -170,15 +178,25 @@ class CollageDao extends DatabaseAccessor<MeowoirsDatabase>
     return uris;
   }
 
-  /// Returns all non-empty exported PNG paths stored in `collages`.
+  /// Returns all non-empty exported PNG and thumbnail paths stored in `collages`.
   Future<List<String>> getAllExportedFilePaths() async {
     final query = selectOnly(collagesTable)
-      ..addColumns([collagesTable.exportedFilePath]);
+      ..addColumns([
+        collagesTable.exportedFilePath,
+        collagesTable.thumbnailFilePath,
+      ]);
     final rows = await query.get();
-    return rows
-        .map((row) => row.read(collagesTable.exportedFilePath))
-        .whereType<String>()
-        .where((path) => path.trim().isNotEmpty)
-        .toList();
+    final paths = <String>[];
+    for (final row in rows) {
+      final exported = row.read(collagesTable.exportedFilePath);
+      if (exported != null && exported.trim().isNotEmpty) {
+        paths.add(exported);
+      }
+      final thumb = row.read(collagesTable.thumbnailFilePath);
+      if (thumb != null && thumb.trim().isNotEmpty) {
+        paths.add(thumb);
+      }
+    }
+    return paths;
   }
 }

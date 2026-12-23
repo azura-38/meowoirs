@@ -278,11 +278,11 @@ void main() {
         await v1Db.close();
       }
 
-      // Step 2: Reopen with current MeowoirsDatabase (schemaVersion = 3)
+      // Step 2: Reopen with current MeowoirsDatabase (schemaVersion = 4)
       final upgradedDb = MeowoirsDatabase(NativeDatabase(dbFile));
       addTearDown(upgradedDb.close);
 
-      expect(upgradedDb.schemaVersion, 3);
+      expect(upgradedDb.schemaVersion, MeowoirsDatabase.currentSchemaVersion);
       final cats = await upgradedDb.catDao.watchAllCats().first;
       final memories = await upgradedDb.memoryDao.watchAllMemories().first;
       expect(cats.length, 1);

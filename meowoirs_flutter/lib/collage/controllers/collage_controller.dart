@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../domain/early_access/collage_access_policy.dart';
 import '../core/collage_types.dart';
 import '../layouts/layout_model.dart';
 import '../models/collage_layer.dart';
@@ -7,7 +8,8 @@ import '../models/collage_state.dart';
 
 /// Independent, UI-decoupled state controller for the MEOWOIRS Collage Editor.
 /// Manages layers, non-destructive photo transforms, dynamic layout switching,
-/// borders, backgrounds, and a full Undo/Redo history stack.
+/// borders, backgrounds, centralized Free/Premium permission enforcement,
+/// and a full Undo/Redo history stack.
 class CollageController extends ChangeNotifier {
   CollageController({
     List<CollagePhotoInput> initialPhotos = const [],
@@ -15,7 +17,10 @@ class CollageController extends ChangeNotifier {
     CollageAspectRatio initialAspectRatio = CollageAspectRatio.portrait45,
     String title = 'Meowoirs Collage',
     CollageState? initialState,
-  }) {
+    CollageEditorAccess access = const CollageEditorAccess.full(),
+    void Function(CollageEditorFeature feature)? onLockedFeatureAttempt,
+  }) : _access = access,
+       _onLockedFeatureAttempt = onLockedFeatureAttempt {
     _state =
         initialState ??
         _buildInitialState(
@@ -30,12 +35,66 @@ class CollageController extends ChangeNotifier {
   int _idSeed = 1;
 
   late CollageState _state;
+  CollageEditorAccess _access;
+  void Function(CollageEditorFeature feature)? _onLockedFeatureAttempt;
   final List<CollageState> _past = [];
   final List<CollageState> _future = [];
+  final Set<String> _removedTextIdsInFreeMode = <String>{};
   CollageState? _batchStartState;
   bool _batchMutated = false;
 
   CollageState get state => _state;
+  CollageEditorAccess get access => _access;
+  bool get isPremiumMode => _access.isPremium;
+  bool get isFreeLimitedMode => _access.isFreeLimited;
+  bool canUseFeature(CollageEditorFeature feature) =>
+      _access.canUseFeature(feature);
+
+  /// Updates the active Free/Premium access policy (e.g. when RevenueCat
+  /// entitlement changes mid-session). Preserves all existing canvas data.
+  void updateAccess(CollageEditorAccess nextAccess) {
+    if (_access == nextAccess) return;
+    _access = nextAccess;
+    if (nextAccess.isPremium) {
+      _removedTextIdsInFreeMode.clear();
+    }
+    notifyListeners();
+  }
+
+  /// Registers or updates the callback invoked whenever a locked feature is
+  /// attempted in Free mode.
+  void setOnLockedFeatureAttempt(
+    void Function(CollageEditorFeature feature)? callback,
+  ) {
+    _onLockedFeatureAttempt = callback;
+  }
+
+  /// Explicitly signals an attempt to access a locked feature from UI panels
+  /// (returns `true` if allowed, `false` if blocked and paywall callback fired).
+  bool requestFeature(CollageEditorFeature feature) => _requireFeature(feature);
+
+  bool _requireFeature(CollageEditorFeature feature) {
+    if (_access.canUseFeature(feature)) return true;
+    _onLockedFeatureAttempt?.call(feature);
+    return false;
+  }
+
+  CollageState _stripFreeRemovedTextLayers(CollageState source) {
+    if (_access.isPremium || _removedTextIdsInFreeMode.isEmpty) return source;
+    final filtered = source.layers
+        .where(
+          (l) => !(l is TextLayer && _removedTextIdsInFreeMode.contains(l.id)),
+        )
+        .toList();
+    if (filtered.length == source.layers.length) return source;
+    final selectionStillExists =
+        source.selectedLayerId != null &&
+        filtered.any((l) => l.id == source.selectedLayerId);
+    return source.copyWith(
+      layers: filtered,
+      clearSelection: !selectionStillExists,
+    );
+  }
   bool get canUndo =>
       _past.isNotEmpty || (_batchStartState != null && _batchMutated);
   bool get canRedo => _future.isNotEmpty;
@@ -138,7 +197,7 @@ class CollageController extends ChangeNotifier {
 
   void undo() {
     if (_batchStartState != null && _batchMutated) {
-      final start = _batchStartState!;
+      final start = _stripFreeRemovedTextLayers(_batchStartState!);
       _batchStartState = null;
       _batchMutated = false;
       _future.insert(0, _state);
@@ -150,7 +209,7 @@ class CollageController extends ChangeNotifier {
     _batchMutated = false;
     if (_past.isEmpty) return;
     _future.insert(0, _state);
-    _state = _past.removeLast();
+    _state = _stripFreeRemovedTextLayers(_past.removeLast());
     notifyListeners();
   }
 
@@ -159,7 +218,7 @@ class CollageController extends ChangeNotifier {
     _batchMutated = false;
     if (_future.isEmpty) return;
     _past.add(_state);
-    _state = _future.removeAt(0);
+    _state = _stripFreeRemovedTextLayers(_future.removeAt(0));
     notifyListeners();
   }
 
@@ -176,6 +235,7 @@ class CollageController extends ChangeNotifier {
     int? customWidth,
     int? customHeight,
   }) {
+    if (!_requireFeature(CollageEditorFeature.canvasAspectRatio)) return;
     _commit(
       _state.copyWith(
         aspectRatio: ratio,
@@ -187,6 +247,7 @@ class CollageController extends ChangeNotifier {
 
   /// Dynamically switch layout templates without losing selected photos or edits.
   void switchLayout(String newLayoutId) {
+    if (!_requireFeature(CollageEditorFeature.switchLayout)) return;
     final layout = LayoutEngine.byId(newLayoutId);
     final bg = _state.backgroundLayer;
     final existingPhotos = _state.layers.whereType<PhotoLayer>().toList();
@@ -265,10 +326,15 @@ class CollageController extends ChangeNotifier {
   }
 
   /// Add multiple photos non-destructively into empty slots first, then as freeform frames.
+  ///
+  /// In Free mode, only existing empty photo slots may be populated; attempting
+  /// to create new freeform photo layers is blocked and triggers the paywall.
   void addPhotos(List<CollagePhotoInput> inputs) {
     if (inputs.isEmpty) return;
+    if (!_requireFeature(CollageEditorFeature.replacePhoto)) return;
     final layers = List<CollageLayer>.from(_state.layers);
     String? lastId;
+    var mutated = false;
 
     for (final input in inputs) {
       final emptyIdx = layers.indexWhere((l) => l is PhotoLayer && !l.hasPhoto);
@@ -283,7 +349,11 @@ class CollageController extends ChangeNotifier {
           imageRotation: 0.0,
         );
         lastId = target.id;
+        mutated = true;
       } else {
+        if (!_requireFeature(CollageEditorFeature.addFreeformPhoto)) {
+          break;
+        }
         final added = PhotoLayer(
           id: _nextId('photo'),
           name: input.label,
@@ -299,29 +369,78 @@ class CollageController extends ChangeNotifier {
         );
         layers.add(added);
         lastId = added.id;
+        mutated = true;
       }
     }
 
-    _commit(_state.copyWith(layers: layers, selectedLayerId: lastId));
+    if (mutated) {
+      _commit(_state.copyWith(layers: layers, selectedLayerId: lastId));
+    }
   }
 
   /// Replaces the photo inside [layerId] while keeping the slot bounds and layer identity.
+  /// Allowed in both Free Limited Mode and Premium Mode.
   void replacePhoto(String layerId, CollagePhotoInput input) {
-    updatePhotoLayer(
-      layerId,
-      (current) => current.copyWith(
-        name: input.label,
-        imageUri: input.uri,
-        imageBytes: input.bytes,
-        panOffset: Offset.zero,
-        zoom: 1.0,
-        imageRotation: 0.0,
-        crop: const CropInsets(),
+    if (!_requireFeature(CollageEditorFeature.replacePhoto)) return;
+    var replaced = false;
+    final layers = _state.layers.map((layer) {
+      if (layer.id == layerId && layer is PhotoLayer) {
+        replaced = true;
+        return layer.copyWith(
+          name: input.label,
+          imageUri: input.uri,
+          imageBytes: input.bytes,
+          panOffset: Offset.zero,
+          zoom: 1.0,
+          imageRotation: 0.0,
+          crop: const CropInsets(),
+        );
+      }
+      return layer;
+    }).toList();
+    if (!replaced) return;
+    _commit(_state.copyWith(layers: layers, selectedLayerId: layerId));
+  }
+
+  /// Removes an existing [TextLayer] from the canvas.
+  ///
+  /// Allowed in both Free Limited Mode and Premium Mode. In Free mode, removed
+  /// text layers cannot be re-added (neither via [addTextLayer] nor [undo]).
+  bool removeTextLayer(String layerId) {
+    if (!_requireFeature(CollageEditorFeature.removeText)) return false;
+    final target = _state.layers.where((l) => l.id == layerId).firstOrNull;
+    if (target is! TextLayer) return false;
+
+    final remaining = _state.layers.where((l) => l.id != layerId).toList();
+    if (_access.isFreeLimited) {
+      _removedTextIdsInFreeMode.add(layerId);
+      for (var i = 0; i < _past.length; i++) {
+        _past[i] = _stripFreeRemovedTextLayers(_past[i]);
+      }
+      for (var i = 0; i < _future.length; i++) {
+        _future[i] = _stripFreeRemovedTextLayers(_future[i]);
+      }
+      _commit(
+        _state.copyWith(
+          layers: remaining,
+          clearSelection: _state.selectedLayerId == layerId,
+        ),
+        recordHistory: false,
+      );
+      return true;
+    }
+
+    _commit(
+      _state.copyWith(
+        layers: remaining,
+        clearSelection: _state.selectedLayerId == layerId,
       ),
     );
+    return true;
   }
 
   void swapPhotos(String layerIdA, String layerIdB) {
+    if (!_requireFeature(CollageEditorFeature.photoTransform)) return;
     if (layerIdA == layerIdB) return;
     final idxA = _state.layers.indexWhere(
       (l) => l.id == layerIdA && l is PhotoLayer,
@@ -368,6 +487,27 @@ class CollageController extends ChangeNotifier {
     PhotoLayer Function(PhotoLayer current) updater, {
     bool recordHistory = true,
   }) {
+    if (_access.isFreeLimited) {
+      final existing = _state.layers
+          .where((l) => l.id == layerId && l is PhotoLayer)
+          .cast<PhotoLayer>()
+          .firstOrNull;
+      var feature = CollageEditorFeature.photoTransform;
+      if (existing != null) {
+        final candidate = updater(existing);
+        if (candidate.adjustments != existing.adjustments) {
+          feature = CollageEditorFeature.photoFilters;
+        } else if (candidate.crop != existing.crop) {
+          feature = CollageEditorFeature.photoCrop;
+        } else if (candidate.locked != existing.locked ||
+            candidate.visible != existing.visible ||
+            candidate.opacity != existing.opacity) {
+          feature = CollageEditorFeature.layerManagement;
+        }
+      }
+      _requireFeature(feature);
+      return;
+    }
     final layers = _state.layers.map((layer) {
       if (layer.id == layerId && layer is PhotoLayer) {
         return updater(layer);
@@ -381,6 +521,7 @@ class CollageController extends ChangeNotifier {
     BackgroundLayer Function(BackgroundLayer bg) updater, {
     bool recordHistory = true,
   }) {
+    if (!_requireFeature(CollageEditorFeature.backgroundControls)) return;
     final layers = _state.layers.map((layer) {
       if (layer is BackgroundLayer) return updater(layer);
       return layer;
@@ -392,6 +533,7 @@ class CollageController extends ChangeNotifier {
     BorderConfig nextBorder, {
     bool recordHistory = true,
   }) {
+    if (!_requireFeature(CollageEditorFeature.framesAndBorders)) return;
     final layers = _state.layers.map((layer) {
       if (layer is PhotoLayer) {
         return layer.copyWith(
@@ -409,6 +551,7 @@ class CollageController extends ChangeNotifier {
   }
 
   String addTextLayer({String text = 'Meowoirs · Vol. 04'}) {
+    if (!_requireFeature(CollageEditorFeature.addText)) return '';
     final layer = TextLayer(id: _nextId('text'), text: text);
     _commit(
       _state.copyWith(
@@ -424,6 +567,7 @@ class CollageController extends ChangeNotifier {
     TextLayer Function(TextLayer current) updater, {
     bool recordHistory = true,
   }) {
+    if (!_requireFeature(CollageEditorFeature.editText)) return;
     final layers = _state.layers.map((layer) {
       if (layer.id == layerId && layer is TextLayer) return updater(layer);
       return layer;
@@ -432,6 +576,9 @@ class CollageController extends ChangeNotifier {
   }
 
   String addStickerLayer({required bool isEmoji, required String value}) {
+    if (!_requireFeature(CollageEditorFeature.stickersAndDecorations)) {
+      return '';
+    }
     final layer = StickerLayer(
       id: _nextId('sticker'),
       name: 'Sticker $value',
@@ -448,6 +595,9 @@ class CollageController extends ChangeNotifier {
   }
 
   String addShapeLayer(ShapeKind kind) {
+    if (!_requireFeature(CollageEditorFeature.stickersAndDecorations)) {
+      return '';
+    }
     final layer = ShapeLayer(
       id: _nextId('shape'),
       name: 'Shape ${kind.name}',
@@ -467,6 +617,7 @@ class CollageController extends ChangeNotifier {
     ShapeLayer Function(ShapeLayer current) updater, {
     bool recordHistory = true,
   }) {
+    if (!_requireFeature(CollageEditorFeature.stickersAndDecorations)) return;
     final layers = _state.layers.map((layer) {
       if (layer.id == layerId && layer is ShapeLayer) return updater(layer);
       return layer;
@@ -475,6 +626,7 @@ class CollageController extends ChangeNotifier {
   }
 
   void updateLayerBlendMode(String layerId, LayerBlendMode blendMode) {
+    if (!_requireFeature(CollageEditorFeature.layerManagement)) return;
     final layers = _state.layers.map((layer) {
       if (layer.id != layerId || layer.locked) return layer;
       return switch (layer) {
@@ -497,6 +649,7 @@ class CollageController extends ChangeNotifier {
     double? rotation,
     bool recordHistory = false,
   }) {
+    if (!_requireFeature(CollageEditorFeature.photoTransform)) return;
     final layers = _state.layers.map((layer) {
       if (layer.id != layerId || layer.locked) return layer;
       return switch (layer) {
@@ -535,6 +688,7 @@ class CollageController extends ChangeNotifier {
   }
 
   void duplicateLayer(String layerId) {
+    if (!_requireFeature(CollageEditorFeature.layerManagement)) return;
     final target = _state.layers.where((l) => l.id == layerId).firstOrNull;
     if (target == null || target is BackgroundLayer) return;
 
@@ -579,6 +733,17 @@ class CollageController extends ChangeNotifier {
     final target = _state.layers.where((l) => l.id == layerId).firstOrNull;
     if (target == null || target is BackgroundLayer) return;
 
+    if (target is TextLayer) {
+      removeTextLayer(layerId);
+      return;
+    }
+
+    if (target is PhotoLayer) {
+      if (!_requireFeature(CollageEditorFeature.photoDelete)) return;
+    } else {
+      if (!_requireFeature(CollageEditorFeature.layerManagement)) return;
+    }
+
     if (target is PhotoLayer && target.slotId != null) {
       updatePhotoLayer(
         layerId,
@@ -605,6 +770,7 @@ class CollageController extends ChangeNotifier {
   }
 
   void reorderLayer(String layerId, LayerOrderDirection direction) {
+    if (!_requireFeature(CollageEditorFeature.layerManagement)) return;
     final idx = _state.layers.indexWhere((l) => l.id == layerId);
     if (idx <= 0) return; // Index 0 is permanently BackgroundLayer.
     final layers = List<CollageLayer>.from(_state.layers);
@@ -622,6 +788,7 @@ class CollageController extends ChangeNotifier {
 
   /// Applies a cohesive film/color grading preset across all photo layers in one step.
   void applyFilmAdjustmentsToAll(PhotoAdjustments adjustments) {
+    if (!_requireFeature(CollageEditorFeature.photoFilters)) return;
     final layers = _state.layers.map((layer) {
       if (layer is PhotoLayer) {
         return layer.copyWith(adjustments: adjustments);
@@ -633,6 +800,7 @@ class CollageController extends ChangeNotifier {
 
   /// Rotates populated photo media across existing layout slots without losing crops or grades.
   void shufflePhotoSlots() {
+    if (!_requireFeature(CollageEditorFeature.photoTransform)) return;
     final populated = _state.layers
         .whereType<PhotoLayer>()
         .where((p) => p.hasPhoto)
@@ -662,6 +830,12 @@ class CollageController extends ChangeNotifier {
   }
 
   void restoreFromJson(String serialized) {
-    _commit(CollageState.deserialize(serialized));
+    if (!_requireFeature(CollageEditorFeature.changeTemplate)) return;
+    final nextState = CollageState.deserialize(serialized);
+    if (!_access.canOpenShowcaseState(nextState)) {
+      _onLockedFeatureAttempt?.call(CollageEditorFeature.changeTemplate);
+      return;
+    }
+    _commit(nextState);
   }
 }

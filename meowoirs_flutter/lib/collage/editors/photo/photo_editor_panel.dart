@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 
+import '../../../domain/early_access/collage_access_policy.dart';
 import '../../controllers/collage_controller.dart';
 import '../../core/collage_l10n.dart';
 import '../../core/collage_types.dart';
 import '../../models/collage_layer.dart';
+import '../../theme/collage_theme.dart';
 
 class PhotoEditorPanel extends StatelessWidget {
   const PhotoEditorPanel({
@@ -12,12 +14,14 @@ class PhotoEditorPanel extends StatelessWidget {
     required this.onPickPhotos,
     this.onPickFromMemories,
     this.onReplacePhoto,
+    this.onReplaceFromMemories,
   });
 
   final CollageController controller;
   final VoidCallback onPickPhotos;
   final VoidCallback? onPickFromMemories;
   final VoidCallback? onReplacePhoto;
+  final VoidCallback? onReplaceFromMemories;
 
   @override
   Widget build(BuildContext context) {
@@ -27,6 +31,150 @@ class PhotoEditorPanel extends StatelessWidget {
     final photoLayers = controller.state.layers
         .whereType<PhotoLayer>()
         .toList();
+
+    if (controller.isFreeLimitedMode) {
+      final activePhoto = photo ?? photoLayers.firstOrNull;
+      return ListView(
+        padding: const EdgeInsets.all(14),
+        children: [
+          if (photoLayers.length > 1) ...[
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (var i = 0; i < photoLayers.length; i++)
+                  ChoiceChip(
+                    key: Key('collage_free_slot_chip_$i'),
+                    label: Text('${l10n?.collageUiPhotos ?? 'Photo'} ${i + 1}'),
+                    selected: activePhoto?.id == photoLayers[i].id,
+                    onSelected: (_) =>
+                        controller.selectLayer(photoLayers[i].id),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 10),
+          ],
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              if (activePhoto != null && onReplacePhoto != null)
+                FilledButton.icon(
+                  key: const Key('collage_free_replace_photo_button'),
+                  onPressed: () {
+                    controller.selectLayer(activePhoto.id);
+                    onReplacePhoto!();
+                  },
+                  icon: const Icon(Icons.photo_camera_back_outlined, size: 18),
+                  label: Text(l10n?.collageUiReplace ?? 'Replace'),
+                ),
+              if (activePhoto != null && onReplaceFromMemories != null)
+                OutlinedButton.icon(
+                  key: const Key('collage_free_replace_memory_button'),
+                  onPressed: () {
+                    controller.selectLayer(activePhoto.id);
+                    onReplaceFromMemories!();
+                  },
+                  icon: const Icon(Icons.auto_stories_outlined, size: 18),
+                  label: Text(l10n?.collageUiMemories ?? 'Memories'),
+                ),
+              _LockedToolChip(
+                key: const Key('collage_locked_add_photos_button'),
+                label: l10n?.collageUiAddPhotos ?? 'Add Photos',
+                onTap: () => controller.requestFeature(
+                  CollageEditorFeature.addFreeformPhoto,
+                ),
+              ),
+              _LockedToolChip(
+                key: const Key('collage_locked_swap_button'),
+                label: l10n?.collageUiSwap ?? 'Swap',
+                onTap: () => controller.requestFeature(
+                  CollageEditorFeature.photoTransform,
+                ),
+              ),
+              _LockedToolChip(
+                key: const Key('collage_locked_remove_photo_button'),
+                label: l10n?.collageUiRemove ?? 'Remove',
+                onTap: () => controller.requestFeature(
+                  CollageEditorFeature.photoDelete,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              _LockedToolChip(
+                key: const Key('collage_locked_fit_mode'),
+                label: l10n?.collageUiCover ?? 'Cover',
+                onTap: () => controller.requestFeature(
+                  CollageEditorFeature.photoTransform,
+                ),
+              ),
+              _LockedToolChip(
+                key: const Key('collage_locked_zoom_control'),
+                label: l10n?.collageUiZoom ?? 'Zoom',
+                onTap: () => controller.requestFeature(
+                  CollageEditorFeature.photoTransform,
+                ),
+              ),
+              _LockedToolChip(
+                key: const Key('collage_locked_rotate_control'),
+                label: l10n?.collageUiRotate ?? 'Rotate',
+                onTap: () => controller.requestFeature(
+                  CollageEditorFeature.photoTransform,
+                ),
+              ),
+              _LockedToolChip(
+                key: const Key('collage_locked_crop_control'),
+                label: l10n?.collageUiCropTop ?? 'Crop',
+                onTap: () => controller.requestFeature(
+                  CollageEditorFeature.photoCrop,
+                ),
+              ),
+              _LockedToolChip(
+                key: const Key('collage_locked_filters_control'),
+                label: l10n?.collageUiBrightness ?? 'Brightness',
+                onTap: () => controller.requestFeature(
+                  CollageEditorFeature.photoFilters,
+                ),
+              ),
+              _LockedToolChip(
+                key: const Key('collage_locked_contrast_control'),
+                label: l10n?.collageUiContrast ?? 'Contrast',
+                onTap: () => controller.requestFeature(
+                  CollageEditorFeature.photoFilters,
+                ),
+              ),
+              _LockedToolChip(
+                key: const Key('collage_locked_saturation_control'),
+                label: l10n?.collageUiSaturation ?? 'Saturation',
+                onTap: () => controller.requestFeature(
+                  CollageEditorFeature.photoFilters,
+                ),
+              ),
+              _LockedToolChip(
+                key: const Key('collage_locked_warmth_control'),
+                label: l10n?.collageUiWarmth ?? 'Warmth',
+                onTap: () => controller.requestFeature(
+                  CollageEditorFeature.photoFilters,
+                ),
+              ),
+              _LockedToolChip(
+                key: const Key('collage_locked_vignette_control'),
+                label: l10n?.collageUiVignette ?? 'Vignette',
+                onTap: () => controller.requestFeature(
+                  CollageEditorFeature.photoFilters,
+                ),
+              ),
+            ],
+          ),
+        ],
+      );
+    }
+
     final otherSwappable = photo == null
         ? const <PhotoLayer>[]
         : photoLayers.where((p) => p.id != photo.id).toList();
@@ -286,6 +434,36 @@ class _SliderRow extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _LockedToolChip extends StatelessWidget {
+  const _LockedToolChip({
+    super.key,
+    required this.label,
+    required this.onTap,
+  });
+
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return OutlinedButton.icon(
+      onPressed: onTap,
+      style: OutlinedButton.styleFrom(
+        foregroundColor: Colors.white70,
+        side: BorderSide(color: CollageTheme.accent.withValues(alpha: 0.45)),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        visualDensity: VisualDensity.compact,
+      ),
+      icon: const Icon(
+        Icons.lock_rounded,
+        size: 14,
+        color: CollageTheme.accent,
+      ),
+      label: Text(label, style: const TextStyle(fontSize: 12)),
     );
   }
 }

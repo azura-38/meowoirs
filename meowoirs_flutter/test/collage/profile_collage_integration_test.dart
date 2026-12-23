@@ -17,6 +17,7 @@ import 'package:meowoirs/data/repositories/drift_meowoirs_repository.dart';
 import 'package:meowoirs/data/repositories/preferences_repository.dart';
 import 'package:meowoirs/domain/early_access/early_access.dart';
 import 'package:meowoirs/features/collage/collage_screen.dart';
+import 'package:meowoirs/features/collage/showcase/collage_studio_showcase_screen.dart';
 import 'package:meowoirs/features/collage/widgets/profile_collage_card.dart';
 import 'package:meowoirs/features/profile/profile_screen.dart';
 import 'package:meowoirs/services/purchases/revenuecat_providers.dart';
@@ -526,7 +527,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 250));
         await tester.pump(const Duration(milliseconds: 250));
 
-        expect(find.byType(CollageScreen), findsOneWidget);
+        expect(find.byType(CollageStudioShowcaseScreen), findsOneWidget);
       },
     );
 
@@ -626,7 +627,9 @@ void main() {
           findsOneWidget,
         );
         expect(find.byTooltip('Aç'), findsOneWidget);
-        expect(find.byTooltip('Kolajı sil'), findsNothing);
+        expect(find.byTooltip('Kolajı sil'), findsOneWidget);
+        expect(find.byTooltip('Galeriye kaydet'), findsOneWidget);
+        expect(find.byTooltip('Kolajı paylaş'), findsOneWidget);
       },
     );
 

@@ -20,6 +20,10 @@ class CollagesTable extends Table {
       boolean().withDefault(const Constant(false))();
   TextColumn get exportedFilePath => text().nullable()();
   TextColumn get editorStateJson => text().nullable()();
+  TextColumn get title => text().withDefault(const Constant(''))();
+  TextColumn get thumbnailFilePath => text().nullable()();
+  TextColumn get watermarkCorner => text().nullable()();
+  TextColumn get exportMetadataJson => text().nullable()();
   IntColumn get createdAt => integer()();
   IntColumn get updatedAt => integer()();
 

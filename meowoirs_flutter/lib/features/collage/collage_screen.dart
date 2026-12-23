@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,9 +8,9 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../collage/controllers/collage_controller.dart';
 import '../../collage/core/collage_types.dart';
-import '../../collage/export/collage_exporter.dart' as adv_exporter;
 import '../../collage/models/collage_layer.dart';
 import '../../collage/models/collage_state.dart';
+import '../../collage/presets/editorial_templates.dart';
 import '../../collage/theme/collage_theme.dart';
 import '../../collage/widgets/collage_editor.dart';
 import '../../core/localization/app_localizations.dart';
@@ -19,7 +20,7 @@ import '../../data/models/collage_template.dart';
 import '../../data/models/memory_photo_source.dart';
 import '../../data/providers/collage_providers.dart';
 import '../../data/providers/database_provider.dart';
-import '../../domain/early_access/collage_template_access_policy.dart';
+import '../../domain/early_access/collage_access_policy.dart';
 import '../../domain/early_access/early_access_providers.dart';
 import '../../domain/early_access/feature_access_metadata.dart';
 import '../../services/ads/ad_entitlement_state.dart';
@@ -32,6 +33,7 @@ import '../../services/photo_picker/local_photo_storage.dart';
 import '../../services/purchases/revenuecat_providers.dart';
 import '../../widgets/meowoirs_card.dart';
 import '../premium/premium_paywall_screen.dart';
+import 'showcase/collage_studio_showcase_screen.dart';
 import 'widgets/collage_canvas_preview.dart';
 import 'widgets/collage_locked_preview.dart';
 
@@ -60,6 +62,93 @@ void _showGalleryFeedback(
       ? l10n.collagePermissionDenied
       : l10n.collageGallerySaveFailed;
   _showCollageSnackBar(context, message);
+}
+
+/// Centralized, watermark-verified **Download to Device Gallery** action.
+/// Always validates live RevenueCat entitlement through [CollageExportService]
+/// so Free users never download an unwatermarked PNG.
+Future<CollageGallerySaveOutcome> _downloadVerifiedCollage(
+  BuildContext context,
+  WidgetRef ref,
+  CollageProject project,
+) async {
+  final l10n = AppLocalizations.of(context);
+  final editorAccess = ref.read(collageEditorAccessProvider);
+  final delivery = await ref
+      .read(collageExportServiceProvider)
+      .prepareVerifiedDeliveryFile(
+        project: project,
+        editorAccess: editorAccess,
+      );
+  if (!delivery.isReady || delivery.filePath == null) {
+    const failed = CollageGallerySaveOutcome(
+      status: CollageGallerySaveStatus.fileMissing,
+      errorMessage: 'Saved collage image could not be prepared for download.',
+    );
+    if (context.mounted) {
+      _showGalleryFeedback(context, l10n, failed);
+    }
+    return failed;
+  }
+
+  try {
+    final outcome = await ref
+        .read(collageGalleryServiceProvider)
+        .saveToGallery(pngFilePath: delivery.filePath!);
+    if (context.mounted) {
+      _showGalleryFeedback(context, l10n, outcome);
+    }
+    return outcome;
+  } finally {
+    await delivery.disposeTempIfNeeded();
+  }
+}
+
+/// Centralized, watermark-verified **Native Share Sheet** action.
+/// Always validates live RevenueCat entitlement through [CollageExportService]
+/// so Free users never share an unwatermarked PNG.
+Future<CollageShareOutcome> _shareVerifiedCollage(
+  BuildContext context,
+  WidgetRef ref,
+  CollageProject project,
+) async {
+  final l10n = AppLocalizations.of(context);
+  final editorAccess = ref.read(collageEditorAccessProvider);
+  final delivery = await ref
+      .read(collageExportServiceProvider)
+      .prepareVerifiedDeliveryFile(
+        project: project,
+        editorAccess: editorAccess,
+      );
+  if (!delivery.isReady || delivery.filePath == null) {
+    const failed = CollageShareOutcome(
+      status: CollageShareStatus.fileMissing,
+      errorMessage: 'Saved collage image could not be prepared for sharing.',
+    );
+    if (context.mounted) {
+      _showShareFeedback(context, l10n, failed);
+    }
+    return failed;
+  }
+
+  final subject = project.title.trim().isNotEmpty
+      ? project.title.trim()
+      : l10n.collageTitle;
+  final outcome = await ref
+      .read(collageShareServiceProvider)
+      .shareCollageFile(
+        pngFilePath: delivery.filePath!,
+        subject: subject,
+        isTemporaryFile: delivery.isTemporaryFile,
+      );
+  if (context.mounted) {
+    _showShareFeedback(context, l10n, outcome);
+  }
+  return outcome;
+}
+
+class _CollageSaveAbortedException implements Exception {
+  const _CollageSaveAbortedException();
 }
 
 class CollageScreen extends ConsumerStatefulWidget {
@@ -111,30 +200,51 @@ class _CollageScreenState extends ConsumerState<CollageScreen> {
     }
   }
 
+  void _handleLockedFeatureAttempt(CollageEditorFeature feature) {
+    if (!mounted) return;
+    _navigateToPaywall(context, CollageEditorAccess.premiumPaywallRoute);
+  }
+
   /// Builds the initial advanced-editor controller from an optional
-  /// prebuilt showcase state, falling back to a fresh default project.
+  /// prebuilt showcase state, falling back to a default Free or Premium
+  /// project depending on the live RevenueCat entitlement.
   ///
   /// SECURITY: the prebuilt state is re-validated against
-  /// [CollageTemplateAccessPolicy] and the CURRENT RevenueCat entitlement,
+  /// [CollageEditorAccess] and the CURRENT RevenueCat entitlement,
   /// so a premium-locked design cannot be smuggled into the editor by
   /// pushing `/collage` with a serialized showcase state. Non-premium
-  /// entitlement resolutions fail closed; the user simply gets a fresh
-  /// default project instead of the locked design.
+  /// entitlement resolutions fail closed.
   CollageController _buildControllerForShowcaseState() {
+    final editorAccess = ref.read(collageEditorAccessProvider);
     final rawJson = widget.initialEditorStateJson?.trim();
     if (rawJson != null && rawJson.isNotEmpty) {
       final loadResult = CollageState.tryDeserialize(rawJson);
-      if (loadResult.state != null) {
-        final entitlement = ref.read(premiumEntitlementStateProvider);
-        if (CollageTemplateAccessPolicy.canOpenShowcaseState(
-          state: loadResult.state!,
-          entitlementState: entitlement,
-        )) {
-          return CollageController(initialState: loadResult.state);
-        }
+      if (loadResult.state != null &&
+          editorAccess.canOpenShowcaseState(loadResult.state!)) {
+        return CollageController(
+          initialState: loadResult.state,
+          access: editorAccess,
+          onLockedFeatureAttempt: _handleLockedFeatureAttempt,
+        );
       }
     }
-    return CollageController();
+    if (editorAccess.isFreeLimited) {
+      final defaultFreeState = EditorialTemplateCatalog.featured.first
+          .buildSampleState();
+      final firstPhotoId = defaultFreeState.layers
+          .whereType<PhotoLayer>()
+          .firstOrNull
+          ?.id;
+      return CollageController(
+        initialState: defaultFreeState.copyWith(selectedLayerId: firstPhotoId),
+        access: editorAccess,
+        onLockedFeatureAttempt: _handleLockedFeatureAttempt,
+      );
+    }
+    return CollageController(
+      access: editorAccess,
+      onLockedFeatureAttempt: _handleLockedFeatureAttempt,
+    );
   }
 
   @override
@@ -174,7 +284,11 @@ class _CollageScreenState extends ConsumerState<CollageScreen> {
     } catch (_) {
       if (!mounted) return;
       if (!widget.useLegacyEditor && _advancedController == null) {
-        _advancedController = CollageController();
+        final editorAccess = ref.read(collageEditorAccessProvider);
+        _advancedController = CollageController(
+          access: editorAccess,
+          onLockedFeatureAttempt: _handleLockedFeatureAttempt,
+        );
       }
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
@@ -191,6 +305,7 @@ class _CollageScreenState extends ConsumerState<CollageScreen> {
   }
 
   CollageController _buildControllerForProject(CollageProject? project) {
+    final editorAccess = ref.read(collageEditorAccessProvider);
     if (project != null) {
       final rawJson = project.editorStateJson?.trim();
       if (rawJson != null && rawJson.isNotEmpty) {
@@ -205,7 +320,11 @@ class _CollageScreenState extends ConsumerState<CollageScreen> {
               );
             });
           }
-          return CollageController(initialState: loadResult.state);
+          return CollageController(
+            initialState: loadResult.state,
+            access: editorAccess,
+            onLockedFeatureAttempt: _handleLockedFeatureAttempt,
+          );
         }
         if (loadResult.isCorrupt) {
           WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -228,9 +347,14 @@ class _CollageScreenState extends ConsumerState<CollageScreen> {
       return CollageController(
         initialPhotos: inputs,
         initialLayoutId: layoutId,
+        access: editorAccess,
+        onLockedFeatureAttempt: _handleLockedFeatureAttempt,
       );
     }
-    return CollageController();
+    return CollageController(
+      access: editorAccess,
+      onLockedFeatureAttempt: _handleLockedFeatureAttempt,
+    );
   }
 
   String _mapLegacyTemplateToAdvancedLayout(CollageTemplateId id) =>
@@ -378,72 +502,151 @@ class _CollageScreenState extends ConsumerState<CollageScreen> {
 
   Future<CollageProject?> _saveAdvancedState(
     CollageState state, {
+    required GlobalKey boundaryKey,
     bool showFeedback = true,
   }) async {
     if (_advancedPersistenceInFlight) return null;
     _advancedPersistenceInFlight = true;
     try {
-      return await _saveAdvancedStateCore(state, showFeedback: showFeedback);
+      final saved = await _saveAdvancedStateCore(
+        state,
+        boundaryKey: boundaryKey,
+        showFeedback: showFeedback,
+      );
+      if (saved == null) {
+        throw const _CollageSaveAbortedException();
+      }
+      return saved;
     } finally {
       _advancedPersistenceInFlight = false;
     }
   }
 
+  /// Real Save pipeline:
+  /// 1. Validates Free/Premium access policy.
+  /// 2. Captures the final rendered collage PNG from [boundaryKey].
+  /// 3. Applies mandatory/configured MEOWOIRS watermark (persisting random corner).
+  /// 4. Atomically saves full PNG + thumbnail PNG to private `<docsDir>/collages/`.
+  /// 5. Persists metadata, paths, watermark status, and editor state to Drift/SQLite.
+  /// 6. Rolls back any newly created DB row/files on failure and surfaces real errors.
   Future<CollageProject?> _saveAdvancedStateCore(
     CollageState state, {
+    required GlobalKey boundaryKey,
     bool showFeedback = true,
   }) async {
     final l10n = AppLocalizations.of(context);
     final access = ref.read(collageAccessEvaluationProvider);
-    if (!access.canCreateNew) {
-      if (access.paywallRoutePath != null) {
-        _navigateToPaywall(context, access.paywallRoutePath!);
-      } else {
-        _message(
-          access.isEntitlementError
-              ? l10n.collageEntitlementError
-              : l10n.collageComingSoonDescription,
-        );
+    final editorAccess = ref.read(collageEditorAccessProvider);
+    final serialized = state.serialize();
+    if (!editorAccess.canPersistOrExportStateJson(serialized)) {
+      _navigateToPaywall(context, CollageEditorAccess.premiumPaywallRoute);
+      return null;
+    }
+
+    final exportService = ref.read(collageExportServiceProvider);
+    final capturedBytes = await exportService.captureBoundaryPng(
+      repaintBoundaryKey: boundaryKey,
+      targetMaxDimensionPx: CollageExportConfig.defaultTargetMaxDimensionPx,
+    );
+    if (!mounted) return null;
+    if (capturedBytes == null || capturedBytes.isEmpty) {
+      if (showFeedback) {
+        _message(l10n.collageExportFailed);
       }
       return null;
     }
 
+    final premiumShowBranding = ref.read(
+      collagePremiumBrandingPreferenceProvider,
+    );
+    final shouldBrand = editorAccess.shouldIncludeBranding(
+      premiumShowBrandingPreference: premiumShowBranding,
+    );
+
     final media = _collectSourceMedia(state);
     final mappedTemplate = _mapAdvancedLayoutToTemplate(state.layoutId);
-    final serialized = state.serialize();
+    final resolvedTitle = state.title.trim().isNotEmpty
+        ? state.title.trim()
+        : _templateName(l10n, mappedTemplate);
     final repo = ref.read(collageRepositoryProvider);
     final existing = _savedProject;
+    final createdFreshRow = existing == null;
 
-    final saved = existing == null
-        ? await repo.createCollage(
-            templateId: mappedTemplate,
-            sourcePhotoUris: media.uris,
-            sourceMemoryIds: media.memoryIds,
-            editorStateJson: serialized,
-            accessEvaluation: access,
-          )
-        : await repo.updateCollage(
-            existing.copyWith(
+    CollageProject draftProject;
+    try {
+      draftProject = existing == null
+          ? await repo.createCollage(
               templateId: mappedTemplate,
               sourcePhotoUris: media.uris,
               sourceMemoryIds: media.memoryIds,
+              includeAppBranding: shouldBrand,
               editorStateJson: serialized,
-              updatedAt: DateTime.now().millisecondsSinceEpoch,
-            ),
-            accessEvaluation: access,
-          );
+              title: resolvedTitle,
+              accessEvaluation: access,
+              editorAccess: editorAccess,
+            )
+          : await repo.updateCollage(
+              existing.copyWith(
+                templateId: mappedTemplate,
+                sourcePhotoUris: media.uris,
+                sourceMemoryIds: media.memoryIds,
+                includeAppBranding: shouldBrand,
+                editorStateJson: serialized,
+                title: resolvedTitle,
+                updatedAt: DateTime.now().millisecondsSinceEpoch,
+              ),
+              accessEvaluation: access,
+              editorAccess: editorAccess,
+            );
+    } catch (_) {
+      if (mounted && showFeedback) {
+        _message(l10n.collageExportFailed);
+      }
+      return null;
+    }
 
-    if (!mounted) return saved;
+    final exportOutcome = await exportService.exportPngBytesForProject(
+      project: draftProject.copyWith(includeAppBranding: shouldBrand),
+      pngBytes: capturedBytes,
+      accessEvaluation: access,
+      editorAccess: editorAccess,
+      includeBranding: shouldBrand,
+      enforceValidPhotoCount: false,
+      reuseExistingWatermarkCorner:
+          !createdFreshRow && existing.includeAppBranding == shouldBrand,
+    );
+
+    if (!exportOutcome.isSuccess ||
+        exportOutcome.exportedFilePath == null ||
+        exportOutcome.updatedProject == null) {
+      // Prevent orphan DB rows without a valid rendered image on new Save.
+      if (createdFreshRow) {
+        try {
+          await repo.deleteCollage(draftProject.id);
+        } catch (_) {}
+      }
+      if (mounted && showFeedback) {
+        _message(l10n.collageExportFailed);
+      }
+      return null;
+    }
+
+    final persisted = exportOutcome.updatedProject!;
+    if (!mounted) return persisted;
     setState(() {
-      _savedProject = saved;
+      _savedProject = persisted;
       _dirty = false;
     });
     if (showFeedback) {
       _message(l10n.collageSavedSuccess);
     }
-    return saved;
+    return persisted;
   }
 
+  /// Export / Download action from the editor:
+  /// Ensures the rendered, watermark-verified collage is saved in the app archive
+  /// (preserving the exact same watermark corner) and transfers it to the device
+  /// photo gallery (MEOWOIRS album).
   Future<CollageExportResult?> _exportAdvancedBoundary(
     CollageState state,
     GlobalKey boundaryKey,
@@ -452,63 +655,41 @@ class _CollageScreenState extends ConsumerState<CollageScreen> {
     _advancedPersistenceInFlight = true;
     try {
       final l10n = AppLocalizations.of(context);
-      final access = ref.read(collageAccessEvaluationProvider);
-      if (!access.canCreateNew) {
-        if (access.paywallRoutePath != null) {
-          _navigateToPaywall(context, access.paywallRoutePath!);
+      final saved = await _saveAdvancedStateCore(
+        state,
+        boundaryKey: boundaryKey,
+        showFeedback: false,
+      );
+      if (saved == null || saved.exportedFilePath == null || !mounted) {
+        if (mounted) {
+          _message(l10n.collageExportFailed);
         }
         return null;
       }
 
-      final saved = await _saveAdvancedStateCore(state, showFeedback: false);
-      if (saved == null || !mounted) return null;
-
-      final premiumShowBranding = ref.read(
-        collagePremiumBrandingPreferenceProvider,
-      );
-      final shouldBrand = CollageBrandingPolicy.shouldIncludeBranding(
-        entitlementState: access.entitlementState,
-        premiumShowBrandingPreference: premiumShowBranding,
-      );
-
-      final captured = await adv_exporter.CollageExporter.exportFromBoundary(
-        boundaryKey: boundaryKey,
-        state: state,
-        resolutionScale: 2.0,
-        maxDimensionPx: CollageExportConfig.defaultTargetMaxDimensionPx,
-        saveToGallery: false,
-        watermark: const adv_exporter.ExportWatermarkConfig(
-          mode: adv_exporter.ExportWatermarkMode.none,
-        ),
-      );
-      if (!mounted) return null;
-
-      final exportOutcome = await ref
+      final delivery = await ref
           .read(collageExportServiceProvider)
-          .exportPngBytesForProject(
-            project: saved.copyWith(includeAppBranding: shouldBrand),
-            pngBytes: captured.bytes,
-            accessEvaluation: access,
-            includeBranding: shouldBrand,
-            enforceValidPhotoCount: false,
+          .prepareVerifiedDeliveryFile(
+            project: saved,
+            editorAccess: ref.read(collageEditorAccessProvider),
           );
-
-      if (!mounted) return null;
-      if (!exportOutcome.isSuccess || exportOutcome.exportedFilePath == null) {
-        _message(l10n.collageExportFailed);
+      if (!delivery.isReady || delivery.filePath == null || !mounted) {
+        if (mounted) {
+          _message(l10n.collageExportFailed);
+        }
         return null;
       }
 
-      final finalBytes = exportOutcome.exportedBytes ?? captured.bytes;
-
-      setState(() {
-        _savedProject = exportOutcome.updatedProject;
-        _dirty = false;
-      });
-
-      final galleryOutcome = await ref
-          .read(collageGalleryServiceProvider)
-          .saveToGallery(pngFilePath: exportOutcome.exportedFilePath!);
+      late final CollageGallerySaveOutcome galleryOutcome;
+      late final Uint8List finalBytes;
+      try {
+        finalBytes = await File(delivery.filePath!).readAsBytes();
+        galleryOutcome = await ref
+            .read(collageGalleryServiceProvider)
+            .saveToGallery(pngFilePath: delivery.filePath!);
+      } finally {
+        await delivery.disposeTempIfNeeded();
+      }
 
       if (mounted) {
         if (galleryOutcome.isSuccess) {
@@ -521,17 +702,18 @@ class _CollageScreenState extends ConsumerState<CollageScreen> {
             '${l10n.collageExportSuccess} (${l10n.collagePermissionDenied})',
           );
         } else {
-          _message(l10n.collageExportSuccess);
+          _message(l10n.collageGallerySaveFailed);
         }
       }
 
+      final meta = saved.exportMetadata;
       return CollageExportResult(
         bytes: finalBytes,
-        width: exportOutcome.pixelWidth ?? captured.width,
-        height: exportOutcome.pixelHeight ?? captured.height,
+        width: meta?.width ?? 0,
+        height: meta?.height ?? 0,
         mimeType: 'image/png',
         savedGalleryPath: galleryOutcome.isSuccess
-            ? exportOutcome.exportedFilePath
+            ? saved.exportedFilePath
             : null,
       );
     } catch (_) {
@@ -773,6 +955,11 @@ class _CollageScreenState extends ConsumerState<CollageScreen> {
   }
 
   Future<void> _setPremiumBranding(bool showBranding) async {
+    final editorAccess = ref.read(collageEditorAccessProvider);
+    if (!editorAccess.canModifyBranding) {
+      _navigateToPaywall(context, CollageEditorAccess.premiumPaywallRoute);
+      return;
+    }
     try {
       await ref
           .read(preferencesRepositoryProvider)
@@ -815,6 +1002,17 @@ class _CollageScreenState extends ConsumerState<CollageScreen> {
         CollageTemplateId.polaroidInspired => l10n.collageTemplatePolaroid,
         CollageTemplateId.memoryBoard => l10n.collageTemplateMemoryBoard,
       };
+
+  void _openStudio() {
+    final router = GoRouter.maybeOf(context);
+    if (router != null) {
+      router.push('/collage/studio');
+    } else {
+      Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => const CollageStudioShowcaseScreen()),
+      );
+    }
+  }
 
   void _openArchive() {
     final router = GoRouter.maybeOf(context);
@@ -890,11 +1088,25 @@ class _CollageScreenState extends ConsumerState<CollageScreen> {
     final colors = context.meowoirsColors;
     final shapes = context.meowoirsShapes;
     final access = ref.watch(collageAccessEvaluationProvider);
+    final editorAccess = ref.watch(collageEditorAccessProvider);
     final premiumShowBranding = ref.watch(
       collagePremiumBrandingPreferenceProvider,
     );
 
-    if (!access.canCreateNew) {
+    if (_advancedController != null) {
+      _advancedController!.setOnLockedFeatureAttempt(
+        _handleLockedFeatureAttempt,
+      );
+      if (_advancedController!.access != editorAccess) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) {
+            _advancedController?.updateAccess(editorAccess);
+          }
+        });
+      }
+    }
+
+    if (widget.useLegacyEditor && !access.canCreateNew) {
       return Scaffold(
         backgroundColor: colors.cream,
         appBar: AppBar(
@@ -942,7 +1154,7 @@ class _CollageScreenState extends ConsumerState<CollageScreen> {
       final showFreeUnlockedBanner =
           access.availabilityStatus ==
               FeatureAvailabilityStatus.availableToEveryone &&
-          access.entitlementState != PremiumEntitlementState.premium;
+          !editorAccess.isPremium;
 
       final exportedPath = _savedProject?.exportedFilePath;
       final extraActions = <Widget>[
@@ -950,30 +1162,21 @@ class _CollageScreenState extends ConsumerState<CollageScreen> {
           key: const Key('collage_studio_entry_button'),
           tooltip: l10n.collageStudioTitle,
           icon: const Icon(Icons.auto_awesome_mosaic_outlined),
-          onPressed: () => context.push('/collage/studio'),
+          onPressed: _openStudio,
         ),
         IconButton(
           tooltip: l10n.collageMyCollages,
           icon: const Icon(Icons.photo_library_outlined),
           onPressed: _openArchive,
         ),
-        if (exportedPath != null)
+        if (_savedProject != null && exportedPath != null)
           IconButton(
             tooltip: l10n.collageShare,
             icon: const Icon(Icons.share_outlined),
-            onPressed: () async {
-              final outcome = await ref
-                  .read(collageShareServiceProvider)
-                  .shareCollageFile(
-                    pngFilePath: exportedPath,
-                    isTemporaryFile: false,
-                  );
-              if (context.mounted) {
-                _showShareFeedback(context, l10n, outcome);
-              }
-            },
+            onPressed: () =>
+                _shareVerifiedCollage(context, ref, _savedProject!),
           ),
-        if (access.entitlementState == PremiumEntitlementState.premium)
+        if (editorAccess.canModifyBranding)
           IconButton(
             key: const Key('collage_editor_branding_toggle'),
             tooltip: premiumShowBranding
@@ -986,6 +1189,30 @@ class _CollageScreenState extends ConsumerState<CollageScreen> {
               color: premiumShowBranding ? CollageTheme.accent : null,
             ),
             onPressed: () => _setPremiumBranding(!premiumShowBranding),
+          )
+        else
+          IconButton(
+            key: const Key('collage_editor_branding_locked_button'),
+            tooltip:
+                '${l10n.collageBrandingSettingTitle}: ${l10n.collageBrandingShow}',
+            icon: Stack(
+              clipBehavior: Clip.none,
+              children: const [
+                Icon(Icons.branding_watermark, color: CollageTheme.accent),
+                Positioned(
+                  right: -4,
+                  top: -3,
+                  child: Icon(
+                    Icons.lock_rounded,
+                    size: 11,
+                    color: CollageTheme.accent,
+                  ),
+                ),
+              ],
+            ),
+            onPressed: () => _handleLockedFeatureAttempt(
+              CollageEditorFeature.brandingControl,
+            ),
           ),
       ];
 
@@ -1009,8 +1236,8 @@ class _CollageScreenState extends ConsumerState<CollageScreen> {
           onPickPhotos: _pickAdvancedDevicePhotos,
           onPickFromMemories: _pickAdvancedMemoryPhotos,
           onPickBackgroundImage: _pickAdvancedBackgroundImage,
-          onSaveProject: (state, _) async {
-            await _saveAdvancedState(state);
+          onSaveProject: (state, boundaryKey) async {
+            await _saveAdvancedState(state, boundaryKey: boundaryKey);
           },
           onExportBoundary: _exportAdvancedBoundary,
           onDirtyChanged: (dirty) {
@@ -1462,13 +1689,84 @@ class _TemplateMiniature extends StatelessWidget {
 
 class CollageArchiveScreen extends ConsumerWidget {
   const CollageArchiveScreen({super.key});
+
+  void _openDetail(BuildContext context, CollageProject item) {
+    final router = GoRouter.maybeOf(context);
+    if (router != null) {
+      router.push('/collage/archive/${item.id}');
+    } else {
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => CollageDetailScreen(collageId: item.id),
+        ),
+      );
+    }
+  }
+
+  void _openEditor(BuildContext context, CollageProject item) {
+    final router = GoRouter.maybeOf(context);
+    if (router != null) {
+      router.push('/collage?collageId=${item.id}');
+    } else {
+      Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => CollageScreen(collageId: item.id)),
+      );
+    }
+  }
+
+  Future<bool> _confirmAndDelete(
+    BuildContext context,
+    WidgetRef ref,
+    AppLocalizations l10n,
+    CollageProject item,
+  ) async {
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.collageDeleteConfirmTitle),
+        content: Text(l10n.collageDeleteConfirmMessage),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(l10n.collageCancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(l10n.collageDelete),
+          ),
+        ],
+      ),
+    );
+    if (yes == true) {
+      await ref.read(collageRepositoryProvider).deleteCollage(item.id);
+      return true;
+    }
+    return false;
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    final colors = context.meowoirsColors;
     final projects = ref.watch(savedCollagesStreamProvider);
     final access = ref.watch(collageAccessEvaluationProvider);
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.collageMyCollages)),
+      backgroundColor: colors.cream,
+      appBar: AppBar(
+        backgroundColor: colors.cream,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        title: Text(
+          l10n.collageMyCollages,
+          key: const Key('saved_collages_title'),
+          style: TextStyle(
+            fontFamily: 'EB Garamond',
+            fontWeight: FontWeight.w600,
+            fontSize: 22,
+            color: colors.textPrimary,
+          ),
+        ),
+      ),
       body: projects.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (_, _) => Center(child: Text(l10n.memoriesErrorDesc)),
@@ -1477,15 +1775,41 @@ class CollageArchiveScreen extends ConsumerWidget {
                 child: Padding(
                   padding: const EdgeInsets.all(28),
                   child: Column(
+                    key: const Key('saved_collages_empty_state'),
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.photo_library_outlined, size: 52),
-                      const SizedBox(height: 12),
+                      Container(
+                        width: 72,
+                        height: 72,
+                        decoration: BoxDecoration(
+                          color: colors.cardBackground,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: colors.cardBorder),
+                        ),
+                        child: Icon(
+                          Icons.photo_library_outlined,
+                          size: 34,
+                          color: colors.orange,
+                        ),
+                      ),
+                      const SizedBox(height: 16),
                       Text(
                         l10n.collageEmptyArchive,
-                        style: Theme.of(context).textTheme.titleLarge,
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                          fontFamily: 'EB Garamond',
+                          fontWeight: FontWeight.w600,
+                          color: colors.textPrimary,
+                        ),
                       ),
-                      Text(l10n.collageEmptyArchiveSubtitle),
+                      const SizedBox(height: 6),
+                      Text(
+                        l10n.collageEmptyArchiveSubtitle,
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: colors.textSecondary,
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -1494,63 +1818,158 @@ class CollageArchiveScreen extends ConsumerWidget {
                 children: [
                   if (access.isSavedArchiveReadOnly)
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
                       child: Card(
                         key: const Key('collage_archive_readonly_notice'),
+                        color: colors.cardBackground,
                         child: ListTile(
-                          leading: const Icon(Icons.lock_outline),
-                          title: Text(l10n.collageReadOnlyArchiveNotice),
+                          leading: Icon(
+                            Icons.lock_outline,
+                            color: colors.orange,
+                          ),
+                          title: Text(
+                            l10n.collageReadOnlyArchiveNotice,
+                            style: TextStyle(color: colors.textPrimary),
+                          ),
                         ),
                       ),
                     ),
                   Expanded(
                     child: GridView.builder(
+                      key: const Key('saved_collages_grid'),
                       padding: const EdgeInsets.all(16),
                       gridDelegate:
                           const SliverGridDelegateWithFixedCrossAxisCount(
                             crossAxisCount: 2,
                             crossAxisSpacing: 12,
                             mainAxisSpacing: 12,
-                            childAspectRatio: .78,
+                            childAspectRatio: 0.78,
                           ),
                       itemCount: items.length,
                       itemBuilder: (context, i) {
                         final item = items[i];
-                        final path = item.exportedFilePath;
-                        final file = path == null ? null : File(path);
+                        final exportPath = item.exportedFilePath;
+                        final exportFile =
+                            exportPath == null || exportPath.trim().isEmpty
+                                ? null
+                                : File(exportPath);
+                        final hasExport =
+                            exportFile != null && exportFile.existsSync();
+                        final thumbPath = item.thumbnailFilePath;
+                        final thumbFile =
+                            thumbPath == null || thumbPath.trim().isEmpty
+                                ? null
+                                : File(thumbPath);
+                        final displayFile =
+                            (thumbFile != null && thumbFile.existsSync())
+                                ? thumbFile
+                                : (hasExport ? exportFile : null);
+                        final displayTitle = item.title.trim().isNotEmpty
+                            ? item.title.trim()
+                            : l10n.collageTitle;
+
                         return Card(
+                          key: Key('saved_collage_card_${item.id}'),
+                          color: colors.cardBackground,
                           clipBehavior: Clip.antiAlias,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                            side: BorderSide(color: colors.cardBorder),
+                          ),
                           child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
                               Expanded(
-                                child: file != null && file.existsSync()
-                                    ? Image.file(
-                                        file,
-                                        cacheWidth: 360,
-                                        fit: BoxFit.cover,
-                                        width: double.infinity,
-                                        errorBuilder: (_, _, _) => const Icon(
-                                          Icons.broken_image_outlined,
-                                          size: 48,
+                                child: InkWell(
+                                  key: Key('saved_collage_thumb_${item.id}'),
+                                  onTap: () => _openDetail(context, item),
+                                  child: Stack(
+                                    fit: StackFit.expand,
+                                    children: [
+                                      if (displayFile != null)
+                                        Image.file(
+                                          displayFile,
+                                          cacheWidth: 420,
+                                          fit: BoxFit.cover,
+                                          width: double.infinity,
+                                          errorBuilder: (_, _, _) => const Icon(
+                                            Icons.broken_image_outlined,
+                                            size: 48,
+                                          ),
+                                        )
+                                      else
+                                        const Center(
+                                          child: Icon(
+                                            Icons.broken_image_outlined,
+                                            size: 48,
+                                          ),
                                         ),
-                                      )
-                                    : const Center(
-                                        child: Icon(
-                                          Icons.broken_image_outlined,
-                                          size: 48,
+                                      if (item.includeAppBranding)
+                                        Positioned(
+                                          top: 6,
+                                          right: 6,
+                                          child: DecoratedBox(
+                                            key: Key(
+                                              'saved_collage_watermark_badge_${item.id}',
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: const Color(0xCC2D241E),
+                                              borderRadius:
+                                                  BorderRadius.circular(6),
+                                            ),
+                                            child: const Padding(
+                                              padding: EdgeInsets.symmetric(
+                                                horizontal: 6,
+                                                vertical: 2,
+                                              ),
+                                              child: Text(
+                                                'MEOWOIRS',
+                                                style: TextStyle(
+                                                  color: Color(0xFFFDFCF8),
+                                                  fontSize: 8.5,
+                                                  fontWeight: FontWeight.w700,
+                                                  letterSpacing: 0.6,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
                                         ),
-                                      ),
+                                    ],
+                                  ),
+                                ),
                               ),
                               Padding(
-                                padding: const EdgeInsets.all(8),
-                                child: Text(
-                                  MaterialLocalizations.of(context)
-                                      .formatShortDate(
-                                        DateTime.fromMillisecondsSinceEpoch(
-                                          item.createdAt,
-                                        ),
-                                      ),
-                                  style: Theme.of(context).textTheme.labelSmall,
+                                padding: const EdgeInsets.fromLTRB(8, 8, 8, 2),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      displayTitle,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .labelMedium
+                                          ?.copyWith(
+                                            fontWeight: FontWeight.w600,
+                                            color: colors.textPrimary,
+                                          ),
+                                    ),
+                                    Text(
+                                      MaterialLocalizations.of(context)
+                                          .formatShortDate(
+                                            DateTime.fromMillisecondsSinceEpoch(
+                                              item.createdAt,
+                                            ),
+                                          ),
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .labelSmall
+                                          ?.copyWith(
+                                            color: colors.textSecondary,
+                                          ),
+                                    ),
+                                  ],
                                 ),
                               ),
                               SingleChildScrollView(
@@ -1563,133 +1982,55 @@ class CollageArchiveScreen extends ConsumerWidget {
                                       visualDensity: VisualDensity.compact,
                                       iconSize: 20,
                                       icon: const Icon(Icons.open_in_new),
-                                      onPressed: () => context.push(
-                                        '/collage/archive/${item.id}',
-                                      ),
+                                      onPressed: () =>
+                                          _openDetail(context, item),
                                     ),
-                                    if (!access.isSavedArchiveReadOnly)
-                                      IconButton(
-                                        tooltip: l10n.collageEdit,
-                                        visualDensity: VisualDensity.compact,
-                                        iconSize: 20,
-                                        icon: const Icon(Icons.edit_outlined),
-                                        onPressed: () {
-                                          final router = GoRouter.maybeOf(
-                                            context,
-                                          );
-                                          if (router != null) {
-                                            router.push(
-                                              '/collage?collageId=${item.id}',
-                                            );
-                                          } else {
-                                            Navigator.of(context).push(
-                                              MaterialPageRoute(
-                                                builder: (_) => CollageScreen(
-                                                  collageId: item.id,
-                                                ),
-                                              ),
-                                            );
-                                          }
-                                        },
-                                      ),
+                                    IconButton(
+                                      tooltip: l10n.collageEdit,
+                                      visualDensity: VisualDensity.compact,
+                                      iconSize: 20,
+                                      icon: const Icon(Icons.edit_outlined),
+                                      onPressed: () =>
+                                          _openEditor(context, item),
+                                    ),
                                     IconButton(
                                       tooltip: l10n.collageShare,
                                       visualDensity: VisualDensity.compact,
                                       iconSize: 20,
                                       icon: const Icon(Icons.share_outlined),
-                                      onPressed:
-                                          file == null || !file.existsSync()
+                                      onPressed: !hasExport
                                           ? null
-                                          : () async {
-                                              final outcome = await ref
-                                                  .read(
-                                                    collageShareServiceProvider,
-                                                  )
-                                                  .shareCollageFile(
-                                                    pngFilePath: file.path,
-                                                    isTemporaryFile: false,
-                                                  );
-                                              if (context.mounted) {
-                                                _showShareFeedback(
-                                                  context,
-                                                  l10n,
-                                                  outcome,
-                                                );
-                                              }
-                                            },
+                                          : () => _shareVerifiedCollage(
+                                              context,
+                                              ref,
+                                              item,
+                                            ),
                                     ),
                                     IconButton(
                                       tooltip: l10n.collageSaveToGallery,
                                       visualDensity: VisualDensity.compact,
                                       iconSize: 20,
                                       icon: const Icon(Icons.download_outlined),
-                                      onPressed:
-                                          file == null || !file.existsSync()
+                                      onPressed: !hasExport
                                           ? null
-                                          : () async {
-                                              final outcome = await ref
-                                                  .read(
-                                                    collageGalleryServiceProvider,
-                                                  )
-                                                  .saveToGallery(
-                                                    pngFilePath: file.path,
-                                                  );
-                                              if (context.mounted) {
-                                                _showGalleryFeedback(
-                                                  context,
-                                                  l10n,
-                                                  outcome,
-                                                );
-                                              }
-                                            },
-                                    ),
-                                    if (!access.isSavedArchiveReadOnly)
-                                      IconButton(
-                                        tooltip: l10n.collageDelete,
-                                        visualDensity: VisualDensity.compact,
-                                        iconSize: 20,
-                                        icon: const Icon(Icons.delete_outline),
-                                        onPressed: () async {
-                                          final yes = await showDialog<bool>(
-                                            context: context,
-                                            builder: (context) => AlertDialog(
-                                              title: Text(
-                                                l10n.collageDeleteConfirmTitle,
-                                              ),
-                                              content: Text(
-                                                l10n.collageDeleteConfirmMessage,
-                                              ),
-                                              actions: [
-                                                TextButton(
-                                                  onPressed: () =>
-                                                      Navigator.pop(
-                                                        context,
-                                                        false,
-                                                      ),
-                                                  child: Text(
-                                                    l10n.collageCancel,
-                                                  ),
-                                                ),
-                                                FilledButton(
-                                                  onPressed: () =>
-                                                      Navigator.pop(
-                                                        context,
-                                                        true,
-                                                      ),
-                                                  child: Text(
-                                                    l10n.collageDelete,
-                                                  ),
-                                                ),
-                                              ],
+                                          : () => _downloadVerifiedCollage(
+                                              context,
+                                              ref,
+                                              item,
                                             ),
-                                          );
-                                          if (yes == true) {
-                                            await ref
-                                                .read(collageRepositoryProvider)
-                                                .deleteCollage(item.id);
-                                          }
-                                        },
+                                    ),
+                                    IconButton(
+                                      tooltip: l10n.collageDelete,
+                                      visualDensity: VisualDensity.compact,
+                                      iconSize: 20,
+                                      icon: const Icon(Icons.delete_outline),
+                                      onPressed: () => _confirmAndDelete(
+                                        context,
+                                        ref,
+                                        l10n,
+                                        item,
                                       ),
+                                    ),
                                   ],
                                 ),
                               ),
@@ -1710,11 +2051,27 @@ class CollageDetailScreen extends ConsumerWidget {
   const CollageDetailScreen({super.key, required this.collageId});
   final String collageId;
 
+  void _openFullscreenViewer(BuildContext context, File imageFile) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        fullscreenDialog: true,
+        builder: (_) => _CollageFullscreenViewer(imageFile: imageFile),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    final colors = context.meowoirsColors;
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.collagePreview)),
+      backgroundColor: colors.cream,
+      appBar: AppBar(
+        backgroundColor: colors.cream,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        title: Text(l10n.collagePreview),
+      ),
       body: FutureBuilder<CollageProject?>(
         future: ref.read(collageRepositoryProvider).getCollageById(collageId),
         builder: (context, snapshot) {
@@ -1728,79 +2085,189 @@ class CollageDetailScreen extends ConsumerWidget {
           final file = project.exportedFilePath == null
               ? null
               : File(project.exportedFilePath!);
+          final hasExport = file != null && file.existsSync();
+          final displayTitle = project.title.trim().isNotEmpty
+              ? project.title.trim()
+              : l10n.collageTitle;
+          final meta = project.exportMetadata;
+
           return ListView(
             padding: const EdgeInsets.all(16),
             children: [
-              if (file != null && file.existsSync())
-                Image.file(
-                  file,
-                  cacheWidth: 1440,
-                  fit: BoxFit.contain,
-                  errorBuilder: (_, _, _) =>
-                      CollageCanvasPreview(project: project),
-                )
-              else
-                CollageCanvasPreview(project: project),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(14),
+                child: hasExport
+                    ? GestureDetector(
+                        key: const Key('collage_detail_fullscreen_trigger'),
+                        onTap: () => _openFullscreenViewer(context, file),
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(
+                            minHeight: 220,
+                            maxHeight: 420,
+                          ),
+                          child: InteractiveViewer(
+                            key: const Key('collage_detail_interactive_viewer'),
+                            minScale: 1.0,
+                            maxScale: 4.0,
+                            child: Image.file(
+                              file,
+                              cacheWidth: 1440,
+                              fit: BoxFit.contain,
+                              errorBuilder: (_, _, _) =>
+                                  CollageCanvasPreview(project: project),
+                            ),
+                          ),
+                        ),
+                      )
+                    : CollageCanvasPreview(project: project),
+              ),
               const SizedBox(height: 16),
               Text(
-                MaterialLocalizations.of(context).formatShortDate(
-                  DateTime.fromMillisecondsSinceEpoch(project.createdAt),
+                displayTitle,
+                key: const Key('collage_detail_title'),
+                style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                  fontFamily: 'EB Garamond',
+                  fontWeight: FontWeight.w600,
+                  color: colors.textPrimary,
                 ),
               ),
-              const SizedBox(height: 12),
-              if (!ref
-                  .watch(collageAccessEvaluationProvider)
-                  .isSavedArchiveReadOnly)
-                OutlinedButton.icon(
-                  onPressed: () {
-                    final router = GoRouter.maybeOf(context);
-                    if (router != null) {
-                      router.push('/collage?collageId=${project.id}');
-                    } else {
-                      Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => CollageScreen(collageId: project.id),
-                        ),
-                      );
-                    }
-                  },
-                  icon: const Icon(Icons.edit_outlined),
-                  label: Text(l10n.collageEdit),
-                ),
+              const SizedBox(height: 4),
+              Wrap(
+                spacing: 10,
+                runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text(
+                    MaterialLocalizations.of(context).formatShortDate(
+                      DateTime.fromMillisecondsSinceEpoch(project.createdAt),
+                    ),
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: colors.textSecondary,
+                    ),
+                  ),
+                  if (meta != null && meta.width > 0 && meta.height > 0)
+                    Text(
+                      '${meta.width} × ${meta.height} px',
+                      key: const Key('collage_detail_dimensions'),
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: colors.textSecondary,
+                      ),
+                    ),
+                  if (project.includeAppBranding)
+                    Chip(
+                      key: const Key('collage_detail_watermark_chip'),
+                      visualDensity: VisualDensity.compact,
+                      label: const Text(
+                        'MEOWOIRS',
+                        style: TextStyle(fontSize: 11),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 14),
               OutlinedButton.icon(
-                onPressed: file == null || !file.existsSync()
+                onPressed: () {
+                  final router = GoRouter.maybeOf(context);
+                  if (router != null) {
+                    router.push('/collage?collageId=${project.id}');
+                  } else {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => CollageScreen(collageId: project.id),
+                      ),
+                    );
+                  }
+                },
+                icon: const Icon(Icons.edit_outlined),
+                label: Text(l10n.collageEdit),
+              ),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                onPressed: !hasExport
                     ? null
-                    : () async {
-                        final outcome = await ref
-                            .read(collageShareServiceProvider)
-                            .shareCollageFile(
-                              pngFilePath: file.path,
-                              isTemporaryFile: false,
-                            );
-                        if (context.mounted) {
-                          _showShareFeedback(context, l10n, outcome);
-                        }
-                      },
+                    : () => _shareVerifiedCollage(context, ref, project),
                 icon: const Icon(Icons.share_outlined),
                 label: Text(l10n.collageShare),
               ),
+              const SizedBox(height: 8),
               OutlinedButton.icon(
-                onPressed: file == null || !file.existsSync()
+                onPressed: !hasExport
                     ? null
-                    : () async {
-                        final outcome = await ref
-                            .read(collageGalleryServiceProvider)
-                            .saveToGallery(pngFilePath: file.path);
-                        if (context.mounted) {
-                          _showGalleryFeedback(context, l10n, outcome);
-                        }
-                      },
+                    : () => _downloadVerifiedCollage(context, ref, project),
                 icon: const Icon(Icons.download_outlined),
                 label: Text(l10n.collageSaveToGallery),
+              ),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                key: const Key('collage_detail_delete_button'),
+                onPressed: () async {
+                  final yes = await showDialog<bool>(
+                    context: context,
+                    builder: (dialogContext) => AlertDialog(
+                      title: Text(l10n.collageDeleteConfirmTitle),
+                      content: Text(l10n.collageDeleteConfirmMessage),
+                      actions: [
+                        TextButton(
+                          onPressed: () => Navigator.pop(dialogContext, false),
+                          child: Text(l10n.collageCancel),
+                        ),
+                        FilledButton(
+                          onPressed: () => Navigator.pop(dialogContext, true),
+                          child: Text(l10n.collageDelete),
+                        ),
+                      ],
+                    ),
+                  );
+                  if (yes == true) {
+                    await ref
+                        .read(collageRepositoryProvider)
+                        .deleteCollage(project.id);
+                    if (context.mounted) {
+                      Navigator.of(context).maybePop();
+                    }
+                  }
+                },
+                icon: const Icon(Icons.delete_outline),
+                label: Text(l10n.collageDelete),
               ),
             ],
           );
         },
+      ),
+    );
+  }
+}
+
+class _CollageFullscreenViewer extends StatelessWidget {
+  const _CollageFullscreenViewer({required this.imageFile});
+
+  final File imageFile;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      key: const Key('collage_fullscreen_viewer'),
+      backgroundColor: Colors.black,
+      appBar: AppBar(
+        backgroundColor: Colors.black,
+        foregroundColor: Colors.white,
+        elevation: 0,
+      ),
+      body: Center(
+        child: InteractiveViewer(
+          minScale: 1.0,
+          maxScale: 5.0,
+          child: Image.file(
+            imageFile,
+            cacheWidth: 1440,
+            fit: BoxFit.contain,
+            errorBuilder: (_, _, _) => const Icon(
+              Icons.broken_image_outlined,
+              color: Colors.white54,
+              size: 64,
+            ),
+          ),
+        ),
       ),
     );
   }

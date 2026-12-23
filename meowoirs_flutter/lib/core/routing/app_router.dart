@@ -277,17 +277,42 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/collage',
-        builder: (context, state) => CollageScreen(
-          collageId: state.uri.queryParameters['collageId'],
-          initialEditorStateJson: state.extra is String
+        builder: (context, state) {
+          final collageId = state.uri.queryParameters['collageId'];
+          final initialEditorStateJson = state.extra is String
               ? state.extra as String
-              : null,
-        ),
+              : null;
+          final openEditorDirectly =
+              (collageId != null && collageId.trim().isNotEmpty) ||
+              (initialEditorStateJson != null &&
+                  initialEditorStateJson.trim().isNotEmpty) ||
+              state.uri.queryParameters['mode'] == 'editor';
+          if (openEditorDirectly) {
+            return CollageScreen(
+              collageId: collageId,
+              initialEditorStateJson: initialEditorStateJson,
+            );
+          }
+          return const CollageStudioShowcaseScreen();
+        },
         routes: [
           GoRoute(
             path: 'studio',
             builder: (context, state) =>
                 const CollageStudioShowcaseScreen(),
+          ),
+          GoRoute(
+            path: 'editor',
+            builder: (context, state) => CollageScreen(
+              collageId: state.uri.queryParameters['collageId'],
+              initialEditorStateJson: state.extra is String
+                  ? state.extra as String
+                  : null,
+            ),
+          ),
+          GoRoute(
+            path: 'saved',
+            builder: (context, state) => const CollageArchiveScreen(),
           ),
           GoRoute(
             path: 'archive',

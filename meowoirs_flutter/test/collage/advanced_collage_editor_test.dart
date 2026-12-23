@@ -430,10 +430,10 @@ void main() {
           await v2Db.close();
         }
 
-        // Reopen with current schemaVersion == 3
+        // Reopen with current schemaVersion == 4
         final v3Db = MeowoirsDatabase(NativeDatabase(dbFile));
         addTearDown(v3Db.close);
-        expect(v3Db.schemaVersion, 3);
+        expect(v3Db.schemaVersion, MeowoirsDatabase.currentSchemaVersion);
 
         final cols = await v3Db
             .customSelect('PRAGMA table_info(collages)')
@@ -496,7 +496,11 @@ void main() {
             await tester.pump();
             await tester.runAsync(() async {
               await db.close();
-              if (root.existsSync()) await root.delete(recursive: true);
+              if (root.existsSync()) {
+                try {
+                  await root.delete(recursive: true);
+                } catch (_) {}
+              }
             });
           });
 
@@ -515,7 +519,8 @@ void main() {
             );
           }
 
-          // 1. Free during 90d+12h window stays locked (countdown visible, editor hidden)
+          // 1. Free during 90d+12h window opens CollageEditor in Free Limited Mode
+          // (locked tools show lock badges; branding control is locked)
           await tester.pumpWidget(
             ProviderScope(
               overrides: [
@@ -538,11 +543,16 @@ void main() {
             ),
           );
           await tester.pumpAndSettle();
+          expect(find.byType(CollageEditor), findsOneWidget);
+          expect(find.byKey(const Key('collage_tab_lock_layout')), findsOneWidget);
           expect(
-            find.byKey(const Key('collage_early_access_lock_card')),
+            find.byKey(const Key('collage_editor_branding_locked_button')),
             findsOneWidget,
           );
-          expect(find.byType(CollageEditor), findsNothing);
+          expect(
+            find.byKey(const Key('collage_free_replace_photo_button')),
+            findsOneWidget,
+          );
 
           // 2. Free AFTER 90d+12h unlock renders CollageEditor with Free unlocked banner
           await tester.pumpWidget(
@@ -589,6 +599,11 @@ void main() {
               collageExportServiceProvider.overrideWithValue(
                 meo_export.CollageExportService(
                   collageRepository: repo,
+                  boundaryCapturer:
+                      ({
+                        required repaintBoundaryKey,
+                        required targetMaxDimensionPx,
+                      }) async => sampleBytes,
                   random: math.Random(1),
                   brandingRenderer: CollageBrandingRenderer(
                     logoLoader: () async => null,
@@ -648,7 +663,18 @@ void main() {
           await tester.tap(find.text('Add Text'));
           await tester.pumpAndSettle();
           await tester.tap(find.byTooltip('Save'));
-          await tester.pumpAndSettle();
+          await tester.pump();
+          await tester.pump();
+          await tester.runAsync(() async {
+            for (var i = 0; i < 40; i++) {
+              final list = await repo.getSavedCollages();
+              if (list.isNotEmpty && list.single.exportedFilePath != null) {
+                break;
+              }
+              await Future<void>.delayed(const Duration(milliseconds: 50));
+            }
+          });
+          await tester.pump(const Duration(milliseconds: 300));
 
           final savedProjects = await tester.runAsync(repo.getSavedCollages);
           expect(savedProjects, hasLength(1));

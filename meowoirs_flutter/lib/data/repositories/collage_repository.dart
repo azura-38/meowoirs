@@ -7,6 +7,7 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../domain/early_access/collage_access_policy.dart';
 import '../../domain/early_access/feature_access_metadata.dart';
 import '../../services/crashlytics/crashlytics_service.dart';
 import '../../services/photo_picker/local_photo_storage.dart';
@@ -165,6 +166,7 @@ class CollageRepository {
   }) async {
     final trimmed = rawUri.trim();
     if (trimmed.isEmpty) return trimmed;
+    if (trimmed.startsWith('assets/')) return trimmed;
     if (LocalPhotoStorage.isManagedPhotoPath(trimmed, documentsDir: docsDir)) {
       return trimmed;
     }
@@ -350,7 +352,10 @@ class CollageRepository {
 
   /// Creates and stores a new [CollageProject] (`createdAt == updatedAt`).
   ///
-  /// When [accessEvaluation] is supplied and `!accessEvaluation.canCreateNew`,
+  /// When [editorAccess] is supplied, enforces the centralized Collage Free/
+  /// Premium policy (blocking locked premium showcase templates for Free users
+  /// and forcing mandatory MEOWOIRS branding for non-premium users).
+  /// When only [accessEvaluation] is supplied and `!accessEvaluation.canCreateNew`,
   /// fails closed by throwing [CollageAccessDeniedException].
   Future<CollageProject> createCollage({
     required CollageTemplateId templateId,
@@ -365,11 +370,28 @@ class CollageRepository {
     bool includeAppBranding = false,
     String? exportedFilePath,
     String? editorStateJson,
+    String title = '',
+    String? thumbnailFilePath,
+    String? watermarkCorner,
+    String? exportMetadataJson,
     FeatureAccessEvaluation? accessEvaluation,
+    CollageEditorAccess? editorAccess,
   }) async {
-    if (accessEvaluation != null && !accessEvaluation.canCreateNew) {
+    if (editorAccess != null) {
+      if (!editorAccess.canPersistOrExportStateJson(editorStateJson)) {
+        throw const CollageAccessDeniedException(
+          FeatureAvailabilityStatus.premiumEarlyAccessLocked,
+        );
+      }
+    } else if (accessEvaluation != null && !accessEvaluation.canCreateNew) {
       throw CollageAccessDeniedException(accessEvaluation.availabilityStatus);
     }
+
+    final effectiveBranding = editorAccess != null
+        ? editorAccess.shouldIncludeBranding(
+            premiumShowBrandingPreference: includeAppBranding,
+          )
+        : includeAppBranding;
 
     final alignedMemoryIds = _alignMemoryIds(sourcePhotoUris, sourceMemoryIds);
     final docsDir =
@@ -396,9 +418,13 @@ class CollageRepository {
       catId: catId,
       catName: catName,
       memoryDateIso: memoryDateIso,
-      includeAppBranding: includeAppBranding,
+      includeAppBranding: effectiveBranding,
       exportedFilePath: exportedFilePath,
       editorStateJson: persistedEditorJson,
+      title: title,
+      thumbnailFilePath: thumbnailFilePath,
+      watermarkCorner: watermarkCorner,
+      exportMetadataJson: exportMetadataJson,
     );
     try {
       await collageDao.attachedDatabase.transaction(() async {
@@ -421,10 +447,23 @@ class CollageRepository {
   Future<CollageProject> updateCollage(
     CollageProject updated, {
     FeatureAccessEvaluation? accessEvaluation,
+    CollageEditorAccess? editorAccess,
   }) async {
-    if (accessEvaluation != null && !accessEvaluation.canCreateNew) {
+    if (editorAccess != null) {
+      if (!editorAccess.canPersistOrExportStateJson(updated.editorStateJson)) {
+        throw const CollageAccessDeniedException(
+          FeatureAvailabilityStatus.premiumEarlyAccessLocked,
+        );
+      }
+    } else if (accessEvaluation != null && !accessEvaluation.canCreateNew) {
       throw CollageAccessDeniedException(accessEvaluation.availabilityStatus);
     }
+
+    final effectiveBranding = editorAccess != null
+        ? editorAccess.shouldIncludeBranding(
+            premiumShowBrandingPreference: updated.includeAppBranding,
+          )
+        : updated.includeAppBranding;
 
     return _runSerialized(updated.id, () async {
       final docsDir =
@@ -456,6 +495,7 @@ class CollageRepository {
           saved = updated.copyWith(
             sourcePhotoUris: persistedUris,
             editorStateJson: persistedEditorJson,
+            includeAppBranding: effectiveBranding,
             createdAt: current.createdAt,
             updatedAt: nextUpdatedAt,
           );
@@ -488,11 +528,16 @@ class CollageRepository {
         }
       }
 
-      // Post-commit cleanup of previous exported PNG if replaced/cleared.
+      // Post-commit cleanup of previous exported PNG and thumbnail if replaced/cleared.
       final oldExport = _normalizePath(existing.exportedFilePath);
       final nextExport = _normalizePath(saved.exportedFilePath);
       if (oldExport != null && oldExport != nextExport) {
         await _deleteManagedCollageFileIfUnused(oldExport);
+      }
+      final oldThumb = _normalizePath(existing.thumbnailFilePath);
+      final nextThumb = _normalizePath(saved.thumbnailFilePath);
+      if (oldThumb != null && oldThumb != nextThumb) {
+        await _deleteManagedCollageFileIfUnused(oldThumb);
       }
 
       return saved;
@@ -673,6 +718,10 @@ class CollageRepository {
       if (exportPath != null) {
         await _deleteManagedCollageFileIfUnused(exportPath);
       }
+      final thumbPath = _normalizePath(existing!.thumbnailFilePath);
+      if (thumbPath != null) {
+        await _deleteManagedCollageFileIfUnused(thumbPath);
+      }
 
       for (final sourceUri in existing!.allReferencedPhotoUris) {
         await _cleanupManagedPhotoIfUnreferenced(sourceUri);
@@ -713,27 +762,38 @@ class CollageRepository {
           ? (nowProvider ?? DateTime.now)().subtract(effectiveMinAge)
           : null;
 
-      for (final entity in collagesDir.listSync(followLinks: false)) {
-        if (entity is! File) continue;
-        final normalizedPath = p.normalize(entity.path);
-        if (!isManagedCollageFilePath(normalizedPath, documentsDir: docsDir)) {
-          continue;
+      final scanDirs = <Directory>[
+        collagesDir,
+        Directory(p.join(collagesDir.path, 'thumbs')),
+      ];
+      for (final scanDir in scanDirs) {
+        if (!scanDir.existsSync()) continue;
+        for (final entity in scanDir.listSync(followLinks: false)) {
+          if (entity is! File) continue;
+          final normalizedPath = p.normalize(entity.path);
+          if (!isManagedCollageFilePath(
+            normalizedPath,
+            documentsDir: docsDir,
+          )) {
+            continue;
+          }
+          if (activeExports.contains(normalizedPath) ||
+              protectedSources.contains(normalizedPath)) {
+            continue;
+          }
+          if (cutoff != null &&
+              (await entity.stat()).modified.isAfter(cutoff)) {
+            continue;
+          }
+          if (dryRun) {
+            orphanPaths.add(normalizedPath);
+            continue;
+          }
+          try {
+            await entity.delete();
+            orphanPaths.add(normalizedPath);
+          } catch (_) {}
         }
-        if (activeExports.contains(normalizedPath) ||
-            protectedSources.contains(normalizedPath)) {
-          continue;
-        }
-        if (cutoff != null && (await entity.stat()).modified.isAfter(cutoff)) {
-          continue;
-        }
-        if (dryRun) {
-          orphanPaths.add(normalizedPath);
-          continue;
-        }
-        try {
-          await entity.delete();
-          orphanPaths.add(normalizedPath);
-        } catch (_) {}
       }
     } catch (_) {}
     return List<String>.unmodifiable(orphanPaths);

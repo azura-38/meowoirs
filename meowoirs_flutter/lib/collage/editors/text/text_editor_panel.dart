@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 
+import '../../../domain/early_access/collage_access_policy.dart';
 import '../../controllers/collage_controller.dart';
 import '../../core/collage_l10n.dart';
 import '../../core/collage_types.dart';
 import '../../models/collage_layer.dart';
+import '../../theme/collage_theme.dart';
 
 class TextEditorPanel extends StatefulWidget {
   const TextEditorPanel({super.key, required this.controller});
@@ -106,6 +108,136 @@ class _TextEditorPanelState extends State<TextEditorPanel> {
         final l10n = collageL10n(context);
         final selected = controller.state.selectedLayer;
         final textLayer = selected is TextLayer ? selected : null;
+
+        if (controller.isFreeLimitedMode) {
+          final textLayers = controller.state.layers
+              .whereType<TextLayer>()
+              .toList();
+          final targetText = textLayer ?? textLayers.firstOrNull;
+          return ListView(
+            padding: const EdgeInsets.all(14),
+            children: [
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  if (targetText != null)
+                    FilledButton.icon(
+                      key: const Key('collage_free_remove_text_button'),
+                      onPressed: () => controller.removeTextLayer(targetText.id),
+                      icon: const Icon(Icons.delete_outline, size: 18),
+                      label: Text(l10n?.collageUiRemove ?? 'Remove'),
+                    ),
+                  _LockedTextToolButton(
+                    key: const Key('collage_locked_add_text_button'),
+                    label: l10n?.collageUiAddText ?? 'Add Text',
+                    onTap: () => controller.requestFeature(
+                      CollageEditorFeature.addText,
+                    ),
+                  ),
+                  _LockedTextToolButton(
+                    key: const Key('collage_locked_duplicate_text_button'),
+                    label: l10n?.collageUiDuplicate ?? 'Duplicate',
+                    onTap: () => controller.requestFeature(
+                      CollageEditorFeature.layerManagement,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              if (targetText != null) ...[
+                InkWell(
+                  key: const Key('collage_locked_edit_text_field'),
+                  onTap: () => controller.requestFeature(
+                    CollageEditorFeature.editText,
+                  ),
+                  child: InputDecorator(
+                    decoration: InputDecoration(
+                      labelText:
+                          l10n?.collageUiTextContentLabel ??
+                          'Multilingual Text (Unicode supported)',
+                      border: const OutlineInputBorder(),
+                      suffixIcon: const Icon(
+                        Icons.lock_rounded,
+                        size: 16,
+                        color: CollageTheme.accent,
+                      ),
+                    ),
+                    child: Text(
+                      targetText.text,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: Colors.white60),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+              ],
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  _LockedTextToolButton(
+                    key: const Key('collage_locked_font_control'),
+                    label: l10n?.collageUiFont ?? 'Font',
+                    onTap: () => controller.requestFeature(
+                      CollageEditorFeature.textFont,
+                    ),
+                  ),
+                  _LockedTextToolButton(
+                    key: const Key('collage_locked_size_control'),
+                    label: l10n?.collageUiSize ?? 'Size',
+                    onTap: () => controller.requestFeature(
+                      CollageEditorFeature.textSize,
+                    ),
+                  ),
+                  _LockedTextToolButton(
+                    key: const Key('collage_locked_bold_control'),
+                    label: l10n?.collageUiBold ?? 'Bold',
+                    onTap: () => controller.requestFeature(
+                      CollageEditorFeature.textStyle,
+                    ),
+                  ),
+                  _LockedTextToolButton(
+                    key: const Key('collage_locked_italic_control'),
+                    label: l10n?.collageUiItalic ?? 'Italic',
+                    onTap: () => controller.requestFeature(
+                      CollageEditorFeature.textStyle,
+                    ),
+                  ),
+                  _LockedTextToolButton(
+                    key: const Key('collage_locked_text_colors_control'),
+                    label: l10n?.collageUiTextCardColors ?? 'Text & Card Colors',
+                    onTap: () => controller.requestFeature(
+                      CollageEditorFeature.textStyle,
+                    ),
+                  ),
+                  _LockedTextToolButton(
+                    key: const Key('collage_locked_shadow_control'),
+                    label: l10n?.collageUiShadow ?? 'Shadow',
+                    onTap: () => controller.requestFeature(
+                      CollageEditorFeature.textStyle,
+                    ),
+                  ),
+                  _LockedTextToolButton(
+                    key: const Key('collage_locked_outline_control'),
+                    label: l10n?.collageUiOutline ?? 'Outline',
+                    onTap: () => controller.requestFeature(
+                      CollageEditorFeature.textStyle,
+                    ),
+                  ),
+                  _LockedTextToolButton(
+                    key: const Key('collage_locked_text_layer_control'),
+                    label: l10n?.collageUiLayerOrder ?? 'Layer Order',
+                    onTap: () => controller.requestFeature(
+                      CollageEditorFeature.layerManagement,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          );
+        }
 
         return ListView(
           padding: const EdgeInsets.all(14),
@@ -423,6 +555,36 @@ class _ColorSwatchDot extends StatelessWidget {
               )
             : null,
       ),
+    );
+  }
+}
+
+class _LockedTextToolButton extends StatelessWidget {
+  const _LockedTextToolButton({
+    super.key,
+    required this.label,
+    required this.onTap,
+  });
+
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return OutlinedButton.icon(
+      onPressed: onTap,
+      style: OutlinedButton.styleFrom(
+        foregroundColor: Colors.white70,
+        side: BorderSide(color: CollageTheme.accent.withValues(alpha: 0.45)),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        visualDensity: VisualDensity.compact,
+      ),
+      icon: const Icon(
+        Icons.lock_rounded,
+        size: 14,
+        color: CollageTheme.accent,
+      ),
+      label: Text(label, style: const TextStyle(fontSize: 12)),
     );
   }
 }

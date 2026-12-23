@@ -14,8 +14,13 @@ abstract class CollageGalleryPlatformClient {
 }
 
 /// Scoped-storage (Android 10+) and Photos add-only (iOS) gallery client.
+/// Saves downloaded collages into the `'MEOWOIRS'` album when supported,
+/// falling back cleanly to the default Photos library if album creation is
+/// restricted by add-only permissions.
 class GalGalleryPlatformClient implements CollageGalleryPlatformClient {
-  const GalGalleryPlatformClient();
+  const GalGalleryPlatformClient({this.albumName = 'MEOWOIRS'});
+
+  final String albumName;
 
   @override
   Future<bool> hasAccess() => Gal.hasPermission(toAlbum: false);
@@ -24,7 +29,16 @@ class GalGalleryPlatformClient implements CollageGalleryPlatformClient {
   Future<bool> requestAccess() => Gal.requestPermission(toAlbum: false);
 
   @override
-  Future<void> saveImageFile(String path) => Gal.putImage(path);
+  Future<void> saveImageFile(String path) async {
+    try {
+      await Gal.putImage(path, album: albumName);
+    } on GalException catch (e) {
+      if (e.type == GalExceptionType.permissionDenied) {
+        rethrow;
+      }
+      await Gal.putImage(path);
+    }
+  }
 }
 
 enum CollageGallerySaveStatus {

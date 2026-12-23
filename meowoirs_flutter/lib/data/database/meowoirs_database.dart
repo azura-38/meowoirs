@@ -21,7 +21,7 @@ part 'meowoirs_database.g.dart';
 class MeowoirsDatabase extends _$MeowoirsDatabase {
   MeowoirsDatabase([QueryExecutor? e]) : super(e ?? _openConnection());
 
-  static const int currentSchemaVersion = 3;
+  static const int currentSchemaVersion = 4;
 
   @override
   int get schemaVersion => currentSchemaVersion;
@@ -46,6 +46,20 @@ class MeowoirsDatabase extends _$MeowoirsDatabase {
           );
           if (!hasEditorState) {
             await m.addColumn(collagesTable, collagesTable.editorStateJson);
+          }
+        }
+        if (from < 4) {
+          if (!await _columnExists('collages', 'title')) {
+            await m.addColumn(collagesTable, collagesTable.title);
+          }
+          if (!await _columnExists('collages', 'thumbnail_file_path')) {
+            await m.addColumn(collagesTable, collagesTable.thumbnailFilePath);
+          }
+          if (!await _columnExists('collages', 'watermark_corner')) {
+            await m.addColumn(collagesTable, collagesTable.watermarkCorner);
+          }
+          if (!await _columnExists('collages', 'export_metadata_json')) {
+            await m.addColumn(collagesTable, collagesTable.exportMetadataJson);
           }
         }
       },

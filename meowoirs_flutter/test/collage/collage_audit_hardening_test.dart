@@ -139,7 +139,10 @@ class _HardeningHarness {
           path: '/premium',
           builder: (_, _) => const Scaffold(body: Text('Premium screen')),
         ),
-        GoRoute(path: '/collage', builder: (_, _) => const CollageScreen()),
+        GoRoute(
+          path: '/collage',
+          builder: (_, _) => const CollageScreen(useLegacyEditor: true),
+        ),
       ],
     );
     return ProviderScope(
@@ -253,7 +256,7 @@ void main() {
         await tester.pumpAndSettle();
         await tester.pumpWidget(
           h.app(
-            home: const CollageScreen(),
+            home: const CollageScreen(useLegacyEditor: true),
             evaluation: _eval(
               PremiumEntitlementState.free,
               at: DateTime.utc(2026, 4, 1, 0),
@@ -302,7 +305,7 @@ void main() {
               theme: MeowoirsTheme.lightTheme,
               localizationsDelegates: AppLocalizations.localizationsDelegates,
               supportedLocales: AppLocalizations.supportedLocales,
-              home: const CollageScreen(),
+              home: const CollageScreen(useLegacyEditor: true),
             ),
           ),
         );

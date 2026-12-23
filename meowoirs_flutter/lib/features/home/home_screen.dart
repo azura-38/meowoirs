@@ -11,7 +11,7 @@ import '../../widgets/meowoirs_button.dart';
 import '../../widgets/meowoirs_card.dart';
 import '../../widgets/meowoirs_section_header.dart';
 import '../../widgets/subtle_motion.dart';
-import '../collage/collage_screen.dart';
+import '../collage/showcase/collage_studio_showcase_screen.dart';
 
 /// Editorial Home Screen representing the emotional center of Meowoirs.
 /// Exact parity with HomeScreen.kt and HomeViewModel.kt in Kotlin reference.
@@ -112,7 +112,9 @@ class HomeScreen extends ConsumerWidget {
             router.push('/collage');
           } else {
             Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const CollageScreen()),
+              MaterialPageRoute(
+                builder: (_) => const CollageStudioShowcaseScreen(),
+              ),
             );
           }
         };
@@ -252,7 +254,9 @@ class HomeGreetingHeader extends StatelessWidget {
             router.push('/collage');
           } else {
             Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const CollageScreen()),
+              MaterialPageRoute(
+                builder: (_) => const CollageStudioShowcaseScreen(),
+              ),
             );
           }
         };

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter/rendering.dart';
 
+import '../../domain/early_access/collage_access_policy.dart';
 import '../../services/photo_picker/local_photo_storage.dart';
 import '../controllers/collage_controller.dart';
 import '../core/collage_types.dart';
@@ -21,6 +22,7 @@ class CollageCanvas extends StatefulWidget {
     this.isPreviewMode = false,
     this.isExporting = false,
     this.onRequestPhotoPick,
+    this.onLayerTapped,
   });
 
   final CollageController controller;
@@ -28,6 +30,7 @@ class CollageCanvas extends StatefulWidget {
   final bool isPreviewMode;
   final bool isExporting;
   final ValueChanged<String>? onRequestPhotoPick;
+  final ValueChanged<CollageLayer>? onLayerTapped;
 
   @override
   State<CollageCanvas> createState() => _CollageCanvasState();
@@ -333,6 +336,10 @@ class _CollageCanvasState extends State<CollageCanvas> {
       );
     }
 
+    final canTransform = widget.controller.canUseFeature(
+      CollageEditorFeature.photoTransform,
+    );
+
     final decoratedContent = Stack(
       clipBehavior: Clip.none,
       children: [
@@ -361,28 +368,29 @@ class _CollageCanvasState extends State<CollageCanvas> {
                           ),
                         ),
                       ),
-                      // Corner Transform Indicator Handles
-                      for (final align in const [
-                        Alignment.topLeft,
-                        Alignment.topRight,
-                        Alignment.bottomLeft,
-                        Alignment.bottomRight,
-                      ])
-                        Align(
-                          alignment: align,
-                          child: Container(
-                            width: 10,
-                            height: 10,
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFE5A93C),
-                              border: Border.all(
-                                color: const Color(0xFF111214),
-                                width: 1.5,
+                      // Corner Transform Indicator Handles (Premium only)
+                      if (canTransform)
+                        for (final align in const [
+                          Alignment.topLeft,
+                          Alignment.topRight,
+                          Alignment.bottomLeft,
+                          Alignment.bottomRight,
+                        ])
+                          Align(
+                            alignment: align,
+                            child: Container(
+                              width: 10,
+                              height: 10,
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFE5A93C),
+                                border: Border.all(
+                                  color: const Color(0xFF111214),
+                                  width: 1.5,
+                                ),
+                                shape: BoxShape.circle,
                               ),
-                              shape: BoxShape.circle,
                             ),
                           ),
-                        ),
                     ],
                   ),
                 ),
@@ -415,11 +423,12 @@ class _CollageCanvasState extends State<CollageCanvas> {
                 ? null
                 : () {
                     widget.controller.selectLayer(layer.id);
+                    widget.onLayerTapped?.call(layer);
                     if (layer is PhotoLayer && !layer.hasPhoto) {
                       widget.onRequestPhotoPick?.call(layer.id);
                     }
                   },
-            onScaleStart: _hideEditorChrome || layer.locked
+            onScaleStart: _hideEditorChrome || layer.locked || !canTransform
                 ? null
                 : (details) {
                     widget.controller.selectLayer(layer.id);
@@ -433,7 +442,8 @@ class _CollageCanvasState extends State<CollageCanvas> {
                       _gestureStartRotation = layer.rotation;
                     }
                   },
-            onScaleUpdate: widget.isPreviewMode || layer.locked
+            onScaleUpdate:
+                widget.isPreviewMode || layer.locked || !canTransform
                 ? null
                 : (details) {
                     if (layer is PhotoLayer &&
@@ -504,7 +514,7 @@ class _CollageCanvasState extends State<CollageCanvas> {
                       );
                     }
                   },
-            onScaleEnd: _hideEditorChrome || layer.locked
+            onScaleEnd: _hideEditorChrome || layer.locked || !canTransform
                 ? null
                 : (_) {
                     if (_showCenterVGuide || _showCenterHGuide) {

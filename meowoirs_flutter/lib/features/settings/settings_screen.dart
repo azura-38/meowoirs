@@ -167,6 +167,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     label: loc.collageBrandingHide,
                     isSelected: !currentShowBranding,
                     onTap: () {
+                      if (ref.read(premiumEntitlementStateProvider) !=
+                          PremiumEntitlementState.premium) {
+                        Navigator.of(dialogContext).pop();
+                        return;
+                      }
                       ref
                           .read(preferencesRepositoryProvider)
                           .setCollageBrandingEnabled(false);
@@ -178,6 +183,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     label: loc.collageBrandingShow,
                     isSelected: currentShowBranding,
                     onTap: () {
+                      if (ref.read(premiumEntitlementStateProvider) !=
+                          PremiumEntitlementState.premium) {
+                        Navigator.of(dialogContext).pop();
+                        return;
+                      }
                       ref
                           .read(preferencesRepositoryProvider)
                           .setCollageBrandingEnabled(true);

@@ -1059,6 +1059,50 @@ class $CollagesTableTable extends CollagesTable
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _thumbnailFilePathMeta = const VerificationMeta(
+    'thumbnailFilePath',
+  );
+  @override
+  late final GeneratedColumn<String> thumbnailFilePath =
+      GeneratedColumn<String>(
+        'thumbnail_file_path',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _watermarkCornerMeta = const VerificationMeta(
+    'watermarkCorner',
+  );
+  @override
+  late final GeneratedColumn<String> watermarkCorner = GeneratedColumn<String>(
+    'watermark_corner',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _exportMetadataJsonMeta =
+      const VerificationMeta('exportMetadataJson');
+  @override
+  late final GeneratedColumn<String> exportMetadataJson =
+      GeneratedColumn<String>(
+        'export_metadata_json',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -1095,6 +1139,10 @@ class $CollagesTableTable extends CollagesTable
     includeAppBranding,
     exportedFilePath,
     editorStateJson,
+    title,
+    thumbnailFilePath,
+    watermarkCorner,
+    exportMetadataJson,
     createdAt,
     updatedAt,
   ];
@@ -1209,6 +1257,39 @@ class $CollagesTableTable extends CollagesTable
         ),
       );
     }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    }
+    if (data.containsKey('thumbnail_file_path')) {
+      context.handle(
+        _thumbnailFilePathMeta,
+        thumbnailFilePath.isAcceptableOrUnknown(
+          data['thumbnail_file_path']!,
+          _thumbnailFilePathMeta,
+        ),
+      );
+    }
+    if (data.containsKey('watermark_corner')) {
+      context.handle(
+        _watermarkCornerMeta,
+        watermarkCorner.isAcceptableOrUnknown(
+          data['watermark_corner']!,
+          _watermarkCornerMeta,
+        ),
+      );
+    }
+    if (data.containsKey('export_metadata_json')) {
+      context.handle(
+        _exportMetadataJsonMeta,
+        exportMetadataJson.isAcceptableOrUnknown(
+          data['export_metadata_json']!,
+          _exportMetadataJsonMeta,
+        ),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -1282,6 +1363,22 @@ class $CollagesTableTable extends CollagesTable
         DriftSqlType.string,
         data['${effectivePrefix}editor_state_json'],
       ),
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      thumbnailFilePath: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}thumbnail_file_path'],
+      ),
+      watermarkCorner: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}watermark_corner'],
+      ),
+      exportMetadataJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}export_metadata_json'],
+      ),
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}created_at'],
@@ -1312,6 +1409,10 @@ class CollageEntry extends DataClass implements Insertable<CollageEntry> {
   final bool includeAppBranding;
   final String? exportedFilePath;
   final String? editorStateJson;
+  final String title;
+  final String? thumbnailFilePath;
+  final String? watermarkCorner;
+  final String? exportMetadataJson;
   final int createdAt;
   final int updatedAt;
   const CollageEntry({
@@ -1327,6 +1428,10 @@ class CollageEntry extends DataClass implements Insertable<CollageEntry> {
     required this.includeAppBranding,
     this.exportedFilePath,
     this.editorStateJson,
+    required this.title,
+    this.thumbnailFilePath,
+    this.watermarkCorner,
+    this.exportMetadataJson,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -1354,6 +1459,16 @@ class CollageEntry extends DataClass implements Insertable<CollageEntry> {
     }
     if (!nullToAbsent || editorStateJson != null) {
       map['editor_state_json'] = Variable<String>(editorStateJson);
+    }
+    map['title'] = Variable<String>(title);
+    if (!nullToAbsent || thumbnailFilePath != null) {
+      map['thumbnail_file_path'] = Variable<String>(thumbnailFilePath);
+    }
+    if (!nullToAbsent || watermarkCorner != null) {
+      map['watermark_corner'] = Variable<String>(watermarkCorner);
+    }
+    if (!nullToAbsent || exportMetadataJson != null) {
+      map['export_metadata_json'] = Variable<String>(exportMetadataJson);
     }
     map['created_at'] = Variable<int>(createdAt);
     map['updated_at'] = Variable<int>(updatedAt);
@@ -1384,6 +1499,16 @@ class CollageEntry extends DataClass implements Insertable<CollageEntry> {
       editorStateJson: editorStateJson == null && nullToAbsent
           ? const Value.absent()
           : Value(editorStateJson),
+      title: Value(title),
+      thumbnailFilePath: thumbnailFilePath == null && nullToAbsent
+          ? const Value.absent()
+          : Value(thumbnailFilePath),
+      watermarkCorner: watermarkCorner == null && nullToAbsent
+          ? const Value.absent()
+          : Value(watermarkCorner),
+      exportMetadataJson: exportMetadataJson == null && nullToAbsent
+          ? const Value.absent()
+          : Value(exportMetadataJson),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
     );
@@ -1409,6 +1534,14 @@ class CollageEntry extends DataClass implements Insertable<CollageEntry> {
       includeAppBranding: serializer.fromJson<bool>(json['includeAppBranding']),
       exportedFilePath: serializer.fromJson<String?>(json['exportedFilePath']),
       editorStateJson: serializer.fromJson<String?>(json['editorStateJson']),
+      title: serializer.fromJson<String>(json['title']),
+      thumbnailFilePath: serializer.fromJson<String?>(
+        json['thumbnailFilePath'],
+      ),
+      watermarkCorner: serializer.fromJson<String?>(json['watermarkCorner']),
+      exportMetadataJson: serializer.fromJson<String?>(
+        json['exportMetadataJson'],
+      ),
       createdAt: serializer.fromJson<int>(json['createdAt']),
       updatedAt: serializer.fromJson<int>(json['updatedAt']),
     );
@@ -1429,6 +1562,10 @@ class CollageEntry extends DataClass implements Insertable<CollageEntry> {
       'includeAppBranding': serializer.toJson<bool>(includeAppBranding),
       'exportedFilePath': serializer.toJson<String?>(exportedFilePath),
       'editorStateJson': serializer.toJson<String?>(editorStateJson),
+      'title': serializer.toJson<String>(title),
+      'thumbnailFilePath': serializer.toJson<String?>(thumbnailFilePath),
+      'watermarkCorner': serializer.toJson<String?>(watermarkCorner),
+      'exportMetadataJson': serializer.toJson<String?>(exportMetadataJson),
       'createdAt': serializer.toJson<int>(createdAt),
       'updatedAt': serializer.toJson<int>(updatedAt),
     };
@@ -1447,6 +1584,10 @@ class CollageEntry extends DataClass implements Insertable<CollageEntry> {
     bool? includeAppBranding,
     Value<String?> exportedFilePath = const Value.absent(),
     Value<String?> editorStateJson = const Value.absent(),
+    String? title,
+    Value<String?> thumbnailFilePath = const Value.absent(),
+    Value<String?> watermarkCorner = const Value.absent(),
+    Value<String?> exportMetadataJson = const Value.absent(),
     int? createdAt,
     int? updatedAt,
   }) => CollageEntry(
@@ -1468,6 +1609,16 @@ class CollageEntry extends DataClass implements Insertable<CollageEntry> {
     editorStateJson: editorStateJson.present
         ? editorStateJson.value
         : this.editorStateJson,
+    title: title ?? this.title,
+    thumbnailFilePath: thumbnailFilePath.present
+        ? thumbnailFilePath.value
+        : this.thumbnailFilePath,
+    watermarkCorner: watermarkCorner.present
+        ? watermarkCorner.value
+        : this.watermarkCorner,
+    exportMetadataJson: exportMetadataJson.present
+        ? exportMetadataJson.value
+        : this.exportMetadataJson,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
   );
@@ -1503,6 +1654,16 @@ class CollageEntry extends DataClass implements Insertable<CollageEntry> {
       editorStateJson: data.editorStateJson.present
           ? data.editorStateJson.value
           : this.editorStateJson,
+      title: data.title.present ? data.title.value : this.title,
+      thumbnailFilePath: data.thumbnailFilePath.present
+          ? data.thumbnailFilePath.value
+          : this.thumbnailFilePath,
+      watermarkCorner: data.watermarkCorner.present
+          ? data.watermarkCorner.value
+          : this.watermarkCorner,
+      exportMetadataJson: data.exportMetadataJson.present
+          ? data.exportMetadataJson.value
+          : this.exportMetadataJson,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
@@ -1523,6 +1684,10 @@ class CollageEntry extends DataClass implements Insertable<CollageEntry> {
           ..write('includeAppBranding: $includeAppBranding, ')
           ..write('exportedFilePath: $exportedFilePath, ')
           ..write('editorStateJson: $editorStateJson, ')
+          ..write('title: $title, ')
+          ..write('thumbnailFilePath: $thumbnailFilePath, ')
+          ..write('watermarkCorner: $watermarkCorner, ')
+          ..write('exportMetadataJson: $exportMetadataJson, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
@@ -1543,6 +1708,10 @@ class CollageEntry extends DataClass implements Insertable<CollageEntry> {
     includeAppBranding,
     exportedFilePath,
     editorStateJson,
+    title,
+    thumbnailFilePath,
+    watermarkCorner,
+    exportMetadataJson,
     createdAt,
     updatedAt,
   );
@@ -1562,6 +1731,10 @@ class CollageEntry extends DataClass implements Insertable<CollageEntry> {
           other.includeAppBranding == this.includeAppBranding &&
           other.exportedFilePath == this.exportedFilePath &&
           other.editorStateJson == this.editorStateJson &&
+          other.title == this.title &&
+          other.thumbnailFilePath == this.thumbnailFilePath &&
+          other.watermarkCorner == this.watermarkCorner &&
+          other.exportMetadataJson == this.exportMetadataJson &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt);
 }
@@ -1579,6 +1752,10 @@ class CollagesTableCompanion extends UpdateCompanion<CollageEntry> {
   final Value<bool> includeAppBranding;
   final Value<String?> exportedFilePath;
   final Value<String?> editorStateJson;
+  final Value<String> title;
+  final Value<String?> thumbnailFilePath;
+  final Value<String?> watermarkCorner;
+  final Value<String?> exportMetadataJson;
   final Value<int> createdAt;
   final Value<int> updatedAt;
   final Value<int> rowid;
@@ -1595,6 +1772,10 @@ class CollagesTableCompanion extends UpdateCompanion<CollageEntry> {
     this.includeAppBranding = const Value.absent(),
     this.exportedFilePath = const Value.absent(),
     this.editorStateJson = const Value.absent(),
+    this.title = const Value.absent(),
+    this.thumbnailFilePath = const Value.absent(),
+    this.watermarkCorner = const Value.absent(),
+    this.exportMetadataJson = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -1612,6 +1793,10 @@ class CollagesTableCompanion extends UpdateCompanion<CollageEntry> {
     this.includeAppBranding = const Value.absent(),
     this.exportedFilePath = const Value.absent(),
     this.editorStateJson = const Value.absent(),
+    this.title = const Value.absent(),
+    this.thumbnailFilePath = const Value.absent(),
+    this.watermarkCorner = const Value.absent(),
+    this.exportMetadataJson = const Value.absent(),
     required int createdAt,
     required int updatedAt,
     this.rowid = const Value.absent(),
@@ -1633,6 +1818,10 @@ class CollagesTableCompanion extends UpdateCompanion<CollageEntry> {
     Expression<bool>? includeAppBranding,
     Expression<String>? exportedFilePath,
     Expression<String>? editorStateJson,
+    Expression<String>? title,
+    Expression<String>? thumbnailFilePath,
+    Expression<String>? watermarkCorner,
+    Expression<String>? exportMetadataJson,
     Expression<int>? createdAt,
     Expression<int>? updatedAt,
     Expression<int>? rowid,
@@ -1653,6 +1842,11 @@ class CollagesTableCompanion extends UpdateCompanion<CollageEntry> {
         'include_app_branding': includeAppBranding,
       if (exportedFilePath != null) 'exported_file_path': exportedFilePath,
       if (editorStateJson != null) 'editor_state_json': editorStateJson,
+      if (title != null) 'title': title,
+      if (thumbnailFilePath != null) 'thumbnail_file_path': thumbnailFilePath,
+      if (watermarkCorner != null) 'watermark_corner': watermarkCorner,
+      if (exportMetadataJson != null)
+        'export_metadata_json': exportMetadataJson,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (rowid != null) 'rowid': rowid,
@@ -1672,6 +1866,10 @@ class CollagesTableCompanion extends UpdateCompanion<CollageEntry> {
     Value<bool>? includeAppBranding,
     Value<String?>? exportedFilePath,
     Value<String?>? editorStateJson,
+    Value<String>? title,
+    Value<String?>? thumbnailFilePath,
+    Value<String?>? watermarkCorner,
+    Value<String?>? exportMetadataJson,
     Value<int>? createdAt,
     Value<int>? updatedAt,
     Value<int>? rowid,
@@ -1689,6 +1887,10 @@ class CollagesTableCompanion extends UpdateCompanion<CollageEntry> {
       includeAppBranding: includeAppBranding ?? this.includeAppBranding,
       exportedFilePath: exportedFilePath ?? this.exportedFilePath,
       editorStateJson: editorStateJson ?? this.editorStateJson,
+      title: title ?? this.title,
+      thumbnailFilePath: thumbnailFilePath ?? this.thumbnailFilePath,
+      watermarkCorner: watermarkCorner ?? this.watermarkCorner,
+      exportMetadataJson: exportMetadataJson ?? this.exportMetadataJson,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       rowid: rowid ?? this.rowid,
@@ -1736,6 +1938,18 @@ class CollagesTableCompanion extends UpdateCompanion<CollageEntry> {
     if (editorStateJson.present) {
       map['editor_state_json'] = Variable<String>(editorStateJson.value);
     }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (thumbnailFilePath.present) {
+      map['thumbnail_file_path'] = Variable<String>(thumbnailFilePath.value);
+    }
+    if (watermarkCorner.present) {
+      map['watermark_corner'] = Variable<String>(watermarkCorner.value);
+    }
+    if (exportMetadataJson.present) {
+      map['export_metadata_json'] = Variable<String>(exportMetadataJson.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<int>(createdAt.value);
     }
@@ -1763,6 +1977,10 @@ class CollagesTableCompanion extends UpdateCompanion<CollageEntry> {
           ..write('includeAppBranding: $includeAppBranding, ')
           ..write('exportedFilePath: $exportedFilePath, ')
           ..write('editorStateJson: $editorStateJson, ')
+          ..write('title: $title, ')
+          ..write('thumbnailFilePath: $thumbnailFilePath, ')
+          ..write('watermarkCorner: $watermarkCorner, ')
+          ..write('exportMetadataJson: $exportMetadataJson, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')
@@ -2300,6 +2518,10 @@ typedef $$CollagesTableTableCreateCompanionBuilder =
       Value<bool> includeAppBranding,
       Value<String?> exportedFilePath,
       Value<String?> editorStateJson,
+      Value<String> title,
+      Value<String?> thumbnailFilePath,
+      Value<String?> watermarkCorner,
+      Value<String?> exportMetadataJson,
       required int createdAt,
       required int updatedAt,
       Value<int> rowid,
@@ -2318,6 +2540,10 @@ typedef $$CollagesTableTableUpdateCompanionBuilder =
       Value<bool> includeAppBranding,
       Value<String?> exportedFilePath,
       Value<String?> editorStateJson,
+      Value<String> title,
+      Value<String?> thumbnailFilePath,
+      Value<String?> watermarkCorner,
+      Value<String?> exportMetadataJson,
       Value<int> createdAt,
       Value<int> updatedAt,
       Value<int> rowid,
@@ -2389,6 +2615,26 @@ class $$CollagesTableTableFilterComposer
 
   ColumnFilters<String> get editorStateJson => $composableBuilder(
     column: $table.editorStateJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get thumbnailFilePath => $composableBuilder(
+    column: $table.thumbnailFilePath,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get watermarkCorner => $composableBuilder(
+    column: $table.watermarkCorner,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get exportMetadataJson => $composableBuilder(
+    column: $table.exportMetadataJson,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -2472,6 +2718,26 @@ class $$CollagesTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get thumbnailFilePath => $composableBuilder(
+    column: $table.thumbnailFilePath,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get watermarkCorner => $composableBuilder(
+    column: $table.watermarkCorner,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get exportMetadataJson => $composableBuilder(
+    column: $table.exportMetadataJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -2546,6 +2812,24 @@ class $$CollagesTableTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<String> get thumbnailFilePath => $composableBuilder(
+    column: $table.thumbnailFilePath,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get watermarkCorner => $composableBuilder(
+    column: $table.watermarkCorner,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get exportMetadataJson => $composableBuilder(
+    column: $table.exportMetadataJson,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<int> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
 
@@ -2602,6 +2886,10 @@ class $$CollagesTableTableTableManager
                 Value<bool> includeAppBranding = const Value.absent(),
                 Value<String?> exportedFilePath = const Value.absent(),
                 Value<String?> editorStateJson = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<String?> thumbnailFilePath = const Value.absent(),
+                Value<String?> watermarkCorner = const Value.absent(),
+                Value<String?> exportMetadataJson = const Value.absent(),
                 Value<int> createdAt = const Value.absent(),
                 Value<int> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -2618,6 +2906,10 @@ class $$CollagesTableTableTableManager
                 includeAppBranding: includeAppBranding,
                 exportedFilePath: exportedFilePath,
                 editorStateJson: editorStateJson,
+                title: title,
+                thumbnailFilePath: thumbnailFilePath,
+                watermarkCorner: watermarkCorner,
+                exportMetadataJson: exportMetadataJson,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 rowid: rowid,
@@ -2636,6 +2928,10 @@ class $$CollagesTableTableTableManager
                 Value<bool> includeAppBranding = const Value.absent(),
                 Value<String?> exportedFilePath = const Value.absent(),
                 Value<String?> editorStateJson = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<String?> thumbnailFilePath = const Value.absent(),
+                Value<String?> watermarkCorner = const Value.absent(),
+                Value<String?> exportMetadataJson = const Value.absent(),
                 required int createdAt,
                 required int updatedAt,
                 Value<int> rowid = const Value.absent(),
@@ -2652,6 +2948,10 @@ class $$CollagesTableTableTableManager
                 includeAppBranding: includeAppBranding,
                 exportedFilePath: exportedFilePath,
                 editorStateJson: editorStateJson,
+                title: title,
+                thumbnailFilePath: thumbnailFilePath,
+                watermarkCorner: watermarkCorner,
+                exportMetadataJson: exportMetadataJson,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 rowid: rowid,

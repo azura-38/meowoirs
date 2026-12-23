@@ -6,10 +6,12 @@ import 'dart:ui' as ui;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../data/models/collage_project.dart';
 import '../../data/repositories/collage_repository.dart';
+import '../../domain/early_access/collage_access_policy.dart';
 import '../../domain/early_access/feature_access_metadata.dart';
 import 'collage_branding_renderer.dart';
 
@@ -67,6 +69,7 @@ class CollageExportResult {
   const CollageExportResult._({
     required this.isSuccess,
     this.exportedFilePath,
+    this.thumbnailFilePath,
     this.exportedBytes,
     this.updatedProject,
     this.pixelWidth,
@@ -80,6 +83,7 @@ class CollageExportResult {
 
   const CollageExportResult.success({
     required String exportedFilePath,
+    String? thumbnailFilePath,
     Uint8List? exportedBytes,
     required CollageProject updatedProject,
     required int pixelWidth,
@@ -90,6 +94,7 @@ class CollageExportResult {
   }) : this._(
          isSuccess: true,
          exportedFilePath: exportedFilePath,
+         thumbnailFilePath: thumbnailFilePath,
          exportedBytes: exportedBytes,
          updatedProject: updatedProject,
          pixelWidth: pixelWidth,
@@ -110,6 +115,7 @@ class CollageExportResult {
 
   final bool isSuccess;
   final String? exportedFilePath;
+  final String? thumbnailFilePath;
   final Uint8List? exportedBytes;
   final CollageProject? updatedProject;
   final int? pixelWidth;
@@ -119,6 +125,63 @@ class CollageExportResult {
   final CollageBrandingCorner? brandingCorner;
   final CollageExportErrorCode? errorCode;
   final String? errorMessage;
+}
+
+/// Verified PNG file ready for device gallery Download or native Share Sheet.
+///
+/// Guarantees that Free users NEVER download or share an unwatermarked PNG,
+/// while preserving the exact saved watermark corner when already watermarked.
+@immutable
+class CollageVerifiedDeliveryFile {
+  const CollageVerifiedDeliveryFile._({
+    required this.isReady,
+    this.filePath,
+    this.isTemporaryFile = false,
+    this.watermarkApplied = false,
+    this.watermarkCorner,
+    this.errorCode,
+    this.errorMessage,
+  });
+
+  const CollageVerifiedDeliveryFile.ready({
+    required String filePath,
+    required bool isTemporaryFile,
+    required bool watermarkApplied,
+    CollageBrandingCorner? watermarkCorner,
+  }) : this._(
+         isReady: true,
+         filePath: filePath,
+         isTemporaryFile: isTemporaryFile,
+         watermarkApplied: watermarkApplied,
+         watermarkCorner: watermarkCorner,
+       );
+
+  const CollageVerifiedDeliveryFile.failure({
+    required CollageExportErrorCode errorCode,
+    required String errorMessage,
+  }) : this._(
+         isReady: false,
+         errorCode: errorCode,
+         errorMessage: errorMessage,
+       );
+
+  final bool isReady;
+  final String? filePath;
+  final bool isTemporaryFile;
+  final bool watermarkApplied;
+  final CollageBrandingCorner? watermarkCorner;
+  final CollageExportErrorCode? errorCode;
+  final String? errorMessage;
+
+  Future<void> disposeTempIfNeeded() async {
+    if (!isTemporaryFile || filePath == null) return;
+    try {
+      final f = File(filePath!);
+      if (f.existsSync()) {
+        await f.delete();
+      }
+    } catch (_) {}
+  }
 }
 
 typedef CollageBoundaryCapturer = Future<Uint8List?> Function({
@@ -174,8 +237,15 @@ class CollageExportService {
   static bool resolveEffectiveBranding({
     required CollageProject project,
     FeatureAccessEvaluation? accessEvaluation,
+    CollageEditorAccess? editorAccess,
     bool? includeBranding,
   }) {
+    if (editorAccess != null) {
+      return editorAccess.shouldIncludeBranding(
+        premiumShowBrandingPreference:
+            includeBranding ?? project.includeAppBranding,
+      );
+    }
     if (accessEvaluation != null) {
       return CollageBrandingPolicy.shouldIncludeBranding(
         entitlementState: accessEvaluation.entitlementState,
@@ -196,6 +266,80 @@ class CollageExportService {
     final idPart = safeId.isEmpty ? 'collage' : safeId;
     final tokenPart = safeToken.isEmpty ? '0' : safeToken;
     return 'meowoirs_collage_${idPart}_$tokenPart.png';
+  }
+
+  /// Generates a sanitized, unique thumbnail file name inside `collages/`.
+  static String buildThumbnailFileName({
+    required String projectId,
+    required String uniqueToken,
+  }) {
+    final safeId = projectId.replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '_');
+    final safeToken = uniqueToken.replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '');
+    final idPart = safeId.isEmpty ? 'collage' : safeId;
+    final tokenPart = safeToken.isEmpty ? '0' : safeToken;
+    return 'meowoirs_thumb_${idPart}_$tokenPart.png';
+  }
+
+  /// Parses a persisted corner string into [CollageBrandingCorner].
+  static CollageBrandingCorner? parseWatermarkCorner(String? raw) {
+    final trimmed = raw?.trim();
+    if (trimmed == null || trimmed.isEmpty) return null;
+    for (final corner in CollageBrandingCorner.values) {
+      if (corner.name == trimmed) return corner;
+    }
+    return null;
+  }
+
+  /// Generates a compact aspect-ratio-preserving thumbnail PNG from [pngBytes].
+  /// Returns `null` safely if decoding fails or if a synthetic validator is active.
+  Future<Uint8List?> generateThumbnailPngBytes(
+    Uint8List pngBytes, {
+    int maxDimensionPx = 480,
+  }) async {
+    if (_pngValidator != null || !hasValidPngSignature(pngBytes)) return null;
+    ui.Codec? sourceCodec;
+    ui.FrameInfo? sourceFrame;
+    ui.Picture? picture;
+    ui.Image? thumbImage;
+    try {
+      sourceCodec = await ui.instantiateImageCodec(pngBytes);
+      sourceFrame = await sourceCodec.getNextFrame();
+      final src = sourceFrame.image;
+      final srcW = src.width;
+      final srcH = src.height;
+      if (srcW <= 0 || srcH <= 0) return null;
+
+      final maxEdge = math.max(srcW, srcH);
+      final scale = maxEdge > maxDimensionPx ? maxDimensionPx / maxEdge : 1.0;
+      final dstW = math.max(1, (srcW * scale).round());
+      final dstH = math.max(1, (srcH * scale).round());
+
+      if (dstW == srcW && dstH == srcH) {
+        return pngBytes;
+      }
+
+      final recorder = ui.PictureRecorder();
+      final canvas = Canvas(recorder);
+      canvas.drawImageRect(
+        src,
+        Rect.fromLTWH(0, 0, srcW.toDouble(), srcH.toDouble()),
+        Rect.fromLTWH(0, 0, dstW.toDouble(), dstH.toDouble()),
+        Paint()..filterQuality = FilterQuality.medium,
+      );
+      picture = recorder.endRecording();
+      thumbImage = await picture.toImage(dstW, dstH);
+      final encoded = await thumbImage.toByteData(
+        format: ui.ImageByteFormat.png,
+      );
+      return encoded?.buffer.asUint8List();
+    } catch (_) {
+      return null;
+    } finally {
+      picture?.dispose();
+      thumbImage?.dispose();
+      sourceFrame?.image.dispose();
+      sourceCodec?.dispose();
+    }
   }
 
   /// Checks 8-byte PNG magic header and minimum valid chunk size.
@@ -276,12 +420,21 @@ class CollageExportService {
     required CollageProject project,
     required GlobalKey repaintBoundaryKey,
     FeatureAccessEvaluation? accessEvaluation,
+    CollageEditorAccess? editorAccess,
     int targetMaxDimensionPx = CollageExportConfig.defaultTargetMaxDimensionPx,
     bool enforceValidPhotoCount = true,
     bool? includeBranding,
     CollageBrandingCorner? brandingCornerOverride,
   }) async {
-    if (accessEvaluation != null && !accessEvaluation.canCreateNew) {
+    if (editorAccess != null) {
+      if (!editorAccess.canPersistOrExportStateJson(project.editorStateJson)) {
+        return const CollageExportResult.failure(
+          errorCode: CollageExportErrorCode.accessDenied,
+          errorMessage:
+              'Collage export blocked: locked premium template requires active Premium entitlement.',
+        );
+      }
+    } else if (accessEvaluation != null && !accessEvaluation.canCreateNew) {
       return CollageExportResult.failure(
         errorCode: CollageExportErrorCode.accessDenied,
         errorMessage:
@@ -323,6 +476,7 @@ class CollageExportService {
       project: project,
       pngBytes: pngBytes,
       accessEvaluation: accessEvaluation,
+      editorAccess: editorAccess,
       enforceValidPhotoCount: enforceValidPhotoCount,
       includeBranding: includeBranding,
       brandingCornerOverride: brandingCornerOverride,
@@ -335,11 +489,21 @@ class CollageExportService {
     required CollageProject project,
     required Uint8List pngBytes,
     FeatureAccessEvaluation? accessEvaluation,
+    CollageEditorAccess? editorAccess,
     bool enforceValidPhotoCount = true,
     bool? includeBranding,
     CollageBrandingCorner? brandingCornerOverride,
+    bool reuseExistingWatermarkCorner = false,
   }) async {
-    if (accessEvaluation != null && !accessEvaluation.canCreateNew) {
+    if (editorAccess != null) {
+      if (!editorAccess.canPersistOrExportStateJson(project.editorStateJson)) {
+        return const CollageExportResult.failure(
+          errorCode: CollageExportErrorCode.accessDenied,
+          errorMessage:
+              'Collage export blocked: locked premium template requires active Premium entitlement.',
+        );
+      }
+    } else if (accessEvaluation != null && !accessEvaluation.canCreateNew) {
       return CollageExportResult.failure(
         errorCode: CollageExportErrorCode.accessDenied,
         errorMessage:
@@ -358,6 +522,7 @@ class CollageExportService {
     final effectiveBranding = resolveEffectiveBranding(
       project: project,
       accessEvaluation: accessEvaluation,
+      editorAccess: editorAccess,
       includeBranding: includeBranding,
     );
 
@@ -373,6 +538,9 @@ class CollageExportService {
       }
       selectedCorner =
           brandingCornerOverride ??
+          (reuseExistingWatermarkCorner
+              ? parseWatermarkCorner(project.watermarkCorner)
+              : null) ??
           CollageBrandingPolicy.pickRandomCorner(_random);
       final branded = await _brandingRenderer.applyBrandingToPngBytesWithResult(
         pngBytes: pngBytes,
@@ -399,6 +567,9 @@ class CollageExportService {
       if (effectiveBranding) {
         selectedCorner =
             brandingCornerOverride ??
+            (reuseExistingWatermarkCorner
+                ? parseWatermarkCorner(project.watermarkCorner)
+                : null) ??
             CollageBrandingPolicy.pickRandomCorner(_random);
         finalPngBytes = await _brandingRenderer.applyBrandingToPngBytes(
           pngBytes: pngBytes,
@@ -456,16 +627,66 @@ class CollageExportService {
       }
     }
 
+    // Generate & atomically stage thumbnail PNG inside `<docsDir>/collages/thumbs/`.
+    String? thumbFinalPath;
+    final thumbBytes = await generateThumbnailPngBytes(finalPngBytes);
+    if (thumbBytes != null && thumbBytes.isNotEmpty) {
+      final thumbsDir = Directory(p.join(collagesDir.path, 'thumbs'));
+      if (!thumbsDir.existsSync()) {
+        await thumbsDir.create(recursive: true);
+      }
+      final thumbTempPath = p.join(
+        thumbsDir.path,
+        '.tmp_thumb_${safeToken.isEmpty ? "0" : safeToken}.png.part',
+      );
+      final candidateThumbPath = p.join(
+        thumbsDir.path,
+        buildThumbnailFileName(projectId: project.id, uniqueToken: token),
+      );
+      final thumbTempFile = File(thumbTempPath);
+      var thumbPromoted = false;
+      try {
+        await thumbTempFile.writeAsBytes(thumbBytes, flush: true);
+        await thumbTempFile.rename(candidateThumbPath);
+        thumbPromoted = true;
+        thumbFinalPath = candidateThumbPath;
+      } catch (_) {
+        thumbFinalPath = null;
+      } finally {
+        if (!thumbPromoted && thumbTempFile.existsSync()) {
+          try {
+            await thumbTempFile.delete();
+          } catch (_) {}
+        }
+      }
+    }
+
+    final metadata = CollageExportMetadata(
+      width: decodedSize.width.round(),
+      height: decodedSize.height.round(),
+      byteLength: finalPngBytes.length,
+      watermarked: effectiveBranding,
+      watermarkCorner: effectiveBranding ? selectedCorner?.name : null,
+      exportedAt: DateTime.now().millisecondsSinceEpoch,
+    );
+
     try {
       final updated = await collageRepository.updateCollage(
         project.copyWith(
           exportedFilePath: finalPath,
+          thumbnailFilePath: thumbFinalPath,
+          clearThumbnailFile: thumbFinalPath == null,
           includeAppBranding: effectiveBranding,
+          watermarkCorner: effectiveBranding ? selectedCorner?.name : null,
+          clearWatermarkCorner: !effectiveBranding,
+          exportMetadataJson: metadata.serialize(),
         ),
         accessEvaluation: accessEvaluation,
+        editorAccess: editorAccess,
       );
       return CollageExportResult.success(
         exportedFilePath: finalPath,
+        thumbnailFilePath: thumbFinalPath,
         exportedBytes: finalPngBytes,
         updatedProject: updated,
         pixelWidth: decodedSize.width.round(),
@@ -476,15 +697,123 @@ class CollageExportService {
       );
     } on CollageAccessDeniedException catch (e) {
       await _safeDeleteUncommittedFile(finalPath);
+      if (thumbFinalPath != null) {
+        await _safeDeleteUncommittedFile(thumbFinalPath);
+      }
       return CollageExportResult.failure(
         errorCode: CollageExportErrorCode.accessDenied,
         errorMessage: e.toString(),
       );
     } catch (_) {
       await _safeDeleteUncommittedFile(finalPath);
+      if (thumbFinalPath != null) {
+        await _safeDeleteUncommittedFile(thumbFinalPath);
+      }
       return const CollageExportResult.failure(
         errorCode: CollageExportErrorCode.databaseUpdateFailed,
         errorMessage: 'Failed to update saved collage record after PNG export.',
+      );
+    }
+  }
+
+  /// Prepares a watermark-verified PNG file for device gallery **Download** or
+  /// native OS **Share Sheet**.
+  ///
+  /// - Preserves the exact saved PNG (and its persisted corner watermark) when
+  ///   already compliant with the caller's live RevenueCat entitlement.
+  /// - If a non-premium user attempts to download or share a legacy/previously-
+  ///   Premium record whose PNG lacks MEOWOIRS branding, dynamically stamps the
+  ///   mandatory watermark into a temporary delivery copy without deleting or
+  ///   mutating the user's saved database record.
+  Future<CollageVerifiedDeliveryFile> prepareVerifiedDeliveryFile({
+    required CollageProject project,
+    required CollageEditorAccess editorAccess,
+    Future<Directory> Function()? tempDirProvider,
+    CollageBrandingCorner? brandingCornerOverride,
+  }) async {
+    final rawPath = project.exportedFilePath?.trim() ?? '';
+    if (rawPath.isEmpty) {
+      return const CollageVerifiedDeliveryFile.failure(
+        errorCode: CollageExportErrorCode.archiveFileMissing,
+        errorMessage: 'Saved collage image file path is missing.',
+      );
+    }
+
+    final file = File(p.normalize(rawPath));
+    if (!file.existsSync() || file.lengthSync() <= 0) {
+      return const CollageVerifiedDeliveryFile.failure(
+        errorCode: CollageExportErrorCode.archiveFileMissing,
+        errorMessage: 'Saved collage image file could not be found on disk.',
+      );
+    }
+
+    final persistedCorner = parseWatermarkCorner(project.watermarkCorner);
+    final mustEnforceWatermark = editorAccess.mustIncludeBranding;
+
+    // Already compliant: either Premium user (keeps saved branding state) or
+    // Free user whose saved PNG already carries mandatory MEOWOIRS branding.
+    if (!mustEnforceWatermark || project.includeAppBranding) {
+      return CollageVerifiedDeliveryFile.ready(
+        filePath: file.path,
+        isTemporaryFile: false,
+        watermarkApplied: project.includeAppBranding,
+        watermarkCorner: persistedCorner,
+      );
+    }
+
+    // Free user downloading/sharing a legacy or previously-Premium unwatermarked
+    // file: dynamically enforce MEOWOIRS watermark into a temp delivery copy.
+    try {
+      final rawBytes = await file.readAsBytes();
+      if (!hasValidPngSignature(rawBytes)) {
+        return const CollageVerifiedDeliveryFile.failure(
+          errorCode: CollageExportErrorCode.invalidPng,
+          errorMessage: 'Saved collage image is not a valid PNG.',
+        );
+      }
+      final corner =
+          brandingCornerOverride ??
+          persistedCorner ??
+          CollageBrandingPolicy.pickRandomCorner(_random);
+      final branded = await _brandingRenderer.applyBrandingToPngBytesWithResult(
+        pngBytes: rawBytes,
+        corner: corner,
+      );
+      if (branded == null || !hasValidPngSignature(branded.bytes)) {
+        return const CollageVerifiedDeliveryFile.failure(
+          errorCode: CollageExportErrorCode.renderFailed,
+          errorMessage: 'Failed to apply mandatory MEOWOIRS watermark.',
+        );
+      }
+
+      final tempRoot = await (tempDirProvider ?? getTemporaryDirectory)();
+      final deliveryDir = Directory(
+        p.join(tempRoot.path, 'meowoirs_collage_share'),
+      );
+      if (!deliveryDir.existsSync()) {
+        await deliveryDir.create(recursive: true);
+      }
+      final token = _uniqueTokenGenerator().replaceAll(
+        RegExp(r'[^a-zA-Z0-9_-]'),
+        '',
+      );
+      final tempPath = p.join(
+        deliveryDir.path,
+        'verified_${token.isEmpty ? "0" : token}.png',
+      );
+      final outFile = File(tempPath);
+      await outFile.writeAsBytes(branded.bytes, flush: true);
+
+      return CollageVerifiedDeliveryFile.ready(
+        filePath: outFile.path,
+        isTemporaryFile: true,
+        watermarkApplied: true,
+        watermarkCorner: corner,
+      );
+    } catch (_) {
+      return const CollageVerifiedDeliveryFile.failure(
+        errorCode: CollageExportErrorCode.renderFailed,
+        errorMessage: 'Unable to prepare watermarked image for delivery.',
       );
     }
   }

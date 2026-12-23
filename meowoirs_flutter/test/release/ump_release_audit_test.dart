@@ -276,11 +276,11 @@ void main() {
       expect(relaunched.hasAcceptedRequiredLegalVersion('1.3'), isFalse);
     });
 
-    test('9. Drift schema version is currentSchemaVersion (3) and an in-memory database opens cleanly', () async {
+    test('9. Drift schema version is currentSchemaVersion (4) and an in-memory database opens cleanly', () async {
       final db = MeowoirsDatabase(NativeDatabase.memory());
       addTearDown(db.close);
       expect(db.schemaVersion, MeowoirsDatabase.currentSchemaVersion);
-      expect(db.schemaVersion, 3);
+      expect(db.schemaVersion, 4);
       expect(await db.select(db.catsTable).get(), isEmpty);
       expect(await db.select(db.memoriesTable).get(), isEmpty);
       expect(await db.select(db.collagesTable).get(), isEmpty);

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -7,12 +9,14 @@ import '../../../collage/presets/editorial_templates.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/theme/astryx_motion.dart';
 import '../../../core/theme/meowoirs_theme.dart';
-import '../../../domain/early_access/collage_template_access_policy.dart';
+import '../../../data/models/collage_project.dart';
+import '../../../data/providers/collage_providers.dart';
+import '../../../domain/early_access/collage_access_policy.dart';
+import '../../../domain/early_access/early_access_providers.dart';
 import '../../premium/premium_paywall_screen.dart';
+import '../collage_screen.dart';
 import '../countdown/collage_countdown.dart';
 import '../../onboarding/widgets/onboarding_stagger.dart';
-import '../../../services/ads/ad_entitlement_state.dart';
-import '../../../services/purchases/revenuecat_providers.dart';
 import 'showcase_template_preview.dart';
 
 /// The MEOWOIRS Collage Studio showcase.
@@ -41,7 +45,8 @@ class _CollageStudioShowcaseScreenState
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colors = context.meowoirsColors;
-    final entitlement = ref.watch(premiumEntitlementStateProvider);
+    final editorAccess = ref.watch(collageEditorAccessProvider);
+    final heroTemplate = EditorialTemplateCatalog.featured.first;
 
     final templates = _categoryFilter == null
         ? EditorialTemplateCatalog.templates
@@ -64,6 +69,17 @@ class _CollageStudioShowcaseScreenState
             color: colors.textPrimary,
           ),
         ),
+        actions: [
+          IconButton(
+            key: const Key('collage_studio_archive_button'),
+            tooltip: l10n.collageMyCollages,
+            icon: Icon(
+              Icons.photo_library_outlined,
+              color: colors.textPrimary,
+            ),
+            onPressed: _openArchive,
+          ),
+        ],
       ),
       body: CustomScrollView(
         slivers: [
@@ -71,9 +87,15 @@ class _CollageStudioShowcaseScreenState
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
             sliver: SliverToBoxAdapter(
               child: _HeroSection(
-                heroTemplate: EditorialTemplateCatalog.featured.first,
-                onCreate: () => context.push('/collage'),
+                heroTemplate: heroTemplate,
+                onCreate: () => _openEditorWithTemplate(heroTemplate),
               ),
+            ),
+          ),
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+            sliver: SliverToBoxAdapter(
+              child: _SavedCollagesShortcutCard(onOpen: _openArchive),
             ),
           ),
           SliverToBoxAdapter(
@@ -113,7 +135,7 @@ class _CollageStudioShowcaseScreenState
               delegate: SliverChildBuilderDelegate(
                 (context, index) {
                   final template = templates[index];
-                  final isLocked = !_isEditable(template, entitlement);
+                  final isLocked = !_isEditable(template, editorAccess);
                   return _TemplateCard(
                     key: Key('collage_studio_template_${template.id}'),
                     template: template,
@@ -142,12 +164,39 @@ class _CollageStudioShowcaseScreenState
 
   bool _isEditable(
     EditorialTemplate template,
-    PremiumEntitlementState entitlement,
+    CollageEditorAccess editorAccess,
   ) {
-    return CollageTemplateAccessPolicy.canEditTemplate(
-      templateId: template.id,
-      entitlementState: entitlement,
-    );
+    return editorAccess.canOpenTemplate(template.id);
+  }
+
+  void _openEditorWithTemplate(EditorialTemplate template) {
+    final currentAccess = ref.read(collageEditorAccessProvider);
+    if (!currentAccess.canOpenTemplate(template.id)) {
+      _showPremiumUnlockDialog();
+      return;
+    }
+    final serialized = template.buildSampleState().serialize();
+    final router = GoRouter.maybeOf(context);
+    if (router != null) {
+      router.push('/collage', extra: serialized);
+    } else {
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => CollageScreen(initialEditorStateJson: serialized),
+        ),
+      );
+    }
+  }
+
+  void _openArchive() {
+    final router = GoRouter.maybeOf(context);
+    if (router != null) {
+      router.push('/collage/archive');
+    } else {
+      Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => const CollageArchiveScreen()),
+      );
+    }
   }
 
   void _openTemplateDetails(EditorialTemplate template) {
@@ -173,10 +222,7 @@ class _CollageStudioShowcaseScreenState
                 scrollController: scrollController,
                 onEdit: () {
                   Navigator.of(sheetContext).pop();
-                  context.push(
-                    '/collage',
-                    extra: template.buildSampleState().serialize(),
-                  );
+                  _openEditorWithTemplate(template);
                 },
               ),
             );
@@ -215,6 +261,128 @@ class _CollageStudioShowcaseScreenState
         ),
       );
     }
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────
+// Saved Collages shortcut
+// ─────────────────────────────────────────────────────────────────────────
+
+class _SavedCollagesShortcutCard extends ConsumerWidget {
+  const _SavedCollagesShortcutCard({required this.onOpen});
+
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final colors = context.meowoirsColors;
+    final savedItems = _watchSavedSafely(ref);
+    final previewItem = savedItems.firstOrNull;
+    final previewPath =
+        previewItem?.thumbnailFilePath ?? previewItem?.exportedFilePath;
+    final previewFile =
+        previewPath != null && previewPath.trim().isNotEmpty
+            ? File(previewPath)
+            : null;
+    final hasThumb = previewFile != null && previewFile.existsSync();
+
+    return Material(
+      color: colors.cardBackground,
+      shape: RoundedRectangleBorder(
+        borderRadius: const BorderRadius.all(
+          Radius.circular(AstryxMotion.radiusContainer),
+        ),
+        side: BorderSide(color: colors.cardBorder),
+      ),
+      child: InkWell(
+        key: const Key('collage_studio_saved_collages_card'),
+        borderRadius: const BorderRadius.all(
+          Radius.circular(AstryxMotion.radiusContainer),
+        ),
+        onTap: onOpen,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          child: Row(
+            children: [
+              ClipRRect(
+                borderRadius: const BorderRadius.all(
+                  Radius.circular(AstryxMotion.radiusElement),
+                ),
+                child: SizedBox(
+                  width: 44,
+                  height: 44,
+                  child: hasThumb
+                      ? Image.file(
+                          previewFile,
+                          cacheWidth: 132,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, _, _) => _placeholderIcon(colors),
+                        )
+                      : _placeholderIcon(colors),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l10n.collageMyCollages,
+                      style: TextStyle(
+                        fontFamily: 'EB Garamond',
+                        fontWeight: FontWeight.w600,
+                        fontSize: 17,
+                        color: colors.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      savedItems.isEmpty
+                          ? l10n.collageEmptyArchiveSubtitle
+                          : '${savedItems.length} ${l10n.collageMyCollages.toLowerCase()}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontFamily: 'Plus Jakarta Sans',
+                        fontSize: 11.5,
+                        color: colors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Icon(
+                Icons.chevron_right_rounded,
+                color: colors.textTertiary,
+                size: 22,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  List<CollageProject> _watchSavedSafely(WidgetRef ref) {
+    try {
+      return ref.watch(savedCollagesStreamProvider).value ??
+          const <CollageProject>[];
+    } catch (_) {
+      return const <CollageProject>[];
+    }
+  }
+
+  Widget _placeholderIcon(MeowoirsColors colors) {
+    return ColoredBox(
+      color: colors.cream,
+      child: Icon(
+        Icons.photo_library_outlined,
+        color: colors.orange,
+        size: 22,
+      ),
+    );
   }
 }
 

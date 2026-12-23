@@ -142,6 +142,7 @@ class _ExportService extends CollageExportService {
     required CollageProject project,
     required GlobalKey repaintBoundaryKey,
     FeatureAccessEvaluation? accessEvaluation,
+    CollageEditorAccess? editorAccess,
     int targetMaxDimensionPx = CollageExportConfig.defaultTargetMaxDimensionPx,
     bool enforceValidPhotoCount = true,
     bool? includeBranding,
@@ -203,7 +204,7 @@ class _Harness {
         ),
         GoRoute(
           path: '/collage',
-          builder: (_, _) => const CollageScreen(),
+          builder: (_, _) => const CollageScreen(useLegacyEditor: true),
           routes: [
             GoRoute(
               path: 'archive',
@@ -668,7 +669,7 @@ void main() {
         );
         await tester.pumpWidget(
           h.app(
-            home: const CollageScreen(),
+            home: const CollageScreen(useLegacyEditor: true),
             evaluation: EarlyAccessEngine(clock: () => DateTime.utc(2026))
                 .evaluate(
                   feature: inactiveFeature,
@@ -715,7 +716,10 @@ void main() {
       ]) {
         final h = (await tester.runAsync(_makeHarness))!;
         await tester.pumpWidget(
-          h.app(home: const CollageScreen(), evaluation: _evaluation(state)),
+          h.app(
+            home: const CollageScreen(useLegacyEditor: true),
+            evaluation: _evaluation(state),
+          ),
         );
         await tester.pumpAndSettle();
         expect(find.text('Save collage'), findsNothing);
@@ -794,7 +798,7 @@ void main() {
     });
 
     testWidgets(
-      'free entitlement keeps the expired premium archive read-only',
+      'free entitlement allows viewing, downloading, sharing, and deleting saved collages',
       (tester) async {
         final h = (await tester.runAsync(_makeHarness))!;
         _cleanup(tester, h);
@@ -807,8 +811,10 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        expect(find.byTooltip('Delete collage'), findsNothing);
         expect(find.byTooltip('Open'), findsOneWidget);
+        expect(find.byTooltip('Delete collage'), findsOneWidget);
+        expect(find.byTooltip('Save to gallery'), findsOneWidget);
+        expect(find.byTooltip('Share collage'), findsOneWidget);
       },
     );
 
