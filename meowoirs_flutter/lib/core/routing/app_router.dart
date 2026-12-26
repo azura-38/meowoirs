@@ -17,6 +17,7 @@ import '../../features/memories/memories_screen.dart';
 import '../../features/memories/memory_detail_screen.dart';
 import '../../features/my_story/my_story_screen.dart';
 import '../../features/onboarding/onboarding_screen.dart';
+import '../config/preview_screenshot_config.dart';
 import '../../features/premium/premium_paywall_screen.dart';
 import '../../features/profile/coming_soon_screen.dart';
 import '../../features/profile/limanex_apps_showcase_screen.dart';
@@ -72,9 +73,11 @@ final routerProvider = Provider<GoRouter>((ref) {
   final initialHasLegalConsent = prefs.hasAcceptedRequiredLegalVersion(
     requiredLegalVersion,
   );
-  final initialLocation = !initialOnboardingCompleted
-      ? '/onboarding'
-      : (!initialHasLegalConsent ? '/legal_consent' : '/');
+  final initialLocation = PreviewScreenshotConfig.isPaywallCaptureMode
+      ? '/premium'
+      : (!initialOnboardingCompleted
+            ? '/onboarding'
+            : (!initialHasLegalConsent ? '/legal_consent' : '/'));
 
   final router = GoRouter(
     initialLocation: initialLocation,
@@ -272,8 +275,16 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/premium',
-        builder: (context, state) =>
-            PremiumPaywallScreen(onBack: () => _safePop(context)),
+        builder: (context, state) => PremiumPaywallScreen(
+          onBack: () => _safePop(context),
+          // Internal-test screenshot capture only (null in production):
+          // preselects the plan and frames the pricing cards cleanly.
+          initialSelectedPackageId:
+              PreviewScreenshotConfig.initialSelectedPackageId,
+          initialScrollOffset: PreviewScreenshotConfig.isPaywallCaptureMode
+              ? PreviewScreenshotConfig.paywallScrollOffset
+              : null,
+        ),
       ),
       GoRoute(
         path: '/collage',

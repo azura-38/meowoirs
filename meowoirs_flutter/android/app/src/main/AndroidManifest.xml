@@ -13,7 +13,7 @@
         android:allowBackup="false"
         android:fullBackupContent="false"
         android:dataExtractionRules="@xml/data_extraction_rules">
-        <!-- Disable Firebase automatic data collection & Crashlytics until Legal Version 1.4 consent is verified -->
+        <!-- Disable Firebase automatic data collection & Crashlytics until the required Legal Version (AppConfig.currentLegalVersion) consent is verified -->
         <meta-data
             android:name="firebase_data_collection_default_enabled"
             android:value="false" />
@@ -21,7 +21,7 @@
             android:name="firebase_crashlytics_collection_enabled"
             android:value="false" />
 
-        <!-- Disable automatic FirebaseInitProvider so Firebase initializes strictly after Legal Version 1.4 consent -->
+        <!-- Disable automatic FirebaseInitProvider so Firebase initializes strictly after the required Legal Version (AppConfig.currentLegalVersion) consent -->
         <provider
             android:name="com.google.firebase.provider.FirebaseInitProvider"
             android:authorities="${applicationId}.firebaseinitprovider"
