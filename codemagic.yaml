@@ -58,7 +58,24 @@ workflows:
               ;;
           esac
 
-      - name: 2. Generate Firebase iOS Dart options (consent-gated init)
+      - name: 2. Flutter setup & dependency installation (Flutter pub get)
+        script: |
+          set -euo pipefail
+          flutter --version
+          flutter pub get
+
+      - name: 3. Static analysis (Dart & Flutter analyze)
+        script: |
+          set -euo pipefail
+          dart analyze --no-fatal-warnings lib test
+          flutter analyze --no-pub --no-fatal-infos --no-fatal-warnings lib test
+
+      - name: 4. Run Flutter unit & widget test suite
+        script: |
+          set -euo pipefail
+          flutter test --no-pub
+
+      - name: 5. Generate Firebase iOS Dart options (consent-gated init)
         script: |
           set -euo pipefail
           # Privacy architecture: GoogleService-Info.plist is NEVER bundled
@@ -66,8 +83,9 @@ workflows:
           # firebase_core plugin call FirebaseApp.configure() during plugin
           # registration, before Dart main() and before user consent).
           # Instead, the plist from the FIREBASE_IOS_CONFIG secret is decoded
-          # here and its option values are written into the gitignored
-          # firebase_ios_options.dart consumed strictly AFTER consent.
+          # here and its option values OVERWRITE the committed placeholder
+          # firebase_ios_options.dart in this CI workspace — consumed strictly
+          # AFTER consent, never committed, never logged.
           # Values are never logged.
           PLIST_TMP="$(mktemp)"
           trap 'rm -f "$PLIST_TMP"' EXIT
@@ -133,23 +151,6 @@ workflows:
           DART_EOF
           test -s lib/services/crashlytics/firebase_ios_options.dart
           echo "Firebase iOS Dart options generated (values redacted)."
-
-      - name: 3. Flutter setup & dependency installation (Flutter pub get)
-        script: |
-          set -euo pipefail
-          flutter --version
-          flutter pub get
-
-      - name: 4. Static analysis (Dart & Flutter analyze)
-        script: |
-          set -euo pipefail
-          dart analyze --no-fatal-warnings lib test
-          flutter analyze --no-pub --no-fatal-infos --no-fatal-warnings lib test
-
-      - name: 5. Run Flutter unit & widget test suite
-        script: |
-          set -euo pipefail
-          flutter test --no-pub
 
       - name: 6. Inject iOS AdMob App ID & Google SKAdNetworkItems into Info.plist for CI build
         script: |
@@ -241,6 +242,13 @@ workflows:
             --dart-define=ADMOB_IOS_BANNER_ID="$ADMOB_IOS_BANNER_ID" \
             --dart-define=ADMOB_IOS_INTERSTITIAL_ID="$ADMOB_IOS_INTERSTITIAL_ID" \
             --export-options-plist=/Users/builder/export_options.plist
+          # Privacy guard (matches the Simulator Preview bundle check):
+          # GoogleService-Info.plist must NOT be bundled in the iOS app.
+          ARCHIVE_APP="build/ios/archive/Runner.xcarchive/Products/Applications/Runner.app"
+          if [ -f "$ARCHIVE_APP/GoogleService-Info.plist" ]; then
+            echo "ERROR: GoogleService-Info.plist must not be bundled in the iOS app"
+            exit 1
+          fi
 
     artifacts:
       - meowoirs_flutter/build/ios/ipa/*.ipa
@@ -304,34 +312,24 @@ workflows:
               ;;
           esac
 
-      - name: 2. Materialize Firebase iOS options stub (compile-time only)
-        script: |
-          set -euo pipefail
-          # The Android build never initializes Firebase on iOS, but the Dart
-          # compilation unit imports the (gitignored, CI-generated)
-          # firebase_ios_options.dart. Materialize the empty placeholder
-          # template so analysis/tests compile; it fails closed if ever used.
-          cp lib/services/crashlytics/firebase_ios_options_template.dart \
-             lib/services/crashlytics/firebase_ios_options.dart
-
-      - name: 3. Flutter setup & dependency installation (Flutter pub get)
+      - name: 2. Flutter setup & dependency installation (Flutter pub get)
         script: |
           set -euo pipefail
           flutter --version
           flutter pub get
 
-      - name: 4. Static analysis (Dart & Flutter analyze)
+      - name: 3. Static analysis (Dart & Flutter analyze)
         script: |
           set -euo pipefail
           dart analyze lib test
           flutter analyze --no-pub lib test
 
-      - name: 5. Run Flutter unit & widget test suite
+      - name: 4. Run Flutter unit & widget test suite
         script: |
           set -euo pipefail
           flutter test --no-pub
 
-      - name: 6. Restore Android Firebase configuration & existing release keystore
+      - name: 5. Restore Android Firebase configuration & existing release keystore
         script: |
           set -euo pipefail
           echo "$FIREBASE_ANDROID_CONFIG" | base64 --decode > android/app/google-services.json
@@ -352,7 +350,7 @@ workflows:
           fi
           echo "KEYSTORE_FILE=/tmp/meowoirs-release.keystore" >> "$CM_ENV"
 
-      - name: 7. Build signed Android Release AAB
+      - name: 6. Build signed Android Release AAB
         script: |
           set -euo pipefail
           test -s "$KEYSTORE_FILE"
@@ -360,7 +358,7 @@ workflows:
           flutter build appbundle --release \
             --dart-define=REVENUECAT_ANDROID_API_KEY="$REVENUECAT_ANDROID_API_KEY"
 
-      - name: 8. Verify merged Release manifest Firebase privacy guards
+      - name: 7. Verify merged Release manifest Firebase privacy guards
         script: |
           set -euo pipefail
           # The manifest merger must keep FirebaseInitProvider removed so
@@ -437,13 +435,30 @@ workflows:
               ;;
           esac
 
-      - name: 2. Generate Firebase iOS Dart options (consent-gated init)
+      - name: 2. Dependency installation (Flutter pub get)
+        script: |
+          set -euo pipefail
+          flutter pub get
+
+      - name: 3. Static analysis (Dart & Flutter analyze)
+        script: |
+          set -euo pipefail
+          dart analyze --no-fatal-warnings lib test
+          flutter analyze --no-pub --no-fatal-infos --no-fatal-warnings lib test
+
+      - name: 4. Run Flutter unit & widget test suite
+        script: |
+          set -euo pipefail
+          flutter test --no-pub
+
+      - name: 5. Generate Firebase iOS Dart options (consent-gated init)
         script: |
           set -euo pipefail
           # Privacy architecture (same as meowoirs-ios-release): the iOS
           # bundle carries NO GoogleService-Info.plist; option values from
-          # the FIREBASE_IOS_CONFIG secret are written into the gitignored
-          # firebase_ios_options.dart consumed strictly AFTER consent.
+          # the FIREBASE_IOS_CONFIG secret OVERWRITE the committed
+          # placeholder firebase_ios_options.dart in this CI workspace —
+          # consumed strictly AFTER consent, never committed, never logged.
           # Values are never logged.
           PLIST_TMP="$(mktemp)"
           trap 'rm -f "$PLIST_TMP"' EXIT
@@ -509,22 +524,6 @@ workflows:
           DART_EOF
           test -s lib/services/crashlytics/firebase_ios_options.dart
           echo "Firebase iOS Dart options generated (values redacted)."
-
-      - name: 3. Dependency installation (Flutter pub get)
-        script: |
-          set -euo pipefail
-          flutter pub get
-
-      - name: 4. Static analysis (Dart & Flutter analyze)
-        script: |
-          set -euo pipefail
-          dart analyze --no-fatal-warnings lib test
-          flutter analyze --no-pub --no-fatal-infos --no-fatal-warnings lib test
-
-      - name: 5. Run Flutter unit & widget test suite
-        script: |
-          set -euo pipefail
-          flutter test --no-pub
 
       - name: 6. Inject Simulator AdMob test App ID
         script: |

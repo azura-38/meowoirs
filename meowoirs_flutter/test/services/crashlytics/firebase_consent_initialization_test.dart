@@ -221,10 +221,18 @@ void main() {
       expect(() => FirebaseIOSOptions.current, throwsStateError);
     });
 
-    test('committed template keeps placeholder values empty (no secrets in git)', () {
-      final template = File(
-        'lib/services/crashlytics/firebase_ios_options_template.dart',
-      ).readAsStringSync();
+    test('committed options file keeps placeholder values empty (no secrets in git)', () {
+      // The options file is committed with EMPTY placeholders so every
+      // checkout (Android CI, local tests, clean clones) compiles without a
+      // generation step. iOS CI overwrites it in its ephemeral workspace
+      // AFTER the test suite, so during tests the committed placeholders
+      // must still be intact — real values can never be committed here.
+      final optionsFile = File(
+        'lib/services/crashlytics/firebase_ios_options.dart',
+      );
+      expect(optionsFile.existsSync(), isTrue,
+          reason: 'clean checkouts must include the placeholder options file');
+      final source = optionsFile.readAsStringSync();
       for (final field in [
         'apiKey',
         'appId',
@@ -233,11 +241,18 @@ void main() {
         'storageBucket',
       ]) {
         expect(
-          template,
+          source,
           contains("static const String $field = '';"),
-          reason: 'template field $field must stay an empty placeholder',
+          reason:
+              'committed field $field must stay an empty placeholder '
+              '(real values are only written by iOS CI at build time)',
         );
       }
+      expect(
+        FirebaseIOSOptions.isConfigured,
+        isFalse,
+        reason: 'the committed placeholder must fail closed',
+      );
     });
   });
 
@@ -255,13 +270,19 @@ void main() {
       );
     });
 
-    test('CI-generated options file is gitignored', () {
+    test('options placeholder is tracked (not gitignored) and contains no secrets', () {
       final gitignore = File('.gitignore').readAsStringSync();
       expect(
         gitignore.contains('lib/services/crashlytics/firebase_ios_options.dart'),
-        isTrue,
-        reason: 'the CI-generated options file must never be committed',
+        isFalse,
+        reason:
+            'the placeholder must be committed so clean checkouts compile '
+            'without a generation step; iOS CI overwrites it after tests',
       );
+      final optionsFile = File(
+        'lib/services/crashlytics/firebase_ios_options.dart',
+      );
+      expect(optionsFile.existsSync(), isTrue);
     });
   });
 }

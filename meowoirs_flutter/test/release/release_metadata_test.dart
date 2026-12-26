@@ -6,6 +6,13 @@ import 'package:meowoirs/services/ads/ad_config.dart';
 
 /// Release-preparation guards: version metadata consistency and
 /// AdMob manifest configuration (App ID vs. ad unit IDs, no auto-init provider).
+// Shared P2-1 guard regexes: raw Dart strings with SINGLE backslashes so
+// '\\.' matches a literal dot in the provider class name.
+final RegExp firebaseInitProviderRemovalEntryPattern = RegExp(
+  r'<provider[^>]*android:name="com\.google\.firebase\.provider\.FirebaseInitProvider"[^>]*tools:node="remove"',
+  dotAll: true,
+);
+
 void main() {
   group('Release 0.2.0 metadata & AdMob manifest guards', () {
     test('pubspec version matches AppConfig versionName/versionCode', () {
@@ -80,13 +87,9 @@ void main() {
 
         // 1. The automatic Firebase init provider must stay removed so
         //    FirebaseApp cannot exist before user consent.
-        final provider = RegExp(
-          r'<provider[^>]*com\.google\.firebase\.provider\.FirebaseInitProvider[^>]*tools:node="remove"',
-          dotAll: true,
-        );
         expect(
-          provider.hasMatch(manifest),
-          isTrue,
+          manifest,
+          contains(firebaseInitProviderRemovalEntryPattern),
           reason:
               'FirebaseInitProvider removal must be preserved: Firebase may '
               'only initialize from Dart after Legal + diagnostics consent.',
@@ -152,5 +155,83 @@ void main() {
         }
       },
     );
+  });
+
+  group('P2-1 — FirebaseInitProvider removal guard regex', () {
+    // Realistic multi-line source-manifest entry, exactly as written in
+    // android/app/src/main/AndroidManifest.xml (dots in the class name are
+    // escaped with a SINGLE backslash inside the Dart raw string so the
+    // regex matches a literal '.', not any character).
+    const removalEntry = r'''
+        <provider
+            android:name="com.google.firebase.provider.FirebaseInitProvider"
+            android:authorities="${applicationId}.firebaseinitprovider"
+            tools:node="remove" />
+    ''';
+
+    const plainProviderEntry = r'''
+        <provider
+            android:name="com.google.firebase.provider.FirebaseInitProvider"
+            android:authorities="${applicationId}.firebaseinitprovider" />
+    ''';
+
+    test('positive: matches the real Android manifest removal entry', () {
+      expect(
+        firebaseInitProviderRemovalEntryPattern.hasMatch(removalEntry),
+        isTrue,
+      );
+      // Also the single-line variant.
+      expect(
+        firebaseInitProviderRemovalEntryPattern.hasMatch(
+          '<provider android:name="com.google.firebase.provider.FirebaseInitProvider" '
+          'android:authorities="x.firebaseinitprovider" tools:node="remove" />',
+        ),
+        isTrue,
+      );
+    });
+
+    test('negative: a plain provider entry without tools:node="remove" is rejected', () {
+      expect(
+        firebaseInitProviderRemovalEntryPattern.hasMatch(plainProviderEntry),
+        isFalse,
+      );
+    });
+
+    test('negative: an unrelated provider removal entry does not match', () {
+      expect(
+        firebaseInitProviderRemovalEntryPattern.hasMatch(
+          '<provider android:name="com.google.android.gms.ads.MobileAdsInitProvider" '
+          'android:authorities="x.mobileadsinitprovider" tools:node="remove" />',
+        ),
+        isFalse,
+      );
+    });
+
+    test('a manifest with the provider fully absent is treated as clean (no raw provider entry)', () {
+      final cleanManifest = '''
+        <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+            <application android:label="Meowoirs">
+                <meta-data android:name="firebase_data_collection_default_enabled" android:value="false" />
+            </application>
+        </manifest>
+      ''';
+      expect(
+        firebaseInitProviderRemovalEntryPattern.hasMatch(cleanManifest),
+        isFalse,
+        reason: 'no removal entry to guard when the provider is absent',
+      );
+      expect(cleanManifest.contains('FirebaseInitProvider'), isFalse);
+    });
+
+    test('the compiled pattern uses single backslashes (no double-escaped dots)', () {
+      final pattern = firebaseInitProviderRemovalEntryPattern.pattern;
+      // Single-backslash dots match a literal '.', as required.
+      expect(
+        pattern,
+        contains(r'com\.google\.firebase\.provider\.FirebaseInitProvider'),
+      );
+      // Double backslashes would match a literal backslash — must not occur.
+      expect(pattern.contains(r'com\\.google'), isFalse);
+    });
   });
 }

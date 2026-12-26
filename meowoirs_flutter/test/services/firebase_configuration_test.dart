@@ -135,7 +135,8 @@ void main() {
         // FlutterFire firebase_core plugin call FirebaseApp.configure()
         // during plugin registration, before Dart main() and before user
         // consent. Firebase options are generated at CI build time into the
-        // gitignored lib/services/crashlytics/firebase_ios_options.dart and
+        // committed placeholder lib/services/crashlytics/firebase_ios_options.dart (iOS CI
+        // overwrites it with real values after tests) and
         // consumed strictly after consent.
         expect(
           pbxproj.contains('Copy Optional GoogleService-Info.plist'),

@@ -273,7 +273,8 @@ class CrashlyticsService {
   /// iOS: explicit consent-time options. The iOS bundle deliberately carries
   /// NO GoogleService-Info.plist, so the FlutterFire plugin cannot call
   /// `FirebaseApp.configure()` during plugin registration (pre-consent).
-  /// Options come from the CI-generated [FirebaseIOSOptions] and fail closed
+  /// Options come from [FirebaseIOSOptions] (committed empty placeholder; iOS
+  /// CI builds overwrite the values before `flutter build`) and fail closed
   /// (StateError) when absent — caught by the caller, never crashes the app.
   ///
   /// Android: `null` keeps the existing resource-based default
