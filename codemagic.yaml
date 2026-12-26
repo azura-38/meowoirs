@@ -627,8 +627,13 @@ workflows:
             exit 1
           fi
 
-          # 6. Firebase configuration & AdMob test App ID bundled
-          test -f "$APP/GoogleService-Info.plist"
+          # 6. Privacy: GoogleService-Info.plist must NOT be bundled (Firebase
+          #    initializes only after consent via CI-generated Dart options);
+          #    AdMob test App ID stays injected in Info.plist.
+          if [ -f "$APP/GoogleService-Info.plist" ]; then
+            echo "ERROR: GoogleService-Info.plist must not be bundled in the iOS app"
+            exit 1
+          fi
           GAD_ID=$(/usr/libexec/PlistBuddy -c "Print :GADApplicationIdentifier" "$APP/Info.plist")
           case "$GAD_ID" in
             ca-app-pub-*) ;;
@@ -653,11 +658,82 @@ workflows:
           test -s MEOWOIRS-iOS-Simulator-Preview.zip
           echo "ZIP_SIZE=$(du -h MEOWOIRS-iOS-Simulator-Preview.zip | cut -f1)"
 
+      - name: 10. Capture IAP review screenshots (internal-test simulator)
+        script: |
+          set -euo pipefail
+          # Launches the already-built internal-test app on an iPhone 16 Pro
+          # simulator (402x874 pt, @3x = 1206x2622 px) and captures the REAL
+          # Premium paywall for the three subscription products. The launch
+          # environment (SIMCTL_CHILD_*) only takes effect in builds compiled
+          # with MEOWOIRS_INTERNAL_TEST=true; production builds ignore it.
+          SHOT_DIR="build/iap_review_screenshots"
+          rm -rf "$SHOT_DIR"
+          mkdir -p "$SHOT_DIR"
+
+          # 1. Pick an iPhone 16 Pro simulator (fallback: any 16/17 Pro)
+          UDID="$(xcrun simctl list devices available | grep -E 'iPhone 16 Pro \(' | head -n 1 | grep -oE '[0-9A-F-]{36}' || true)"
+          if [ -z "$UDID" ]; then
+            UDID="$(xcrun simctl list devices available | grep -E 'iPhone 1[67] Pro \(' | head -n 1 | grep -oE '[0-9A-F-]{36}' || true)"
+          fi
+          if [ -z "$UDID" ]; then
+            echo "ERROR: No supported iPhone Pro simulator found"
+            xcrun simctl list devices available | head -n 40 || true
+            exit 1
+          fi
+          echo "Using simulator UDID: $UDID"
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+
+          # 2. Clean status bar + install the internal-test build
+          xcrun simctl status_bar "$UDID" override \
+            --time "9:41" --batteryState charged --batteryLevel 100 \
+            --wifiBars 3 --cellularBars 4 || true
+          xcrun simctl install "$UDID" build/ios/iphonesimulator/Runner.app
+
+          # 3. Capture one screenshot per subscription product
+          capture() {
+            plan="$1"; out="$2"
+            xcrun simctl terminate "$UDID" "$BUNDLE_ID" 2>/dev/null || true
+            sleep 1
+            SIMCTL_CHILD_MEOWOIRS_PREVIEW_PAYWALL_PLAN="$plan" \
+              xcrun simctl launch "$UDID" "$BUNDLE_ID"
+            # Wait for first frame, paywall preview offerings and scroll jump
+            sleep 14
+            xcrun simctl io "$UDID" screenshot "$SHOT_DIR/$out"
+
+            # 4. Verify: 1206x2622 PNG, decodable, RGB (no alpha)
+            WIDTH=$(sips -g pixelWidth "$SHOT_DIR/$out" | awk '/pixelWidth/ {print $2}')
+            HEIGHT=$(sips -g pixelHeight "$SHOT_DIR/$out" | awk '/pixelHeight/ {print $2}')
+            if [ "$WIDTH" != "1206" ] || [ "$HEIGHT" != "2622" ]; then
+              echo "ERROR: $out captured at ${WIDTH}x${HEIGHT}, expected 1206x2622"
+              exit 1
+            fi
+            HAS_ALPHA=$(sips -g hasAlpha "$SHOT_DIR/$out" | awk '/hasAlpha/ {print $2}')
+            if [ "$HAS_ALPHA" = "yes" ]; then
+              # Flatten to RGB via an sips BMP roundtrip (no alpha channel)
+              TMP_BMP="$SHOT_DIR/.${out%.png}.bmp"
+              sips -s format bmp "$SHOT_DIR/$out" --out "$TMP_BMP" >/dev/null
+              sips -s format png "$TMP_BMP" --out "$SHOT_DIR/$out" >/dev/null
+              rm -f "$TMP_BMP"
+            fi
+            test "$(sips -g hasAlpha "$SHOT_DIR/$out" | awk '/hasAlpha/ {print $2}')" = "no"
+            echo "CAPTURED $out ${WIDTH}x${HEIGHT} ($(du -h "$SHOT_DIR/$out" | cut -f1))"
+          }
+
+          capture monthly iap_monthly_review.png
+          capture 3months iap_3months_review.png
+          capture 6months iap_6months_review.png
+
+          xcrun simctl shutdown "$UDID" || true
+          ls -la "$SHOT_DIR"
+
     artifacts:
       - build/ios/iphonesimulator/MEOWOIRS-iOS-Simulator-Preview.zip
       - meowoirs_flutter/build/ios/iphonesimulator/MEOWOIRS-iOS-Simulator-Preview.zip
       - build/ios/iphonesimulator/Runner.app
       - meowoirs_flutter/build/ios/iphonesimulator/Runner.app
+      - build/iap_review_screenshots/iap_*_review.png
+      - meowoirs_flutter/build/iap_review_screenshots/iap_*_review.png
       - /tmp/xcodebuild_logs/*.log
 
     publishing:

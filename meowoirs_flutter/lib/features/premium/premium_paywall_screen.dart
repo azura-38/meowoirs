@@ -25,9 +25,20 @@ class PremiumPaywallScreen extends ConsumerStatefulWidget {
     this.onBack,
     this.launchUrlOverride,
     this.platformOverride,
+    this.initialSelectedPackageId,
+    this.initialScrollOffset,
   });
 
   final VoidCallback? onBack;
+
+  /// Optional RevenueCat package identifier to preselect when the paywall
+  /// opens. Used exclusively by the internal-test IAP review screenshot
+  /// capture mode (see PreviewScreenshotConfig); null in production.
+  final String? initialSelectedPackageId;
+
+  /// Optional initial scroll offset for the paywall list. Used exclusively by
+  /// the internal-test IAP review screenshot capture mode; null in production.
+  final double? initialScrollOffset;
 
   /// Optional external URL launcher override for deterministic widget tests.
   final Future<bool> Function(Uri uri)? launchUrlOverride;
@@ -75,6 +86,12 @@ class _PremiumPaywallScreenState extends ConsumerState<PremiumPaywallScreen> {
   @override
   void initState() {
     super.initState();
+    if (widget.initialSelectedPackageId != null) {
+      _selectedPackageId = widget.initialSelectedPackageId;
+    }
+    if (widget.initialScrollOffset != null) {
+      _applyInitialScrollOffset();
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final state = ref.read(revenueCatControllerProvider);
@@ -89,6 +106,28 @@ class _PremiumPaywallScreenState extends ConsumerState<PremiumPaywallScreen> {
               .refreshCustomerInfo(forceRefresh: true);
         }
       }
+    });
+  }
+
+  /// Internal-test screenshot capture only: jumps the paywall list to the
+  /// requested offset once layout is available (retried briefly because the
+  /// package list can appear one frame after initialization).
+  void _applyInitialScrollOffset() {
+    void jump() {
+      if (!mounted || !_scrollController.hasClients) return;
+      final target = widget.initialScrollOffset!.clamp(
+        0.0,
+        _scrollController.position.maxScrollExtent,
+      );
+      if ((_scrollController.offset - target).abs() > 0.5) {
+        _scrollController.jumpTo(target);
+      }
+    }
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      jump();
+      Future<void>.delayed(const Duration(milliseconds: 600), jump);
+      Future<void>.delayed(const Duration(seconds: 2), jump);
     });
   }
 
