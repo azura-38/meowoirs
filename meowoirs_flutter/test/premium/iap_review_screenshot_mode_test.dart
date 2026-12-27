@@ -28,6 +28,7 @@ void main() {
     WidgetTester tester, {
     String? initialSelectedPackageId,
     double? initialScrollOffset,
+    bool captureMode = false,
   }) async {
     tester.view.physicalSize = const Size(1206, 2622); // 402x874 @3x
     tester.view.devicePixelRatio = 3.0;
@@ -55,6 +56,7 @@ void main() {
           home: PremiumPaywallScreen(
             initialSelectedPackageId: initialSelectedPackageId,
             initialScrollOffset: initialScrollOffset,
+            captureMode: captureMode,
           ),
         ),
       ),
@@ -167,6 +169,68 @@ void main() {
         find.byType(Scrollable).first,
       );
       expect(scrollable.position.pixels, 0);
+    });
+  });
+
+  group('captureMode (single IAP screenshot)', () {
+    testWidgets('hides the StoreKit preview development banner', (tester) async {
+      await pumpPaywall(
+        tester,
+        initialSelectedPackageId: RevenueCatConfig.monthlyPackageId,
+        captureMode: true,
+      );
+      await tester.pump(const Duration(seconds: 4));
+      await tester.pumpAndSettle();
+
+      // The "purchases are disabled in this preview build" warning must be
+      // absent in capture mode; the rest of the pricing UI is unchanged.
+      expect(
+        find.byKey(const Key('premium_storekit_preview_banner')),
+        findsNothing,
+      );
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('premium_purchase_cta_button')),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('premium_purchase_cta_button')), findsOneWidget);
+      expect(find.byKey(const Key('premium_trial_billing_detail')), findsOneWidget);
+    });
+
+    testWidgets('auto-frames the paywall list onto the plans (no white/hero view)', (tester) async {
+      await pumpPaywall(
+        tester,
+        initialSelectedPackageId: RevenueCatConfig.monthlyPackageId,
+        captureMode: true,
+      );
+      await tester.pump(const Duration(seconds: 4));
+      await tester.pumpAndSettle();
+
+      final scrollable = tester.state<ScrollableState>(
+        find.byType(Scrollable).first,
+      );
+      // The capture framing scrolls past the hero/benefits onto the plan
+      // cards + trial disclosure + CTA + legal links region.
+      expect(scrollable.position.pixels, greaterThan(500));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('captureMode false keeps the preview banner (default behavior)', (tester) async {
+      await pumpPaywall(
+        tester,
+        initialSelectedPackageId: RevenueCatConfig.monthlyPackageId,
+      );
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('premium_storekit_preview_banner')),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const Key('premium_storekit_preview_banner')),
+        findsOneWidget,
+      );
     });
   });
 }

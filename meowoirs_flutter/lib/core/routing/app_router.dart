@@ -277,13 +277,12 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/premium',
         builder: (context, state) => PremiumPaywallScreen(
           onBack: () => _safePop(context),
-          // Internal-test screenshot capture only (null in production):
-          // preselects the plan and frames the pricing cards cleanly.
+          // Internal-test screenshot capture only (inert in production):
+          // preselects the plan, hides the StoreKit preview banner and
+          // auto-frames the pricing cards + trial + CTA + legal links.
           initialSelectedPackageId:
               PreviewScreenshotConfig.initialSelectedPackageId,
-          initialScrollOffset: PreviewScreenshotConfig.isPaywallCaptureMode
-              ? PreviewScreenshotConfig.paywallScrollOffset
-              : null,
+          captureMode: PreviewScreenshotConfig.isPaywallCaptureMode,
         ),
       ),
       GoRoute(

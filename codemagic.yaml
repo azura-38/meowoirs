@@ -657,19 +657,23 @@ workflows:
           test -s MEOWOIRS-iOS-Simulator-Preview.zip
           echo "ZIP_SIZE=$(du -h MEOWOIRS-iOS-Simulator-Preview.zip | cut -f1)"
 
-      - name: 10. Capture IAP review screenshots (internal-test simulator)
+      - name: 10. Capture single IAP review screenshot (internal-test simulator)
         script: |
           set -euo pipefail
-          # Launches the already-built internal-test app on an iPhone 16 Pro
-          # simulator (402x874 pt, @3x = 1206x2622 px) and captures the REAL
-          # Premium paywall for the three subscription products. The launch
-          # environment (SIMCTL_CHILD_*) only takes effect in builds compiled
-          # with MEOWOIRS_INTERNAL_TEST=true; production builds ignore it.
           SHOT_DIR="build/iap_review_screenshots"
           rm -rf "$SHOT_DIR"
           mkdir -p "$SHOT_DIR"
+          RAW_PNG="$SHOT_DIR/.meowoirs_iap_review_raw.png"
+          OUT_PNG="$SHOT_DIR/meowoirs_iap_review.png"
+          APP_LOG="$SHOT_DIR/iap_capture_app.log"
+          PREVIEW_APP_COPY="$SHOT_DIR/.Runner-preview.app"
 
-          # 1. Pick an iPhone 16 Pro simulator (fallback: any 16/17 Pro)
+          # Preserve the preview app: `flutter test integration_test -d`
+          # rebuilds build/ios/iphonesimulator/Runner.app with the test
+          # entrypoint, so the capture must re-install this preserved copy.
+          cp -R build/ios/iphonesimulator/Runner.app "$PREVIEW_APP_COPY"
+
+          # 1. Pick an iPhone 16 Pro simulator (fallback: 17 Pro): native 1206x2622 @3x
           UDID="$(xcrun simctl list devices available | grep -E 'iPhone 16 Pro \(' | head -n 1 | grep -oE '[0-9A-F-]{36}' || true)"
           if [ -z "$UDID" ]; then
             UDID="$(xcrun simctl list devices available | grep -E 'iPhone 1[67] Pro \(' | head -n 1 | grep -oE '[0-9A-F-]{36}' || true)"
@@ -682,57 +686,61 @@ workflows:
           echo "Using simulator UDID: $UDID"
           xcrun simctl boot "$UDID" || true
           xcrun simctl bootstatus "$UDID" -b
-
-          # 2. Clean status bar + install the internal-test build
           xcrun simctl status_bar "$UDID" override \
             --time "9:41" --batteryState charged --batteryLevel 100 \
             --wifiBars 3 --cellularBars 4 || true
-          xcrun simctl install "$UDID" build/ios/iphonesimulator/Runner.app
 
-          # 3. Capture one screenshot per subscription product
-          capture() {
-            plan="$1"; out="$2"
-            xcrun simctl terminate "$UDID" "$BUNDLE_ID" 2>/dev/null || true
-            sleep 1
-            SIMCTL_CHILD_MEOWOIRS_PREVIEW_PAYWALL_PLAN="$plan" \
-              xcrun simctl launch "$UDID" "$BUNDLE_ID"
-            # Wait for first frame, paywall preview offerings and scroll jump
-            sleep 14
-            xcrun simctl io "$UDID" screenshot "$SHOT_DIR/$out"
+          # 2. Real widget-interaction verification on the simulator: drives the
+          #    real app + PremiumPaywallScreen and taps each plan (monthly ->
+          #    3 months -> 6 months -> monthly). Fails the build if the paywall
+          #    does not render or the selection does not switch.
+          flutter test integration_test/iap_review_paywall_flow_test.dart -d "$UDID" --no-pub \
+            --dart-define=REVENUECAT_IOS_API_KEY="$REVENUECAT_IOS_API_KEY" \
+            --dart-define=MEOWOIRS_INTERNAL_TEST=true \
+            --dart-define=MEOWOIRS_PREVIEW_PAYWALL_PLAN=monthly
 
-            # 4. Verify: 1206x2622 PNG, decodable, RGB (no alpha)
-            WIDTH=$(sips -g pixelWidth "$SHOT_DIR/$out" | awk '/pixelWidth/ {print $2}')
-            HEIGHT=$(sips -g pixelHeight "$SHOT_DIR/$out" | awk '/pixelHeight/ {print $2}')
-            if [ "$WIDTH" != "1206" ] || [ "$HEIGHT" != "2622" ]; then
-              echo "ERROR: $out captured at ${WIDTH}x${HEIGHT}, expected 1206x2622"
-              exit 1
-            fi
-            HAS_ALPHA=$(sips -g hasAlpha "$SHOT_DIR/$out" | awk '/hasAlpha/ {print $2}')
-            if [ "$HAS_ALPHA" = "yes" ]; then
-              # Flatten to RGB via an sips BMP roundtrip (no alpha channel)
-              TMP_BMP="$SHOT_DIR/.${out%.png}.bmp"
-              sips -s format bmp "$SHOT_DIR/$out" --out "$TMP_BMP" >/dev/null
-              sips -s format png "$TMP_BMP" --out "$SHOT_DIR/$out" >/dev/null
-              rm -f "$TMP_BMP"
-            fi
-            test "$(sips -g hasAlpha "$SHOT_DIR/$out" | awk '/hasAlpha/ {print $2}')" = "no"
-            echo "CAPTURED $out ${WIDTH}x${HEIGHT} ($(du -h "$SHOT_DIR/$out" | cut -f1))"
-          }
-
-          capture monthly iap_monthly_review.png
-          capture 3months iap_3months_review.png
-          capture 6months iap_6months_review.png
-
+          # 3. Re-install the preserved preview app and launch it in capture
+          #    mode (monthly preselected) with console logging so any Dart
+          #    exception is visible in the build log.
+          xcrun simctl terminate "$UDID" "$BUNDLE_ID" 2>/dev/null || true
+          xcrun simctl install "$UDID" "$PREVIEW_APP_COPY"
+          SIMCTL_CHILD_MEOWOIRS_PREVIEW_PAYWALL_PLAN=monthly \
+            xcrun simctl launch --console-pty "$UDID" "$BUNDLE_ID" > "$APP_LOG" 2>&1 &
+          CONSOLE_PID=$!
+          sleep 15
+          if ! xcrun simctl spawn "$UDID" launchctl list 2>/dev/null | grep -qi "$BUNDLE_ID"; then
+            echo "ERROR: App is not running in the simulator after launch"
+            tail -n 120 "$APP_LOG" || true
+            exit 1
+          fi
+          xcrun simctl io "$UDID" screenshot "$RAW_PNG"
+          xcrun simctl terminate "$UDID" "$BUNDLE_ID" 2>/dev/null || true
+          wait "$CONSOLE_PID" 2>/dev/null || true
+          echo "---- app console (capture launch) ----"
+          tail -n 80 "$APP_LOG" || true
           xcrun simctl shutdown "$UDID" || true
+
+          # 4. Validate the real screenshot: native dimensions (1206x2622),
+          #    RGB (alpha flattened), non-white content, and OCR of the paywall
+          #    (Premium title, three plans + prices, 3-day trial, renewal
+          #    notice, Terms, Privacy, purchase CTA, preview warning hidden).
+          #    A white/blank or incomplete screen fails the build.
+          if ! xcrun swift tool/iap_screenshot_validator.swift "$RAW_PNG" "$OUT_PNG" 1206 2622; then
+            echo "ERROR: IAP review screenshot validation failed"
+            exit 1
+          fi
+          rm -f "$RAW_PNG"
+          rm -rf "$PREVIEW_APP_COPY"
           ls -la "$SHOT_DIR"
+          echo "CAPTURED meowoirs_iap_review.png ($(du -h "$OUT_PNG" | cut -f1))"
 
     artifacts:
       - build/ios/iphonesimulator/MEOWOIRS-iOS-Simulator-Preview.zip
       - meowoirs_flutter/build/ios/iphonesimulator/MEOWOIRS-iOS-Simulator-Preview.zip
       - build/ios/iphonesimulator/Runner.app
       - meowoirs_flutter/build/ios/iphonesimulator/Runner.app
-      - build/iap_review_screenshots/iap_*_review.png
-      - meowoirs_flutter/build/iap_review_screenshots/iap_*_review.png
+      - build/iap_review_screenshots/meowoirs_iap_review.png
+      - meowoirs_flutter/build/iap_review_screenshots/meowoirs_iap_review.png
       - /tmp/xcodebuild_logs/*.log
 
     publishing:

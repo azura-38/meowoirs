@@ -29,6 +29,13 @@ class PreviewScreenshotConfig {
   /// to preselect on the paywall: `monthly`, `3months` or `6months`.
   static const String planEnvironmentVariable = 'MEOWOIRS_PREVIEW_PAYWALL_PLAN';
 
+  /// Compile-time fallback for the same plan selector. Used when the launch
+  /// environment is unavailable (e.g. `flutter test integration_test -d`),
+  /// still gated by [internalTestBuild] + iOS.
+  static const String _planDefine = String.fromEnvironment(
+    'MEOWOIRS_PREVIEW_PAYWALL_PLAN',
+  );
+
   /// Scroll offset that frames the three plan cards, the trial disclosure /
   /// renewal notice and the purchase CTA cleanly on the iPhone 16 Pro
   /// simulator (402x874 pt, 1206x2622 px): it skips the decorative hero and
@@ -39,7 +46,9 @@ class PreviewScreenshotConfig {
 
   static String get _planEnv {
     if (!internalTestBuild || kIsWeb || !Platform.isIOS) return '';
-    return Platform.environment[planEnvironmentVariable] ?? '';
+    final fromEnv = Platform.environment[planEnvironmentVariable] ?? '';
+    if (fromEnv.isNotEmpty) return fromEnv;
+    return _planDefine;
   }
 
   /// True only when launched in the internal-test simulator build with a
