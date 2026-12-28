@@ -216,6 +216,129 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets(
+      'preserves stable package and privacy keys and real plan switching with local preview catalog fallback',
+      (tester) async {
+        // Uses _EmptyStoreClient (RevenueCat offerings unavailable) with
+        // storekitPreviewModeProvider = true so StoreKitPreviewCatalog supplies
+        // the three subscription plans.
+        await pumpPaywall(
+          tester,
+          initialSelectedPackageId: RevenueCatConfig.monthlyPackageId,
+          captureMode: true,
+        );
+        await tester.pump(const Duration(seconds: 4));
+        await tester.pumpAndSettle();
+
+        final scrollable = find.byType(Scrollable).first;
+        final scrollableState = tester.state<ScrollableState>(scrollable);
+        expect(scrollableState.position.pixels, greaterThan(500));
+        expect(
+          find.byKey(const Key('premium_storekit_preview_banner')),
+          findsNothing,
+        );
+
+        Text ctaText() {
+          return tester.widget<Text>(
+            find.descendant(
+              of: find.byKey(const Key('premium_purchase_cta_button')),
+              matching: find.byType(Text),
+            ),
+          );
+        }
+
+        bool isCardSelected(String packageId) {
+          final semanticsFinder = find.ancestor(
+            of: find.byKey(Key('premium_package_$packageId')),
+            matching: find.byType(Semantics),
+          );
+          final semantics = tester.widget<Semantics>(semanticsFinder.first);
+          return semantics.properties.selected == true;
+        }
+
+        // 1. All three stable package keys exist with local preview fallback prices.
+        final monthlyCard = find.byKey(
+          const Key('premium_package_\$rc_monthly'),
+        );
+        final threeMonthCard = find.byKey(
+          const Key('premium_package_\$rc_three_month'),
+        );
+        final sixMonthCard = find.byKey(
+          const Key('premium_package_\$rc_six_month'),
+        );
+        expect(monthlyCard, findsOneWidget);
+        expect(threeMonthCard, findsOneWidget);
+        expect(sixMonthCard, findsOneWidget);
+        expect(find.text(r'$4.99'), findsOneWidget);
+        expect(find.text(r'$13.50'), findsOneWidget);
+        expect(find.text(r'$26.00'), findsOneWidget);
+        expect(
+          find.byKey(const Key('premium_terms_link_button')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const Key('premium_privacy_link_button')),
+          findsOneWidget,
+        );
+
+        // 2. Monthly is initially selected with trial badge, billing detail, and trial CTA.
+        expect(isCardSelected(RevenueCatConfig.monthlyPackageId), isTrue);
+        expect(isCardSelected(RevenueCatConfig.threeMonthPackageId), isFalse);
+        expect(isCardSelected(RevenueCatConfig.sixMonthPackageId), isFalse);
+        expect(
+          find.byKey(const Key('premium_trial_badge_\$rc_monthly')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const Key('premium_trial_billing_detail')),
+          findsOneWidget,
+        );
+        expect(ctaText().data, contains('3'));
+
+        // 3. Selecting 3 Months removes the monthly trial details and updates CTA.
+        await tester.ensureVisible(threeMonthCard);
+        await tester.pumpAndSettle();
+        await tester.tap(threeMonthCard);
+        await tester.pumpAndSettle();
+        expect(isCardSelected(RevenueCatConfig.monthlyPackageId), isFalse);
+        expect(isCardSelected(RevenueCatConfig.threeMonthPackageId), isTrue);
+        expect(isCardSelected(RevenueCatConfig.sixMonthPackageId), isFalse);
+        expect(
+          find.byKey(const Key('premium_trial_billing_detail')),
+          findsNothing,
+        );
+        expect(ctaText().data, contains(r'$13.50'));
+
+        // 4. Selecting 6 Months updates the selected plan and CTA.
+        await tester.ensureVisible(sixMonthCard);
+        await tester.pumpAndSettle();
+        await tester.tap(sixMonthCard);
+        await tester.pumpAndSettle();
+        expect(isCardSelected(RevenueCatConfig.monthlyPackageId), isFalse);
+        expect(isCardSelected(RevenueCatConfig.threeMonthPackageId), isFalse);
+        expect(isCardSelected(RevenueCatConfig.sixMonthPackageId), isTrue);
+        expect(
+          find.byKey(const Key('premium_trial_billing_detail')),
+          findsNothing,
+        );
+        expect(ctaText().data, contains(r'$26.00'));
+
+        // 5. Returning to Monthly restores the monthly selection and trial details.
+        await tester.ensureVisible(monthlyCard);
+        await tester.pumpAndSettle();
+        await tester.tap(monthlyCard);
+        await tester.pumpAndSettle();
+        expect(isCardSelected(RevenueCatConfig.monthlyPackageId), isTrue);
+        expect(isCardSelected(RevenueCatConfig.threeMonthPackageId), isFalse);
+        expect(isCardSelected(RevenueCatConfig.sixMonthPackageId), isFalse);
+        expect(
+          find.byKey(const Key('premium_trial_billing_detail')),
+          findsOneWidget,
+        );
+        expect(ctaText().data, contains('3'));
+      },
+    );
+
     testWidgets('captureMode false keeps the preview banner (default behavior)', (tester) async {
       await pumpPaywall(
         tester,

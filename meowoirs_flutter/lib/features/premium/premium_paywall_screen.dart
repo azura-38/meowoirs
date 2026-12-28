@@ -1170,19 +1170,21 @@ class _PremiumPaywallScreenState extends ConsumerState<PremiumPaywallScreen> {
         ),
         SizedBox(height: spacing.small + 4),
         for (final pkg in packages) ...[
-          _buildPackageCard(
-            l10n: l10n,
-            package: pkg,
-            captureAnchorKey: widget.captureMode && identical(pkg, packages.first)
+          KeyedSubtree(
+            key: widget.captureMode && identical(pkg, packages.first)
                 ? _captureFirstCardKey
                 : null,
-            isSelected: selectedPkg?.identifier == pkg.identifier,
-            isEnabled: !rcState.isBusy,
-            onTap: () {
-              setState(() {
-                _selectedPackageId = pkg.identifier;
-              });
-            },
+            child: _buildPackageCard(
+              l10n: l10n,
+              package: pkg,
+              isSelected: selectedPkg?.identifier == pkg.identifier,
+              isEnabled: !rcState.isBusy,
+              onTap: () {
+                setState(() {
+                  _selectedPackageId = pkg.identifier;
+                });
+              },
+            ),
           ),
           SizedBox(height: spacing.small + 2),
         ],
@@ -1243,7 +1245,6 @@ class _PremiumPaywallScreenState extends ConsumerState<PremiumPaywallScreen> {
     required bool isSelected,
     required bool isEnabled,
     required VoidCallback onTap,
-    Key? captureAnchorKey,
   }) {
     final colors = context.meowoirsColors;
     final shapes = context.meowoirsShapes;
@@ -1273,7 +1274,7 @@ class _PremiumPaywallScreenState extends ConsumerState<PremiumPaywallScreen> {
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          key: captureAnchorKey ?? Key('premium_package_${package.identifier}'),
+          key: Key('premium_package_${package.identifier}'),
           onTap: isEnabled ? onTap : null,
           borderRadius: shapes.mediumRadius,
           child: AnimatedContainer(
@@ -1536,21 +1537,22 @@ class _PremiumPaywallScreenState extends ConsumerState<PremiumPaywallScreen> {
                 ),
               ),
             ),
-            TextButton(
-              key: widget.captureMode
-                  ? _capturePrivacyKey
-                  : const Key('premium_privacy_link_button'),
-              onPressed: () => LegalDocumentViewerDialog.show(
-                context,
-                LegalDocument.privacyPolicy,
-              ),
-              style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
-              child: Text(
-                l10n.settingsPrivacyPolicy,
-                style: TextStyle(
-                  color: colors.textSecondary,
-                  fontSize: 12,
-                  decoration: TextDecoration.underline,
+            KeyedSubtree(
+              key: widget.captureMode ? _capturePrivacyKey : null,
+              child: TextButton(
+                key: const Key('premium_privacy_link_button'),
+                onPressed: () => LegalDocumentViewerDialog.show(
+                  context,
+                  LegalDocument.privacyPolicy,
+                ),
+                style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+                child: Text(
+                  l10n.settingsPrivacyPolicy,
+                  style: TextStyle(
+                    color: colors.textSecondary,
+                    fontSize: 12,
+                    decoration: TextDecoration.underline,
+                  ),
                 ),
               ),
             ),
