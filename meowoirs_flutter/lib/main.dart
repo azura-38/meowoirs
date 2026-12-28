@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
 
 import 'core/config/app_config.dart';
+import 'core/config/preview_screenshot_config.dart';
 import 'core/localization/app_localizations.dart';
 import 'core/localization/locale_resolver.dart';
 import 'core/routing/app_router.dart';
@@ -27,6 +28,16 @@ Future<void> main() async {
   // Initialize shared preferences
   final prefs = await SharedPreferences.getInstance();
   final preferencesRepo = PreferencesRepository(prefs);
+
+  // Internal-test-only IAP review screenshot capture: seed the same
+  // onboarding + Legal Version consent a user would grant manually so the
+  // real Premium paywall can be opened on the simulator without UI
+  // automation. Inert in production builds (compile-time flag + launch env
+  // gated); diagnostics consent stays false so Firebase remains off.
+  if (PreviewScreenshotConfig.isPaywallCaptureMode &&
+      !preferencesRepo.isOnboardingCompleted()) {
+    await preferencesRepo.completeOnboarding(AppConfig.currentLegalVersion);
+  }
 
   // Initialize Firebase Crashlytics ONLY when required Legal Version and diagnostics opt-in are already accepted.
   await initializeStartupCrashlyticsIfLegallyConsented(preferencesRepo);

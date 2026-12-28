@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:purchases_flutter/purchases_flutter.dart';
@@ -25,9 +26,29 @@ class PremiumPaywallScreen extends ConsumerStatefulWidget {
     this.onBack,
     this.launchUrlOverride,
     this.platformOverride,
+    this.initialSelectedPackageId,
+    this.initialScrollOffset,
+    this.captureMode = false,
   });
 
   final VoidCallback? onBack;
+
+  /// Optional RevenueCat package identifier to preselect when the paywall
+  /// opens. Used exclusively by the internal-test IAP review screenshot
+  /// capture mode (see PreviewScreenshotConfig); null in production.
+  final String? initialSelectedPackageId;
+
+  /// Optional initial scroll offset for the paywall list. Used exclusively by
+  /// the internal-test IAP review screenshot capture mode; null in production.
+  final double? initialScrollOffset;
+
+  /// Internal-test IAP screenshot capture mode (only fed by
+  /// PreviewScreenshotConfig): hides the StoreKit preview development banner
+  /// ("purchases are disabled in this preview build") and auto-frames the
+  /// paywall list from the real layout so the three plan cards, the trial
+  /// disclosure / renewal notice, the purchase CTA and the Terms/Privacy
+  /// links are inside the captured viewport. Always false in production.
+  final bool captureMode;
 
   /// Optional external URL launcher override for deterministic widget tests.
   final Future<bool> Function(Uri uri)? launchUrlOverride;
@@ -75,6 +96,15 @@ class _PremiumPaywallScreenState extends ConsumerState<PremiumPaywallScreen> {
   @override
   void initState() {
     super.initState();
+    if (widget.initialSelectedPackageId != null) {
+      _selectedPackageId = widget.initialSelectedPackageId;
+    }
+    if (widget.initialScrollOffset != null) {
+      _applyInitialScrollOffset();
+    }
+    if (widget.captureMode) {
+      _applyCaptureFrame();
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final state = ref.read(revenueCatControllerProvider);
@@ -89,6 +119,91 @@ class _PremiumPaywallScreenState extends ConsumerState<PremiumPaywallScreen> {
               .refreshCustomerInfo(forceRefresh: true);
         }
       }
+    });
+  }
+
+  /// Internal-test screenshot capture only: jumps the paywall list to the
+  /// requested offset once layout is available (retried briefly because the
+  /// package list can appear one frame after initialization).
+  void _applyInitialScrollOffset() {
+    void jump() {
+      if (!mounted || !_scrollController.hasClients) return;
+      final target = widget.initialScrollOffset!.clamp(
+        0.0,
+        _scrollController.position.maxScrollExtent,
+      );
+      if ((_scrollController.offset - target).abs() > 0.5) {
+        _scrollController.jumpTo(target);
+      }
+    }
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      jump();
+      Future<void>.delayed(const Duration(milliseconds: 600), jump);
+      Future<void>.delayed(const Duration(seconds: 2), jump);
+    });
+  }
+
+  final GlobalKey _captureFirstCardKey = GlobalKey();
+  final GlobalKey _capturePrivacyKey = GlobalKey();
+
+  /// Internal-test IAP screenshot capture framing. Computes, from the real
+  /// device layout at runtime, a scroll offset whose viewport contains the
+  /// three plan cards, the trial disclosure / renewal notice, the purchase
+  /// CTA and the Terms/Privacy links (production layout untouched). Logs the
+  /// geometry so the CI run has visibility; the screenshot validator
+  /// cross-checks the captured pixels via OCR.
+  void _captureFrameJump() {
+    if (!mounted || !_scrollController.hasClients) return;
+    final firstCardCtx = _captureFirstCardKey.currentContext;
+    final privacyCtx = _capturePrivacyKey.currentContext;
+    if (firstCardCtx == null || privacyCtx == null) return;
+    final firstCardBox = firstCardCtx.findRenderObject();
+    final privacyBox = privacyCtx.findRenderObject();
+    if (firstCardBox is! RenderBox ||
+        privacyBox is! RenderBox ||
+        !firstCardBox.attached ||
+        !privacyBox.attached) {
+      return;
+    }
+    final viewport = RenderAbstractViewport.maybeOf(firstCardBox);
+    if (viewport == null) return;
+    final cardTop = viewport.getOffsetToReveal(firstCardBox, 0.0).offset;
+    final privacyTop = viewport.getOffsetToReveal(privacyBox, 0.0).offset;
+    final privacyBottom = privacyTop + privacyBox.size.height;
+    final position = _scrollController.position;
+    final vpDim = position.viewportDimension;
+    final span = privacyBottom - cardTop;
+    const margin = 4.0;
+    final fits = span + margin * 2 <= vpDim;
+    double target;
+    if (fits) {
+      target = privacyBottom + margin - vpDim;
+      if (target > cardTop - margin) target = cardTop - margin;
+    } else {
+      target = cardTop - margin;
+    }
+    target = target.clamp(0.0, position.maxScrollExtent);
+    if ((_scrollController.offset - target).abs() > 0.5) {
+      _scrollController.jumpTo(target);
+    }
+    debugPrint(
+      'PAYWALL_CAPTURE_FRAME fits=$fits viewport=${vpDim.toStringAsFixed(1)} '
+      'cardTop=${cardTop.toStringAsFixed(1)} '
+      'privacyBottom=${privacyBottom.toStringAsFixed(1)} '
+      'span=${span.toStringAsFixed(1)} offset=${target.toStringAsFixed(1)}',
+    );
+  }
+
+  void _applyCaptureFrame() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _captureFrameJump();
+      Future<void>.delayed(const Duration(milliseconds: 500), _captureFrameJump);
+      Future<void>.delayed(
+        const Duration(milliseconds: 1500),
+        _captureFrameJump,
+      );
+      Future<void>.delayed(const Duration(seconds: 3), _captureFrameJump);
     });
   }
 
@@ -346,6 +461,10 @@ class _PremiumPaywallScreenState extends ConsumerState<PremiumPaywallScreen> {
         child: ListView(
           key: const Key('premium_paywall_scroll_view'),
           controller: _scrollController,
+          // Capture mode builds the whole paywall eagerly so the framing
+          // anchors (plan cards + Privacy link) always have live render
+          // objects, even while off-screen. Production keeps the default.
+          cacheExtent: widget.captureMode ? 6000 : null,
           padding: EdgeInsets.fromLTRB(
             spacing.medium,
             spacing.small,
@@ -1022,7 +1141,7 @@ class _PremiumPaywallScreenState extends ConsumerState<PremiumPaywallScreen> {
       key: const Key('premium_pricing_section'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (isPreviewCatalogActive)
+        if (isPreviewCatalogActive && !widget.captureMode)
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
             child: Row(
@@ -1051,16 +1170,21 @@ class _PremiumPaywallScreenState extends ConsumerState<PremiumPaywallScreen> {
         ),
         SizedBox(height: spacing.small + 4),
         for (final pkg in packages) ...[
-          _buildPackageCard(
-            l10n: l10n,
-            package: pkg,
-            isSelected: selectedPkg?.identifier == pkg.identifier,
-            isEnabled: !rcState.isBusy,
-            onTap: () {
-              setState(() {
-                _selectedPackageId = pkg.identifier;
-              });
-            },
+          KeyedSubtree(
+            key: widget.captureMode && identical(pkg, packages.first)
+                ? _captureFirstCardKey
+                : null,
+            child: _buildPackageCard(
+              l10n: l10n,
+              package: pkg,
+              isSelected: selectedPkg?.identifier == pkg.identifier,
+              isEnabled: !rcState.isBusy,
+              onTap: () {
+                setState(() {
+                  _selectedPackageId = pkg.identifier;
+                });
+              },
+            ),
           ),
           SizedBox(height: spacing.small + 2),
         ],
@@ -1413,19 +1537,22 @@ class _PremiumPaywallScreenState extends ConsumerState<PremiumPaywallScreen> {
                 ),
               ),
             ),
-            TextButton(
-              key: const Key('premium_privacy_link_button'),
-              onPressed: () => LegalDocumentViewerDialog.show(
-                context,
-                LegalDocument.privacyPolicy,
-              ),
-              style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
-              child: Text(
-                l10n.settingsPrivacyPolicy,
-                style: TextStyle(
-                  color: colors.textSecondary,
-                  fontSize: 12,
-                  decoration: TextDecoration.underline,
+            KeyedSubtree(
+              key: widget.captureMode ? _capturePrivacyKey : null,
+              child: TextButton(
+                key: const Key('premium_privacy_link_button'),
+                onPressed: () => LegalDocumentViewerDialog.show(
+                  context,
+                  LegalDocument.privacyPolicy,
+                ),
+                style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+                child: Text(
+                  l10n.settingsPrivacyPolicy,
+                  style: TextStyle(
+                    color: colors.textSecondary,
+                    fontSize: 12,
+                    decoration: TextDecoration.underline,
+                  ),
                 ),
               ),
             ),

@@ -130,11 +130,28 @@ void main() {
         final pbxproj = File(
           'ios/Runner.xcodeproj/project.pbxproj',
         ).readAsStringSync();
+        // Privacy remediation: the iOS bundle must NEVER carry
+        // GoogleService-Info.plist — a bundled plist would make the
+        // FlutterFire firebase_core plugin call FirebaseApp.configure()
+        // during plugin registration, before Dart main() and before user
+        // consent. Firebase options are generated at CI build time into the
+        // committed placeholder lib/services/crashlytics/firebase_ios_options.dart (iOS CI
+        // overwrites it with real values after tests) and
+        // consumed strictly after consent.
         expect(
           pbxproj.contains('Copy Optional GoogleService-Info.plist'),
-          isTrue,
+          isFalse,
+          reason: 'plist copy build phase must stay removed',
+        );
+        expect(
+          pbxproj.contains('GoogleService-Info.plist'),
+          isFalse,
+          reason: 'the Runner target must not reference the plist at all',
         );
 
+        // A developer-local plist file may exist untracked on disk (never
+        // bundled, never committed) — when present it must still match the
+        // registered application id.
         final iosFirebase = File('ios/Runner/GoogleService-Info.plist');
         if (!iosFirebase.existsSync()) {
           expect(iosFirebase.existsSync(), isFalse);
