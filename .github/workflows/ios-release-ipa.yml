@@ -1,0 +1,604 @@
+name: MEOWOIRS iOS App Store Release
+
+# Manual-only GitHub Actions workflow for building a signed, App Store
+# Connect-ready iOS Release IPA for MEOWOIRS (com.limanex.meowoirs).
+#
+# IMPORTANT:
+#   - Does NOT touch or replace codemagic.yaml or ios-simulator-preview.yml.
+#   - Does NOT automatically upload to TestFlight or App Store Connect.
+#   - Does NOT enable MEOWOIRS_INTERNAL_TEST or StoreKit preview fallback.
+#   - All signing material and SDK keys are supplied strictly via GitHub
+#     Actions Secrets and are never printed, logged, or committed.
+#
+# Required GitHub Actions Secrets (Settings -> Secrets and variables -> Actions):
+#   - REVENUECAT_IOS_API_KEY            (Public iOS SDK key: appl_...)
+#   - APPLE_DIST_CERT_P12_BASE64        (base64-encoded Apple Distribution .p12)
+#   - APPLE_DIST_CERT_PASSWORD          (password for the .p12 file)
+#   - APPLE_PROVISIONING_PROFILE_BASE64 (base64-encoded App Store .mobileprovision)
+#   - APPLE_TEAM_ID                     (10-character Apple Developer Team ID)
+#   - FIREBASE_IOS_CONFIG               (base64-encoded GoogleService-Info.plist)
+#   - ADMOB_IOS_APP_ID                  (ca-app-pub-...~...)
+#   - ADMOB_IOS_BANNER_ID               (ca-app-pub-.../...)
+#   - ADMOB_IOS_INTERSTITIAL_ID         (ca-app-pub-.../...)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-release-ipa-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  BUNDLE_ID: com.limanex.meowoirs
+  XCODE_WORKSPACE: ios/Runner.xcworkspace
+  XCODE_SCHEME: Runner
+  EXPECTED_VERSION_NAME: '0.2.0'
+  EXPECTED_BUILD_NUMBER: '21'
+
+jobs:
+  build-signed-ipa:
+    name: Build & Verify Signed iOS Release IPA (0.2.0+21)
+    if: ${{ github.repository == 'azura-38/meowoirs' && github.ref == 'refs/heads/release/ios-0.2.0-build21' }}
+    runs-on: macos-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: meowoirs_flutter
+        shell: bash
+
+    steps:
+      - name: 1. Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: 2. Set up Flutter 3.50.1
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.1'
+          channel: stable
+          cache: true
+
+      - name: 3. Validate runner, version metadata, and required secrets
+        env:
+          REVENUECAT_IOS_API_KEY: ${{ secrets.REVENUECAT_IOS_API_KEY }}
+          APPLE_DIST_CERT_P12_BASE64: ${{ secrets.APPLE_DIST_CERT_P12_BASE64 }}
+          APPLE_DIST_CERT_PASSWORD: ${{ secrets.APPLE_DIST_CERT_PASSWORD }}
+          APPLE_PROVISIONING_PROFILE_BASE64: ${{ secrets.APPLE_PROVISIONING_PROFILE_BASE64 }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          FIREBASE_IOS_CONFIG: ${{ secrets.FIREBASE_IOS_CONFIG }}
+          ADMOB_IOS_APP_ID: ${{ secrets.ADMOB_IOS_APP_ID }}
+          ADMOB_IOS_BANNER_ID: ${{ secrets.ADMOB_IOS_BANNER_ID }}
+          ADMOB_IOS_INTERSTITIAL_ID: ${{ secrets.ADMOB_IOS_INTERSTITIAL_ID }}
+        run: |
+          set -euo pipefail
+          LOG_DIR="$GITHUB_WORKSPACE/build-logs"
+          mkdir -p "$LOG_DIR"
+
+          echo "Runner: $(uname -a)"
+          xcodebuild -version
+          flutter --version
+
+          # Verify pubspec version matches expected release version/build.
+          PUBSPEC_VERSION="$(grep -E '^version:[[:space:]]*' pubspec.yaml | head -n 1 | awk '{print $2}' | tr -d '\r')"
+          echo "pubspec.yaml version: $PUBSPEC_VERSION"
+          EXPECTED_FULL="${EXPECTED_VERSION_NAME}+${EXPECTED_BUILD_NUMBER}"
+          if [ "$PUBSPEC_VERSION" != "$EXPECTED_FULL" ]; then
+            echo "ERROR: Expected pubspec.yaml version $EXPECTED_FULL but found $PUBSPEC_VERSION"
+            exit 1
+          fi
+
+          # Validate secret presence only (never print values).
+          for var_name in \
+            REVENUECAT_IOS_API_KEY \
+            APPLE_DIST_CERT_P12_BASE64 \
+            APPLE_DIST_CERT_PASSWORD \
+            APPLE_PROVISIONING_PROFILE_BASE64 \
+            APPLE_TEAM_ID \
+            FIREBASE_IOS_CONFIG \
+            ADMOB_IOS_APP_ID \
+            ADMOB_IOS_BANNER_ID \
+            ADMOB_IOS_INTERSTITIAL_ID; do
+            if [ -z "${!var_name:-}" ]; then
+              echo "ERROR: Missing required GitHub Actions secret: $var_name"
+              exit 1
+            fi
+          done
+
+          case "$REVENUECAT_IOS_API_KEY" in
+            appl_*) ;;
+            *)
+              echo "ERROR: REVENUECAT_IOS_API_KEY must be an iOS Public SDK key (appl_...)"
+              exit 1
+              ;;
+          esac
+
+          case "$ADMOB_IOS_APP_ID" in
+            ca-app-pub-3940256099942544~*)
+              echo "ERROR: ADMOB_IOS_APP_ID must not be a Google test App ID for App Store release"
+              exit 1
+              ;;
+            ca-app-pub-*~*) ;;
+            *)
+              echo "ERROR: ADMOB_IOS_APP_ID must match ca-app-pub-<publisher>~<app>"
+              exit 1
+              ;;
+          esac
+
+          case "$ADMOB_IOS_BANNER_ID" in
+            ca-app-pub-3940256099942544/*)
+              echo "ERROR: ADMOB_IOS_BANNER_ID must not be a Google test ad unit ID"
+              exit 1
+              ;;
+            ca-app-pub-*/*) ;;
+            *)
+              echo "ERROR: ADMOB_IOS_BANNER_ID must match ca-app-pub-<publisher>/<unit>"
+              exit 1
+              ;;
+          esac
+
+          case "$ADMOB_IOS_INTERSTITIAL_ID" in
+            ca-app-pub-3940256099942544/*)
+              echo "ERROR: ADMOB_IOS_INTERSTITIAL_ID must not be a Google test ad unit ID"
+              exit 1
+              ;;
+            ca-app-pub-*/*) ;;
+            *)
+              echo "ERROR: ADMOB_IOS_INTERSTITIAL_ID must match ca-app-pub-<publisher>/<unit>"
+              exit 1
+              ;;
+          esac
+
+          if ! printf '%s' "$APPLE_TEAM_ID" | grep -qE '^[A-Z0-9]{10}$'; then
+            echo "ERROR: APPLE_TEAM_ID must be a 10-character alphanumeric Team ID"
+            exit 1
+          fi
+
+          echo "All required release secrets passed presence/format checks (values redacted)."
+
+      - name: 4. Install Flutter dependencies (flutter pub get)
+        run: |
+          set -euo pipefail
+          flutter pub get 2>&1 | tee "$GITHUB_WORKSPACE/build-logs/pub-get.log"
+
+      - name: 5. Static analysis (Dart & Flutter analyze)
+        run: |
+          set -euo pipefail
+          LOG_DIR="$GITHUB_WORKSPACE/build-logs"
+          dart analyze --no-fatal-warnings lib test 2>&1 | tee "$LOG_DIR/dart-analyze.log"
+          flutter analyze --no-pub --no-fatal-infos --no-fatal-warnings lib test 2>&1 | tee "$LOG_DIR/flutter-analyze.log"
+
+      - name: 6. Run full Flutter unit & widget test suite
+        run: |
+          set -euo pipefail
+          flutter test --no-pub 2>&1 | tee "$GITHUB_WORKSPACE/build-logs/flutter-test.log"
+
+      - name: 7. Generate consent-gated Firebase iOS Dart options
+        env:
+          FIREBASE_IOS_CONFIG: ${{ secrets.FIREBASE_IOS_CONFIG }}
+        run: |
+          set -euo pipefail
+          # Privacy architecture: GoogleService-Info.plist is NEVER bundled
+          # into the iOS app. Decoded options overwrite the CI workspace copy
+          # of firebase_ios_options.dart and are consumed only AFTER consent.
+          PLIST_TMP="$(mktemp)"
+          trap 'rm -f "$PLIST_TMP"' EXIT
+          printf '%s' "$FIREBASE_IOS_CONFIG" | tr -d '\r\n ' | base64 --decode > "$PLIST_TMP"
+          if [ ! -s "$PLIST_TMP" ]; then
+            echo "ERROR: Failed to decode GoogleService-Info.plist from FIREBASE_IOS_CONFIG"
+            exit 1
+          fi
+          if ! grep -q "com.limanex.meowoirs" "$PLIST_TMP"; then
+            echo "ERROR: Decoded Firebase configuration does not match com.limanex.meowoirs"
+            exit 1
+          fi
+          FIREBASE_API_KEY="$(/usr/libexec/PlistBuddy -c 'Print :API_KEY' "$PLIST_TMP")"
+          FIREBASE_APP_ID="$(/usr/libexec/PlistBuddy -c 'Print :GOOGLE_APP_ID' "$PLIST_TMP")"
+          FIREBASE_PROJECT_ID="$(/usr/libexec/PlistBuddy -c 'Print :PROJECT_ID' "$PLIST_TMP")"
+          FIREBASE_SENDER_ID="$(/usr/libexec/PlistBuddy -c 'Print :GCM_SENDER_ID' "$PLIST_TMP")"
+          FIREBASE_STORAGE_BUCKET="$(/usr/libexec/PlistBuddy -c 'Print :STORAGE_BUCKET' "$PLIST_TMP" 2>/dev/null || true)"
+          for var_name in FIREBASE_API_KEY FIREBASE_APP_ID FIREBASE_PROJECT_ID FIREBASE_SENDER_ID; do
+            if [ -z "${!var_name:-}" ]; then
+              echo "ERROR: Required Firebase option $var_name is missing"
+              exit 1
+            fi
+          done
+          cat > lib/services/crashlytics/firebase_ios_options.dart <<DART_EOF
+          // GENERATED DURING CI BUILD from FIREBASE_IOS_CONFIG - DO NOT EDIT OR COMMIT.
+          // iOS initializes Firebase strictly after Legal + diagnostics consent.
+          import 'package:firebase_core/firebase_core.dart';
+
+          class FirebaseIOSOptions {
+            FirebaseIOSOptions._();
+
+            static const String apiKey = '$FIREBASE_API_KEY';
+            static const String appId = '$FIREBASE_APP_ID';
+            static const String projectId = '$FIREBASE_PROJECT_ID';
+            static const String messagingSenderId = '$FIREBASE_SENDER_ID';
+            static const String storageBucket = '$FIREBASE_STORAGE_BUCKET';
+
+            static bool get isConfigured =>
+                apiKey.isNotEmpty &&
+                appId.isNotEmpty &&
+                projectId.isNotEmpty &&
+                messagingSenderId.isNotEmpty;
+
+            static FirebaseOptions get current {
+              if (!isConfigured) {
+                throw StateError(
+                  'Firebase iOS options are not configured.',
+                );
+              }
+              return FirebaseOptions(
+                apiKey: apiKey,
+                appId: appId,
+                messagingSenderId: messagingSenderId,
+                projectId: projectId,
+                storageBucket: storageBucket.isEmpty ? null : storageBucket,
+              );
+            }
+          }
+          DART_EOF
+          test -s lib/services/crashlytics/firebase_ios_options.dart
+          echo "Firebase iOS Dart options generated (values redacted)."
+
+      - name: 8. Inject production AdMob App ID & Google SKAdNetworkItems into Info.plist
+        env:
+          ADMOB_IOS_APP_ID: ${{ secrets.ADMOB_IOS_APP_ID }}
+        run: |
+          set -euo pipefail
+          PLIST="ios/Runner/Info.plist"
+          /usr/libexec/PlistBuddy -c "Delete :GADApplicationIdentifier" "$PLIST" 2>/dev/null || true
+          /usr/libexec/PlistBuddy -c "Add :GADApplicationIdentifier string $ADMOB_IOS_APP_ID" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Delete :SKAdNetworkItems" "$PLIST" 2>/dev/null || true
+          /usr/libexec/PlistBuddy -c "Add :SKAdNetworkItems array" "$PLIST"
+          # Exact parity with codemagic.yaml step 6
+          /usr/libexec/PlistBuddy -c "Add :SKAdNetworkItems:0 dict" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Add :SKAdNetworkItems:0:SKAdNetworkIdentifier string cstr6suwn9.skadnetwork" "$PLIST"
+          SKAD_IDS=(
+            "4fzdc2evr5.skadnetwork"
+            "2fnua5tdw4.skadnetwork"
+            "ydx93a7ass.skadnetwork"
+            "p78axxw29g.skadnetwork"
+            "v72qych5uu.skadnetwork"
+            "ludvb6z3bs.skadnetwork"
+            "cp8zw746q7.skadnetwork"
+            "3sh42y64q3.skadnetwork"
+            "c6k4g5qg8m.skadnetwork"
+            "s39g8k73mm.skadnetwork"
+            "3qy4746246.skadnetwork"
+            "hs6bdukanm.skadnetwork"
+            "mlmmfzh3r3.skadnetwork"
+            "v4nxqhlyqp.skadnetwork"
+            "wzmmz9fp6w.skadnetwork"
+            "su67r6k2v3.skadnetwork"
+            "yclnxrl5pm.skadnetwork"
+            "t38b2kh725.skadnetwork"
+            "7ug5zh24hu.skadnetwork"
+            "gta9lk7p23.skadnetwork"
+            "vutu7akeur.skadnetwork"
+            "y5ghdn5j9k.skadnetwork"
+            "v9wttpbfk9.skadnetwork"
+            "n38lu8286q.skadnetwork"
+            "47vhws6wlr.skadnetwork"
+            "kbd757ywx3.skadnetwork"
+            "9t245vhmpl.skadnetwork"
+            "a2p9lx4jpn.skadnetwork"
+            "22mmun2rn5.skadnetwork"
+            "44jx6755aq.skadnetwork"
+            "tl55sbb4fm.skadnetwork"
+            "2u9pt9hc89.skadnetwork"
+            "8s468mfl3y.skadnetwork"
+            "ppxm28t8ap.skadnetwork"
+            "uw77j35x4d.skadnetwork"
+            "pwa73g5rt2.skadnetwork"
+            "578prtvx9j.skadnetwork"
+            "4dzt52r2t5.skadnetwork"
+            "e5fvkxwrpn.skadnetwork"
+            "8c4e2ghe7u.skadnetwork"
+            "3rd42ekr43.skadnetwork"
+            "3qcr597p9d.skadnetwork"
+          )
+          idx=1
+          for skad in "${SKAD_IDS[@]}"; do
+            /usr/libexec/PlistBuddy -c "Add :SKAdNetworkItems:$idx dict" "$PLIST"
+            /usr/libexec/PlistBuddy -c "Add :SKAdNetworkItems:$idx:SKAdNetworkIdentifier string $skad" "$PLIST"
+            idx=$((idx + 1))
+          done
+          echo "Production AdMob App ID & ${#SKAD_IDS[@]}+1 SKAdNetworkItems injected."
+
+      - name: 9. Configure Flutter iOS release build & install CocoaPods
+        env:
+          REVENUECAT_IOS_API_KEY: ${{ secrets.REVENUECAT_IOS_API_KEY }}
+          ADMOB_IOS_APP_ID: ${{ secrets.ADMOB_IOS_APP_ID }}
+          ADMOB_IOS_BANNER_ID: ${{ secrets.ADMOB_IOS_BANNER_ID }}
+          ADMOB_IOS_INTERSTITIAL_ID: ${{ secrets.ADMOB_IOS_INTERSTITIAL_ID }}
+        run: |
+          set -euo pipefail
+          export LANG=en_US.UTF-8
+          # Release configuration ONLY — no MEOWOIRS_INTERNAL_TEST, no preview flags.
+          flutter build ios --release --config-only --no-codesign \
+            --dart-define=REVENUECAT_IOS_API_KEY="$REVENUECAT_IOS_API_KEY" \
+            --dart-define=ADMOB_IOS_APP_ID="$ADMOB_IOS_APP_ID" \
+            --dart-define=ADMOB_IOS_BANNER_ID="$ADMOB_IOS_BANNER_ID" \
+            --dart-define=ADMOB_IOS_INTERSTITIAL_ID="$ADMOB_IOS_INTERSTITIAL_ID" 2>&1 \
+            | tee "$GITHUB_WORKSPACE/build-logs/flutter-config-only.log"
+
+          # Verify Generated.xcconfig version & absence of preview flags.
+          GENERATED="ios/Flutter/Generated.xcconfig"
+          test -f "$GENERATED"
+          grep -q "FLUTTER_BUILD_NAME=${EXPECTED_VERSION_NAME}" "$GENERATED"
+          grep -q "FLUTTER_BUILD_NUMBER=${EXPECTED_BUILD_NUMBER}" "$GENERATED"
+          if grep -q "MEOWOIRS_INTERNAL_TEST" "$GENERATED"; then
+            echo "ERROR: MEOWOIRS_INTERNAL_TEST must never be present in a production release build"
+            exit 1
+          fi
+
+          if [ -f ios/Podfile ]; then
+            (cd ios && pod install --repo-update) 2>&1 | tee "$GITHUB_WORKSPACE/build-logs/pod-install.log"
+          fi
+          echo "iOS release configuration and CocoaPods completed."
+
+      - name: 10. Install Apple Distribution certificate & App Store provisioning profile
+        env:
+          APPLE_DIST_CERT_P12_BASE64: ${{ secrets.APPLE_DIST_CERT_P12_BASE64 }}
+          APPLE_DIST_CERT_PASSWORD: ${{ secrets.APPLE_DIST_CERT_PASSWORD }}
+          APPLE_PROVISIONING_PROFILE_BASE64: ${{ secrets.APPLE_PROVISIONING_PROFILE_BASE64 }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -euo pipefail
+          KEYCHAIN_PATH="$RUNNER_TEMP/app-signing.keychain-db"
+          KEYCHAIN_PASSWORD="$(uuidgen)"
+          CERT_PATH="$RUNNER_TEMP/apple_dist.p12"
+          PROFILE_PATH="$RUNNER_TEMP/profile.mobileprovision"
+          DECODED_PROFILE="$RUNNER_TEMP/profile.plist"
+
+          # Save paths for cleanup step.
+          {
+            echo "SIGNING_KEYCHAIN_PATH=$KEYCHAIN_PATH"
+            echo "SIGNING_CERT_PATH=$CERT_PATH"
+            echo "SIGNING_PROFILE_TMP=$PROFILE_PATH"
+            echo "SIGNING_DECODED_PLIST=$DECODED_PROFILE"
+          } >> "$GITHUB_ENV"
+
+          # Create temporary keychain and import Apple Distribution .p12
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          printf '%s' "$APPLE_DIST_CERT_P12_BASE64" | tr -d '\r\n ' | base64 --decode > "$CERT_PATH"
+          security import "$CERT_PATH" -P "$APPLE_DIST_CERT_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN_PATH"
+          security list-keychain -d user -s "$KEYCHAIN_PATH" login.keychain-db
+          security default-keychain -d user -s "$KEYCHAIN_PATH"
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH" >/dev/null
+
+          # Verify an Apple Distribution identity is available in the keychain.
+          security find-identity -v -p codesigning "$KEYCHAIN_PATH" | tee "$GITHUB_WORKSPACE/build-logs/signing-identities.log"
+          if ! security find-identity -v -p codesigning "$KEYCHAIN_PATH" | grep -q "Apple Distribution"; then
+            echo "ERROR: No valid 'Apple Distribution' signing identity found in imported .p12"
+            exit 1
+          fi
+
+          # Decode and verify App Store provisioning profile.
+          printf '%s' "$APPLE_PROVISIONING_PROFILE_BASE64" | tr -d '\r\n ' | base64 --decode > "$PROFILE_PATH"
+          security cms -D -i "$PROFILE_PATH" > "$DECODED_PROFILE"
+
+          PROFILE_UUID="$(/usr/libexec/PlistBuddy -c 'Print :UUID' "$DECODED_PROFILE")"
+          PROFILE_NAME="$(/usr/libexec/PlistBuddy -c 'Print :Name' "$DECODED_PROFILE")"
+          PROFILE_TEAM="$(/usr/libexec/PlistBuddy -c 'Print :TeamIdentifier:0' "$DECODED_PROFILE")"
+          PROFILE_APP_ID="$(/usr/libexec/PlistBuddy -c 'Print :Entitlements:application-identifier' "$DECODED_PROFILE")"
+
+          if [ "$PROFILE_TEAM" != "$APPLE_TEAM_ID" ]; then
+            echo "ERROR: Provisioning profile team ($PROFILE_TEAM) does not match APPLE_TEAM_ID"
+            exit 1
+          fi
+          if [ "$PROFILE_APP_ID" != "${APPLE_TEAM_ID}.${BUNDLE_ID}" ]; then
+            echo "ERROR: Provisioning profile App ID ($PROFILE_APP_ID) does not match ${APPLE_TEAM_ID}.${BUNDLE_ID}"
+            exit 1
+          fi
+          if /usr/libexec/PlistBuddy -c 'Print :ProvisionedDevices' "$DECODED_PROFILE" >/dev/null 2>&1; then
+            echo "ERROR: Provisioning profile contains ProvisionedDevices (not an App Store distribution profile)"
+            exit 1
+          fi
+
+          PROFILES_DIR="$HOME/Library/MobileDevice/Provisioning Profiles"
+          mkdir -p "$PROFILES_DIR"
+          cp "$PROFILE_PATH" "$PROFILES_DIR/${PROFILE_UUID}.mobileprovision"
+
+          {
+            echo "INSTALLED_PROFILE_PATH=$PROFILES_DIR/${PROFILE_UUID}.mobileprovision"
+            echo "PROFILE_UUID=$PROFILE_UUID"
+            echo "PROFILE_NAME=$PROFILE_NAME"
+          } >> "$GITHUB_ENV"
+
+          # Scope manual App Store signing strictly to the Runner target via
+          # ephemeral workspace Release.xcconfig so CocoaPods resource bundles
+          # (*_Privacy.bundle) are NOT assigned provisioning profiles.
+          cat >> ios/Flutter/Release.xcconfig <<EOF
+
+          CODE_SIGN_STYLE = Manual
+          DEVELOPMENT_TEAM = ${APPLE_TEAM_ID}
+          CODE_SIGN_IDENTITY = Apple Distribution
+          CODE_SIGN_IDENTITY[sdk=iphoneos*] = Apple Distribution
+          PROVISIONING_PROFILE_SPECIFIER = ${PROFILE_NAME}
+          EOF
+
+          # Write ExportOptions.plist for manual App Store Connect export.
+          EXPORT_OPTIONS="$RUNNER_TEMP/ExportOptions.plist"
+          cat > "$EXPORT_OPTIONS" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key>
+            <string>app-store-connect</string>
+            <key>signingStyle</key>
+            <string>manual</string>
+            <key>teamID</key>
+            <string>${APPLE_TEAM_ID}</string>
+            <key>signingCertificate</key>
+            <string>Apple Distribution</string>
+            <key>provisioningProfiles</key>
+            <dict>
+              <key>${BUNDLE_ID}</key>
+              <string>${PROFILE_NAME}</string>
+            </dict>
+            <key>stripSwiftSymbols</key>
+            <true/>
+            <key>uploadSymbols</key>
+            <true/>
+            <key>manageAppVersionAndBuildNumber</key>
+            <false/>
+          </dict>
+          </plist>
+          EOF
+          echo "EXPORT_OPTIONS_PLIST=$EXPORT_OPTIONS" >> "$GITHUB_ENV"
+          echo "Installed App Store profile '$PROFILE_NAME' (UUID redacted: ${PROFILE_UUID:0:8}...)."
+
+      - name: 11. Archive Release XCArchive & export signed IPA
+        run: |
+          set -euo pipefail
+          LOG_DIR="$GITHUB_WORKSPACE/build-logs"
+          ARCHIVE_PATH="build/ios/archive/Runner.xcarchive"
+          IPA_DIR="build/ios/ipa"
+          rm -rf build/ios/archive "$IPA_DIR"
+          mkdir -p "$IPA_DIR"
+
+          # Signing settings are scoped to Runner via ios/Flutter/Release.xcconfig
+          # (no global CLI signing overrides, avoiding CocoaPods bundle failures).
+          xcodebuild \
+            -workspace "$XCODE_WORKSPACE" \
+            -scheme "$XCODE_SCHEME" \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$ARCHIVE_PATH" \
+            archive 2>&1 \
+            | tee "$LOG_DIR/xcode-archive.log"
+
+          xcodebuild \
+            -exportArchive \
+            -archivePath "$ARCHIVE_PATH" \
+            -exportOptionsPlist "$EXPORT_OPTIONS_PLIST" \
+            -exportPath "$IPA_DIR" 2>&1 \
+            | tee "$LOG_DIR/xcode-export-ipa.log"
+
+          ls -la "$IPA_DIR"
+
+      - name: 12. Independently verify signed IPA, entitlements, privacy guards & checksum
+        env:
+          ADMOB_IOS_APP_ID: ${{ secrets.ADMOB_IOS_APP_ID }}
+        run: |
+          set -euo pipefail
+          SUMMARY="$GITHUB_WORKSPACE/build-logs/ipa-verification-summary.txt"
+          IPA_FILE="$(find build/ios/ipa -maxdepth 1 -name '*.ipa' | head -n 1)"
+          if [ -z "$IPA_FILE" ] || [ ! -s "$IPA_FILE" ]; then
+            echo "ERROR: Exported IPA not found or empty" | tee "$SUMMARY"
+            exit 1
+          fi
+
+          VERIFY_DIR="$RUNNER_TEMP/ipa-verify"
+          rm -rf "$VERIFY_DIR"
+          mkdir -p "$VERIFY_DIR"
+          unzip -q "$IPA_FILE" -d "$VERIFY_DIR"
+
+          APP_DIR="$(find "$VERIFY_DIR/Payload" -maxdepth 1 -name '*.app' | head -n 1)"
+          if [ -z "$APP_DIR" ] || [ ! -d "$APP_DIR" ]; then
+            echo "ERROR: .app bundle not found inside IPA Payload/" | tee "$SUMMARY"
+            exit 1
+          fi
+
+          INFO_PLIST="$APP_DIR/Info.plist"
+          ACTUAL_BUNDLE_ID="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$INFO_PLIST")"
+          ACTUAL_VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$INFO_PLIST")"
+          ACTUAL_BUILD="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$INFO_PLIST")"
+          ACTUAL_GAD_ID="$(/usr/libexec/PlistBuddy -c 'Print :GADApplicationIdentifier' "$INFO_PLIST")"
+
+          {
+            echo "=== MEOWOIRS IPA VERIFICATION SUMMARY ==="
+            echo "IPA_FILE=$IPA_FILE"
+            echo "IPA_BYTES=$(stat -f%z "$IPA_FILE")"
+            echo "IPA_SHA256=$(shasum -a 256 "$IPA_FILE" | awk '{print $1}')"
+            echo "CFBundleIdentifier=$ACTUAL_BUNDLE_ID"
+            echo "CFBundleShortVersionString=$ACTUAL_VERSION"
+            echo "CFBundleVersion=$ACTUAL_BUILD"
+            echo "GADApplicationIdentifier=$ACTUAL_GAD_ID"
+          } | tee "$SUMMARY"
+
+          if [ "$ACTUAL_BUNDLE_ID" != "$BUNDLE_ID" ]; then
+            echo "ERROR: Unexpected CFBundleIdentifier: $ACTUAL_BUNDLE_ID (expected $BUNDLE_ID)" | tee -a "$SUMMARY"
+            exit 1
+          fi
+          if [ "$ACTUAL_VERSION" != "$EXPECTED_VERSION_NAME" ]; then
+            echo "ERROR: Unexpected CFBundleShortVersionString: $ACTUAL_VERSION (expected $EXPECTED_VERSION_NAME)" | tee -a "$SUMMARY"
+            exit 1
+          fi
+          if [ "$ACTUAL_BUILD" != "$EXPECTED_BUILD_NUMBER" ]; then
+            echo "ERROR: Unexpected CFBundleVersion: $ACTUAL_BUILD (expected $EXPECTED_BUILD_NUMBER)" | tee -a "$SUMMARY"
+            exit 1
+          fi
+          if [ "$ACTUAL_GAD_ID" != "$ADMOB_IOS_APP_ID" ]; then
+            echo "ERROR: GADApplicationIdentifier mismatch in exported IPA" | tee -a "$SUMMARY"
+            exit 1
+          fi
+
+          # Privacy guard: GoogleService-Info.plist must NEVER be bundled in iOS app.
+          if [ -f "$APP_DIR/GoogleService-Info.plist" ]; then
+            echo "ERROR: GoogleService-Info.plist must not be bundled in the iOS app" | tee -a "$SUMMARY"
+            exit 1
+          fi
+          if [ -f "build/ios/archive/Runner.xcarchive/Products/Applications/Runner.app/GoogleService-Info.plist" ]; then
+            echo "ERROR: GoogleService-Info.plist found inside Runner.xcarchive" | tee -a "$SUMMARY"
+            exit 1
+          fi
+          echo "PRIVACY_GUARD=PASS (GoogleService-Info.plist absent)" | tee -a "$SUMMARY"
+
+          # Verify code signature, Apple Distribution identity, embedded profile, entitlements, dSYMs.
+          codesign --verify --deep --strict --verbose=2 "$APP_DIR" 2>&1 | tee -a "$SUMMARY"
+          codesign -dv --verbose=4 "$APP_DIR" 2>&1 | tee "$GITHUB_WORKSPACE/build-logs/ipa-codesign-info.txt"
+          if ! grep -q "Authority=Apple Distribution" "$GITHUB_WORKSPACE/build-logs/ipa-codesign-info.txt"; then
+            echo "ERROR: IPA is not signed with an Apple Distribution certificate" | tee -a "$SUMMARY"
+            exit 1
+          fi
+          test -f "$APP_DIR/embedded.mobileprovision"
+          echo "EMBEDDED_MOBILEPROVISION=PRESENT" | tee -a "$SUMMARY"
+
+          codesign -d --entitlements :- "$APP_DIR" > "$GITHUB_WORKSPACE/build-logs/ipa-entitlements.plist" 2>/dev/null || true
+          cat "$GITHUB_WORKSPACE/build-logs/ipa-entitlements.plist" >> "$SUMMARY"
+
+          DSYM_COUNT="$(find build/ios/archive/Runner.xcarchive/dSYMs -maxdepth 1 -name '*.dSYM' | wc -l | tr -d ' ')"
+          echo "DSYM_COUNT=$DSYM_COUNT" | tee -a "$SUMMARY"
+          if [ "$DSYM_COUNT" -lt 1 ]; then
+            echo "ERROR: No dSYM bundles found in Runner.xcarchive/dSYMs" | tee -a "$SUMMARY"
+            exit 1
+          fi
+
+          echo "IPA_VERIFICATION=PASSED" | tee -a "$SUMMARY"
+          echo "NOTE: No App Store Connect upload performed. Manual upload & user-owned Premium screenshot checkpoint required." | tee -a "$SUMMARY"
+
+      - name: 13. Clean up temporary signing keychain & provisioning profile
+        if: always()
+        run: |
+          set -euo pipefail
+          if [ -n "${SIGNING_KEYCHAIN_PATH:-}" ] && [ -f "$SIGNING_KEYCHAIN_PATH" ]; then
+            security delete-keychain "$SIGNING_KEYCHAIN_PATH" || true
+          fi
+          rm -f \
+            "${SIGNING_CERT_PATH:-}" \
+            "${SIGNING_PROFILE_TMP:-}" \
+            "${SIGNING_DECODED_PLIST:-}" \
+            "${INSTALLED_PROFILE_PATH:-}" \
+            "${EXPORT_OPTIONS_PLIST:-}" || true
+
+      - name: 14. Upload signed IPA, dSYMs, verification summary, and logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: meowoirs-ios-release-0.2.0+21
+          retention-days: 14
+          if-no-files-found: warn
+          path: |
+            meowoirs_flutter/build/ios/ipa/*.ipa
+            meowoirs_flutter/build/ios/archive/Runner.xcarchive/dSYMs/*.dSYM
+            build-logs/**
