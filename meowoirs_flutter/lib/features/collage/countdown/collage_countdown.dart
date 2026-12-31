@@ -9,9 +9,10 @@ import '../../../domain/early_access/collage_release_config.dart';
 /// Pure countdown math for the Collage Preview Gallery reveal countdown.
 ///
 /// The countdown visualizes the OFFICIAL Memory Collage early-access window
-/// from [CollageReleaseConfig]: the window opens 22 December 2026, 12:00
-/// Europe/Istanbul (`2026-12-22T09:00:00Z`) and runs for exactly 90 days +
-/// 12 hours; when it ends, the Collage system unlocks for everyone.
+/// from [CollageReleaseConfig]: the window opens 1 January 2027, 12:00
+/// Europe/Istanbul (`2027-01-01T09:00:00Z`) and runs for exactly 90 days;
+/// when it ends (1 April 2027, 12:00 Europe/Istanbul / `2027-04-01T09:00:00Z`),
+/// the Collage system unlocks for everyone.
 ///
 /// It is a purely visual, informational component. It NEVER grants Premium
 /// access and does not replace the early-access entitlement engine — the
@@ -23,24 +24,24 @@ import '../../../domain/early_access/collage_release_config.dart';
 ///   time. Device timezone changes never shift the instant because both
 ///   values are compared as absolute instants (UTC-normalized).
 /// - Before the window opens, the remaining time is clamped to the full
-///   window duration (90d 12h), mirroring the engine's pre-launch clamp.
+///   window duration (90d 00h 00m 00s), mirroring the engine's pre-launch clamp.
 class CollageCountdownCalculator {
   const CollageCountdownCalculator._();
 
   /// Canonical window start (release timestamp) from the release config:
-  /// 22 December 2026, 12:00 Europe/Istanbul == 09:00 UTC, or `null` while
+  /// 1 January 2027, 12:00 Europe/Istanbul == 09:00 UTC, or `null` while
   /// the release countdown is not activated.
   static DateTime? get windowStartUtc =>
       CollageReleaseConfig.collageReleaseTimestampUtc;
 
-  /// The exact early-access window duration (90 days + 12 hours).
+  /// The exact early-access window duration (90 days).
   static Duration get windowDuration =>
       CollageReleaseConfig.collageAccessDuration;
 
   /// The instant when Collage unlocks for everyone
   /// (`windowStartUtc + windowDuration`), or `null` while inactive.
-  /// 2026-12-22T09:00:00Z + 90d12h == 2027-03-22T21:00:00Z
-  /// (== 23 March 2027, 00:00 Europe/Istanbul).
+  /// 2027-01-01T09:00:00Z + 90d == 2027-04-01T09:00:00Z
+  /// (== 1 April 2027, 12:00 Europe/Istanbul).
   static DateTime? get targetUtc {
     final start = windowStartUtc;
     if (start == null) return null;

@@ -1,5 +1,5 @@
 /// Centralized official release configuration governing Memory Collage's
-/// release-based 90-day + 12-hour access window.
+/// release-based 90-day access window.
 ///
 /// SECURITY & ANTI-RESET INVARIANTS:
 /// - The countdown NEVER starts on installation, onboarding, cat/memory
@@ -8,10 +8,11 @@
 ///   SharedPreferences or SQLite, so uninstall/reinstall, clearing app data,
 ///   clearing cache, creating profiles, switching devices, app updates, or
 ///   restoring backups cannot reset or regenerate a countdown.
-/// - [collageReleaseTimestampUtcIso] was activated on 2026-12-21 by explicit
-///   project-owner approval: the official window opens 22 December 2026,
-///   12:00 Europe/Istanbul and runs for exactly 90 days + 12 hours, after
-///   which the Collage system unlocks for everyone.
+/// - [collageReleaseTimestampUtcIso] is configured to 1 January 2027,
+///   12:00 Europe/Istanbul (`2027-01-01T09:00:00Z`) and runs for exactly
+///   90 days, unlocking for everyone at 1 April 2027, 12:00 Europe/Istanbul
+///   (`2027-04-01T09:00:00Z`). Before the reference timestamp, remaining time
+///   remains clamped at 90 days.
 ///
 /// TRUSTED TIME LIMITATION:
 /// - MEOWOIRS is strictly offline-first with no backend time server.
@@ -26,15 +27,15 @@ class CollageReleaseConfig {
   /// Official UTC release timestamp (`COLLAGE_RELEASE_TIMESTAMP_UTC`) in strict
   /// ISO-8601 UTC format.
   ///
-  /// ACTIVATED: 22 December 2026, 12:00 Europe/Istanbul == 09:00 UTC. The
-  /// 90-day + 12-hour early-access window opens at this instant; the feature
-  /// unlocks for everyone at [collageUnlockTimestampUtc]
-  /// (2027-03-22 21:00 UTC == 23 March 2027, 00:00 Istanbul).
+  /// ACTIVATED: 1 January 2027, 12:00 Europe/Istanbul == 09:00 UTC. The
+  /// 90-day early-access window opens at this instant; the feature unlocks
+  /// for everyone at [collageUnlockTimestampUtc]
+  /// (2027-04-01 09:00 UTC == 1 April 2027, 12:00 Europe/Istanbul).
   static const String? collageReleaseTimestampUtcIso =
-      '2026-12-22T09:00:00Z';
+      '2027-01-01T09:00:00Z';
 
-  /// Official access duration (`COLLAGE_ACCESS_DURATION`): 90 days + 12 hours.
-  static const Duration collageAccessDuration = Duration(days: 90, hours: 12);
+  /// Official access duration (`COLLAGE_ACCESS_DURATION`): exact 90 days.
+  static const Duration collageAccessDuration = Duration(days: 90);
 
   /// Parsed immutable UTC release timestamp, or `null` when unset/inactive.
   static DateTime? get collageReleaseTimestampUtc {
@@ -50,7 +51,7 @@ class CollageReleaseConfig {
   static bool get isCountdownActivated => collageReleaseTimestampUtc != null;
 
   /// Deterministically computes `releaseTimestampUtc + duration` in UTC
-  /// (`COLLAGE_UNLOCK_TIMESTAMP_UTC = COLLAGE_RELEASE_TIMESTAMP_UTC + 90d 12h`),
+  /// (`COLLAGE_UNLOCK_TIMESTAMP_UTC = COLLAGE_RELEASE_TIMESTAMP_UTC + 90d`),
   /// returning `null` if [releaseTimestampUtc] is `null`.
   static DateTime? computeUnlockTimestampUtc(
     DateTime? releaseTimestampUtc, {

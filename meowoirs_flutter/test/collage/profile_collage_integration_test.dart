@@ -377,14 +377,14 @@ void main() {
           findsOneWidget,
         );
         expect(
-          find.text('Herkes için ücretsiz olmasına 76g 1s 30dk'),
+          find.text('Herkes için ücretsiz olmasına 75g 13s 30dk'),
           findsOneWidget,
         );
       },
     );
 
     testWidgets(
-      '7. After 90d + 12h UTC complete, countdown banner is removed and Free access unlocks',
+      '7. After 90d UTC complete, countdown banner is removed and Free access unlocks',
       (tester) async {
         _configureTallViewport(tester);
         final deps = await _createDependencies();
@@ -397,7 +397,7 @@ void main() {
           launchDateUtc: DateTime.utc(2026, 1, 1),
           isActivatedInRelease: true,
         );
-        final afterUnlock = DateTime.utc(2026, 4, 1, 12, 0);
+        final afterUnlock = DateTime.utc(2026, 4, 1, 0, 0);
         final container = _createProfileContainer(
           db: deps.db,
           prefsRepo: deps.prefsRepo,
@@ -446,7 +446,7 @@ void main() {
         );
 
         // All three timestamps represent the exact same instant in UTC:
-        // 2026-01-15T12:00:00Z -> unlock 2026-04-01T12:00Z -> 76d 0h 0m
+        // 2026-01-15T12:00:00Z -> unlock 2026-04-01T00:00Z -> 75d 12h 0m
         final instantUtc = DateTime.utc(2026, 1, 15, 12, 0, 0);
         final instantIstanbul = DateTime.parse('2026-01-15T15:00:00+03:00');
         final instantPacific = DateTime.parse('2026-01-15T04:00:00-08:00');
@@ -465,8 +465,8 @@ void main() {
         );
 
         expect(snapUtc.phase, CollageCountdownPhase.activeCountdown);
-        expect(snapUtc.days, 76);
-        expect(snapUtc.hours, 0);
+        expect(snapUtc.days, 75);
+        expect(snapUtc.hours, 12);
         expect(snapUtc.minutes, 0);
         expect(snapIstanbul, snapUtc);
         expect(snapPacific, snapUtc);

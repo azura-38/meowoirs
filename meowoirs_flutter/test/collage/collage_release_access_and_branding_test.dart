@@ -287,34 +287,34 @@ void main() {
 
   group('Phase 3 & 4 — Official Release Timestamp & Anti-Reset Contracts', () {
     test(
-      '1 & 2. Release timestamp is ACTIVATED: 22 Dec 2026 12:00 Istanbul, 90d+12h window, unlock 2027-03-22T21:00Z',
+      '1 & 2. Release timestamp is ACTIVATED: 1 Jan 2027 12:00 Istanbul, 90d window, unlock 2027-04-01T09:00Z',
       () {
         expect(
           CollageReleaseConfig.collageReleaseTimestampUtcIso,
-          '2026-12-22T09:00:00Z',
+          '2027-01-01T09:00:00Z',
         );
         expect(
           CollageReleaseConfig.collageReleaseTimestampUtc,
-          DateTime.utc(2026, 12, 22, 9, 0, 0),
+          DateTime.utc(2027, 1, 1, 9, 0, 0),
         );
         expect(
           CollageReleaseConfig.collageUnlockTimestampUtc,
-          DateTime.utc(2027, 3, 22, 21, 0, 0),
+          DateTime.utc(2027, 4, 1, 9, 0, 0),
         );
         expect(CollageReleaseConfig.isCountdownActivated, isTrue);
         expect(
           CollageReleaseConfig.collageAccessDuration,
-          const Duration(days: 90, hours: 12),
+          const Duration(days: 90),
         );
 
         final metadata = MeowoirsFeatureRegistry.collageFeature();
         expect(
           metadata.launchDateUtc,
-          DateTime.utc(2026, 12, 22, 9, 0, 0),
+          DateTime.utc(2027, 1, 1, 9, 0, 0),
         );
         expect(
           metadata.freeUnlockDateUtc,
-          DateTime.utc(2027, 3, 22, 21, 0, 0),
+          DateTime.utc(2027, 4, 1, 9, 0, 0),
         );
         expect(metadata.isActivatedInRelease, isTrue);
 
@@ -335,7 +335,7 @@ void main() {
         expect(freeInsideWindow.paywallRoutePath, '/premium');
         expect(
           freeInsideWindow.freeUnlockDateUtc,
-          DateTime.utc(2027, 3, 22, 21, 0, 0),
+          DateTime.utc(2027, 4, 1, 9, 0, 0),
         );
 
         // After the window elapses, collage opens for everyone.
@@ -362,11 +362,10 @@ void main() {
       },
     );
 
-    test('3, 4 & 5. Official release activation computes exact 90 days + 12 hours in UTC and exposes local display timestamp', () {
+    test('3, 4 & 5. Official release activation computes exact 90 days in UTC and exposes local display timestamp', () {
       final releaseUtc = DateTime.utc(2027, 1, 1, 10, 0, 0);
-      // 2027 non-leap year: Jan(31)+Feb(28)+Mar(31) = 90 days -> Apr 1 10:00Z
-      // + 12 hours = 2027-04-01 22:00:00Z.
-      final expectedUnlockUtc = DateTime.utc(2027, 4, 1, 22, 0, 0);
+      // 2027 non-leap year: Jan(31)+Feb(28)+Mar(31) = 90 days -> Apr 1 10:00Z.
+      final expectedUnlockUtc = DateTime.utc(2027, 4, 1, 10, 0, 0);
       expect(
         CollageReleaseConfig.computeUnlockTimestampUtc(releaseUtc),
         expectedUnlockUtc,
@@ -378,11 +377,11 @@ void main() {
       );
       const engine = EarlyAccessEngine();
 
-      // 1 second before unlock (21:59:59Z) -> still locked with 0d 0h 1m
+      // 1 second before unlock (09:59:59Z) -> still locked with 0d 0h 1m
       final oneSecBefore = engine.evaluate(
         feature: activeMetadata,
         entitlementState: PremiumEntitlementState.free,
-        atTime: DateTime.utc(2027, 4, 1, 21, 59, 59),
+        atTime: DateTime.utc(2027, 4, 1, 9, 59, 59),
       );
       expect(oneSecBefore.isUnlocked, isFalse);
       expect(
@@ -397,7 +396,7 @@ void main() {
       expect(oneSecBefore.freeUnlockDateUtc, expectedUnlockUtc);
       expect(oneSecBefore.freeUnlockDateLocal, expectedUnlockUtc.toLocal());
 
-      // Exact unlock instant (22:00:00Z) -> automatically unlocked for Free
+      // Exact unlock instant (10:00:00Z) -> automatically unlocked for Free
       final atExactUnlock = engine.evaluate(
         feature: activeMetadata,
         entitlementState: PremiumEntitlementState.free,

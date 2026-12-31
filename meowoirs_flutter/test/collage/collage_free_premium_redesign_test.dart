@@ -1032,25 +1032,25 @@ void main() {
     );
 
     testWidgets(
-      '14. 90 days + 12 hours UTC countdown remains accurate and visible on Collage Studio',
+      '14. 90 days UTC countdown remains accurate and visible on Collage Studio',
       (tester) async {
         expect(
           CollageReleaseConfig.collageAccessDuration,
-          const Duration(days: 90, hours: 12),
+          const Duration(days: 90),
         );
         expect(
           CollageReleaseConfig.collageReleaseTimestampUtc,
-          DateTime.utc(2026, 12, 22, 9, 0, 0),
+          DateTime.utc(2027, 1, 1, 9, 0, 0),
         );
         expect(
           CollageReleaseConfig.collageUnlockTimestampUtc,
-          DateTime.utc(2027, 3, 22, 21, 0, 0),
+          DateTime.utc(2027, 4, 1, 9, 0, 0),
         );
         expect(
           CollageCountdownCalculator.remainingFromUtc(
-            DateTime.utc(2026, 12, 22, 9, 0, 0),
+            DateTime.utc(2027, 1, 1, 9, 0, 0),
           ),
-          const Duration(days: 90, hours: 12),
+          const Duration(days: 90),
         );
 
         await tester.pumpWidget(

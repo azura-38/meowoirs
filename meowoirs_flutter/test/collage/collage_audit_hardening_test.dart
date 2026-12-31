@@ -240,9 +240,9 @@ void main() {
         expect(
           find.descendant(
             of: find.byKey(const Key('collage_large_countdown_display')),
-            matching: find.text('12'),
+            matching: find.text('0'),
           ),
-          findsOneWidget,
+          findsNWidgets(2),
         );
 
         await tester.tap(
@@ -251,7 +251,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('Premium screen'), findsOneWidget);
 
-        // Also check <24 hours remaining countdown formatting (12h left before 2026-04-01T12:00Z)
+        // Also check <24 hours remaining countdown formatting (12h left before 2026-04-01T00:00Z)
         await tester.pumpWidget(const SizedBox.shrink());
         await tester.pumpAndSettle();
         await tester.pumpWidget(
@@ -259,7 +259,7 @@ void main() {
             home: const CollageScreen(useLegacyEditor: true),
             evaluation: _eval(
               PremiumEntitlementState.free,
-              at: DateTime.utc(2026, 4, 1, 0),
+              at: DateTime.utc(2026, 3, 31, 12),
             ),
           ),
         );
