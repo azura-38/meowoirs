@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -6,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../core/localization/app_localizations.dart';
 import '../../core/theme/meowoirs_theme.dart';
 import '../../data/providers/database_provider.dart';
+import '../../services/photo_picker/local_photo_storage.dart';
 import '../../widgets/meowoirs_card.dart';
 import '../../widgets/meowoirs_chip.dart';
 import '../../widgets/subtle_motion.dart';
@@ -33,40 +33,41 @@ class MemoryDetailScreen extends ConsumerStatefulWidget {
 
 class _MemoryDetailScreenState extends ConsumerState<MemoryDetailScreen> {
   bool _isDeleting = false;
+  bool _isDeleteDialogOpen = false;
 
   Future<void> _deleteMemory(AppLocalizations l10n) async {
-    if (_isDeleting) return;
+    if (_isDeleting || _isDeleteDialogOpen) return;
+    _isDeleteDialogOpen = true;
+    final messenger = ScaffoldMessenger.of(context);
+    bool? confirmed;
 
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(l10n.deleteMemoryTitle),
-        content: Text(l10n.deleteMemoryMessage),
-        actions: [
-          TextButton(
-            onPressed: () {
-              if (!_isDeleting) {
-                Navigator.of(dialogContext).pop(false);
-              }
-            },
-            child: Text(l10n.actionCancel),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFD32F2F),
-              foregroundColor: Colors.white,
+    try {
+      confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(l10n.deleteMemoryTitle),
+          content: Text(l10n.deleteMemoryMessage),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(l10n.actionCancel),
             ),
-            onPressed: _isDeleting
-                ? null
-                : () => Navigator.of(dialogContext).pop(true),
-            child: Text(_isDeleting ? l10n.loading : l10n.actionDelete),
-          ),
-        ],
-      ),
-    );
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFFD32F2F),
+                foregroundColor: Colors.white,
+              ),
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: Text(l10n.actionDelete),
+            ),
+          ],
+        ),
+      );
+    } finally {
+      _isDeleteDialogOpen = false;
+    }
 
-    if (confirmed == true && mounted) {
-      if (_isDeleting) return;
+    if (confirmed == true && mounted && !_isDeleting) {
       setState(() => _isDeleting = true);
       try {
         final repo = ref.read(repositoryProvider);
@@ -77,7 +78,7 @@ class _MemoryDetailScreenState extends ConsumerState<MemoryDetailScreen> {
       } catch (e) {
         if (mounted) {
           setState(() => _isDeleting = false);
-          ScaffoldMessenger.of(context).showSnackBar(
+          messenger.showSnackBar(
             SnackBar(content: Text(l10n.memoryDeleteError)),
           );
         }
@@ -140,16 +141,18 @@ class _MemoryDetailScreenState extends ConsumerState<MemoryDetailScreen> {
       );
     }
 
+    final createdDate = DateTime.fromMillisecondsSinceEpoch(memory.createdAt);
     final localeStr = Localizations.localeOf(context).toString();
     String formattedDate;
     try {
-      formattedDate = DateFormat.yMMMMd(localeStr).format(
-        DateTime.fromMillisecondsSinceEpoch(memory.createdAt),
-      );
+      formattedDate = DateFormat.yMMMMd(localeStr).format(createdDate);
     } catch (_) {
-      formattedDate = DateFormat('d MMMM yyyy', 'tr').format(
-        DateTime.fromMillisecondsSinceEpoch(memory.createdAt),
-      );
+      try {
+        formattedDate = DateFormat('d MMMM yyyy').format(createdDate);
+      } catch (_) {
+        formattedDate =
+            '${createdDate.day}.${createdDate.month}.${createdDate.year}';
+      }
     }
 
     return Scaffold(
@@ -225,6 +228,7 @@ class _MemoryDetailScreenState extends ConsumerState<MemoryDetailScreen> {
                           child: Semantics(
                             label: l10n.memoryDetailTitle,
                             child: _buildImage(
+                              context,
                               memory.photoUri!,
                               colors,
                               l10n,
@@ -240,48 +244,56 @@ class _MemoryDetailScreenState extends ConsumerState<MemoryDetailScreen> {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         // Clickable Cat Badge
-                        Material(
-                          color: colors.accentOrangeContainer,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: shapes.fullRadius,
-                            side: BorderSide(
-                              color: colors.orange.withValues(alpha: 0.3),
+                        Flexible(
+                          child: Material(
+                            color: colors.accentOrangeContainer,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: shapes.fullRadius,
+                              side: BorderSide(
+                                color: colors.orange.withValues(alpha: 0.3),
+                              ),
                             ),
-                          ),
-                          child: InkWell(
-                            onTap: () =>
-                                widget.onNavigateToCatDetail(memory.catId),
-                            borderRadius: shapes.fullRadius,
-                            child: Semantics(
-                              button: true,
-                              label: memory.catName,
-                              child: Padding(
-                                padding: EdgeInsets.symmetric(
-                                  horizontal: spacing.mediumSmall,
-                                  vertical: spacing.extraSmall,
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(
-                                      Icons.pets_outlined,
-                                      size: 16,
-                                      color: colors.orange,
-                                    ),
-                                    SizedBox(width: spacing.extraSmall),
-                                    Text(
-                                      memory.catName,
-                                      style: typography.labelMedium?.copyWith(
+                            child: InkWell(
+                              onTap: () =>
+                                  widget.onNavigateToCatDetail(memory.catId),
+                              borderRadius: shapes.fullRadius,
+                              child: Semantics(
+                                button: true,
+                                label: memory.catName,
+                                child: Padding(
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal: spacing.mediumSmall,
+                                    vertical: spacing.extraSmall,
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        Icons.pets_outlined,
+                                        size: 16,
                                         color: colors.orange,
-                                        fontWeight: FontWeight.w600,
                                       ),
-                                    ),
-                                  ],
+                                      SizedBox(width: spacing.extraSmall),
+                                      Flexible(
+                                        child: Text(
+                                          memory.catName,
+                                          style: typography.labelMedium
+                                              ?.copyWith(
+                                                color: colors.orange,
+                                                fontWeight: FontWeight.w600,
+                                              ),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ),
                             ),
                           ),
                         ),
+                        SizedBox(width: spacing.small),
 
                         // Formatted Date
                         Row(
@@ -344,11 +356,12 @@ class _MemoryDetailScreenState extends ConsumerState<MemoryDetailScreen> {
                               memory.catMood!.trim().isNotEmpty) ...[
                             Builder(
                               builder: (context) {
-                                final sticker = CatMoodStickerMapper.buildSticker(
-                                  mood: memory.catMood,
-                                  size: 28.0,
-                                  isDecorative: true,
-                                );
+                                final sticker =
+                                    CatMoodStickerMapper.buildSticker(
+                                      mood: memory.catMood,
+                                      size: 28.0,
+                                      isDecorative: true,
+                                    );
                                 if (sticker != null) return sticker;
                                 return const SizedBox.shrink();
                               },
@@ -387,6 +400,7 @@ class _MemoryDetailScreenState extends ConsumerState<MemoryDetailScreen> {
   }
 
   Widget _buildImage(
+    BuildContext context,
     String uri,
     MeowoirsColors colors,
     AppLocalizations l10n,
@@ -408,11 +422,17 @@ class _MemoryDetailScreenState extends ConsumerState<MemoryDetailScreen> {
           errorBuilder: (_, __, ___) => errorFallback,
         );
       }
-      final file = File(uri);
-      if (file.existsSync()) {
+      final file = LocalPhotoStorage.resolveExistingFileSync(uri);
+      if (file != null) {
+        final dpr = MediaQuery.devicePixelRatioOf(context).clamp(1.0, 3.0);
+        final displayWidth = MediaQuery.sizeOf(
+          context,
+        ).width.clamp(320.0, 720.0);
+        final targetCacheWidth = (displayWidth * dpr).round();
         return Image.file(
           file,
           fit: BoxFit.cover,
+          cacheWidth: targetCacheWidth,
           errorBuilder: (_, __, ___) => errorFallback,
         );
       }

@@ -1,0 +1,106 @@
+{
+  "identifier" : "B7E4A9C2-5F31-4D8E-9A60-2C8D17F4E5B1",
+  "nonRenewingSubscriptions" : [
+
+  ],
+  "products" : [
+
+  ],
+  "settings" : {
+
+  },
+  "subscriptionGroups" : [
+    {
+      "id" : "premium",
+      "localizations" : [
+
+      ],
+      "name" : "Premium",
+      "subscriptions" : [
+        {
+          "adHocOffers" : [
+
+          ],
+          "codeOffers" : [
+
+          ],
+          "displayPrice" : "4.99",
+          "familyShareable" : false,
+          "groupNumber" : 1,
+          "internalID" : "6A1F0D33-8C42-4B95-A7D2-91E0C5F8B24A",
+          "introductoryOffer" : {
+            "internalID" : "D48C2E17-3F5A-4C69-B0E8-75A3F1D29C64",
+            "paymentMode" : "free",
+            "subscriptionPeriod" : "P3D"
+          },
+          "localizations" : [
+            {
+              "description" : "MEOWOIRS Premium monthly with 3-day free trial",
+              "displayName" : "Premium Monthly",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "com.limanex.meowoirs.premium.monthly",
+          "recurringSubscriptionPeriod" : "P1M",
+          "referenceName" : "Premium Monthly",
+          "subscriptionGroupID" : "premium",
+          "type" : "RecurringSubscription"
+        },
+        {
+          "adHocOffers" : [
+
+          ],
+          "codeOffers" : [
+
+          ],
+          "displayPrice" : "13.50",
+          "familyShareable" : false,
+          "groupNumber" : 1,
+          "internalID" : "C93B7E20-1A64-4F8D-85C7-60D2E4A9F83B",
+          "introductoryOffer" : null,
+          "localizations" : [
+            {
+              "description" : "MEOWOIRS Premium 3-month plan",
+              "displayName" : "Premium 3 Months",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "com.limanex.meowoirs.premium.3months",
+          "recurringSubscriptionPeriod" : "P3M",
+          "referenceName" : "Premium 3 Months",
+          "subscriptionGroupID" : "premium",
+          "type" : "RecurringSubscription"
+        },
+        {
+          "adHocOffers" : [
+
+          ],
+          "codeOffers" : [
+
+          ],
+          "displayPrice" : "26.00",
+          "familyShareable" : false,
+          "groupNumber" : 1,
+          "internalID" : "F2D8A514-7E36-49B0-8A4C-1C5E9B7D30A6",
+          "introductoryOffer" : null,
+          "localizations" : [
+            {
+              "description" : "MEOWOIRS Premium 6-month plan",
+              "displayName" : "Premium 6 Months",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "com.limanex.meowoirs.premium.6months",
+          "recurringSubscriptionPeriod" : "P6M",
+          "referenceName" : "Premium 6 Months",
+          "subscriptionGroupID" : "premium",
+          "type" : "RecurringSubscription"
+        }
+      ]
+    }
+  ],
+  "version" : {
+    "major" : 3,
+    "minor" : 0
+  }
+}

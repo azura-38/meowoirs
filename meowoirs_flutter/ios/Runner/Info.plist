@@ -68,7 +68,27 @@
 	</array>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Meowoirs needs access to photos so you can attach pictures of your cats and memories.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Meowoirs needs permission to save exported cat memory collages to your Photos library.</string>
+	<key>FirebaseDataCollectionDefaultEnabled</key>
+	<false/>
+	<key>FirebaseCrashlyticsCollectionEnabled</key>
+	<false/>
+	<key>GADDelayAppMeasurementInit</key>
+	<true/>
 	<key>GADApplicationIdentifier</key>
-	<string>ca-app-pub-5877011177866406~4355156867</string>
+	<string>$(ADMOB_IOS_APP_ID)</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+	<!--
+		iOS AdMob configuration:
+		- Debug builds resolve $(ADMOB_IOS_APP_ID) from ios/Flutter/Debug.xcconfig
+		  (Google official iOS test App ID).
+		- Release CI builds inject the real registered iOS ADMOB_IOS_APP_ID and
+		  Google SKAdNetworkItems via codemagic.yaml (never reuse Android IDs).
+		- GADDelayAppMeasurementInit=true defers Google App Measurement until
+		  explicit Legal & UMP privacy consent.
+		- Cross-app tracking (ATT) prompt is intentionally omitted (no-ATT configuration).
+	-->
 </dict>
 </plist>

@@ -1,0 +1,39 @@
+MEOWOIRS - LEGAL & VETERINARY HEALTH DISCLAIMER
+
+Publisher: Hakkı Burak Özkan
+Publisher Type: Independent Individual Developer (Studio / Brand Name: LIMANEX)
+Country: Türkiye
+Official Support Contact: limanexsoftware@outlook.com
+Website: https://limanexstudio.com
+Public Disclaimer URL: https://limanexstudio.com/disclaimer/meowoirs
+Public Terms URL: https://limanexstudio.com/terms/meowoirs
+
+Version: 1.2
+Effective Date: 9 December 2026
+Last Updated: 9 December 2026
+
+================================================================================
+1. MEMORY-BOOK PURPOSE
+================================================================================
+Meowoirs is provided by Hakkı Burak Özkan (Independent Individual Developer, LIMANEX brand/studio) strictly as a personal, local-first cat memory and life-story journal. It is not a veterinary, medical, diagnostic, social networking, or pet-management service.
+
+================================================================================
+2. NO VETERINARY OR MEDICAL ADVICE
+================================================================================
+Meowoirs does not provide veterinary medical diagnoses, clinical assessments, treatments, prescriptions, emergency triage, behavioral therapy, or nutritional advice, and is never a substitute for a licensed veterinarian.
+
+================================================================================
+3. SUBJECTIVE MOOD TAGS & NOTES
+================================================================================
+Mood tags, prompts, notes, and story summaries in Meowoirs (such as playful, sleepy, curious, calm, or affectionate) are informal storytelling aids only—not clinical symptoms or veterinary behavioral scales. If a cat shows illness, pain, lethargy, appetite loss, or behavioral changes, seek immediate care from a licensed veterinarian.
+
+================================================================================
+4. LOCAL DATA, USER RESPONSIBILITY, THIRD-PARTY SERVICES & LIABILITY SCOPE
+================================================================================
+- User Responsibility & Backups: You remain responsible for safeguarding your Device, maintaining independent backups of valued local photos and notes, and consulting a licensed veterinarian for feline health decisions. Meowoirs does not monitor emergencies, back up local journal data to publisher servers, or guarantee recovery of deleted device data. Purchasing a Meowoirs Premium subscription unlocks ad-free usage and early or immediate access to upcoming Premium features if and when released, and does not convert Meowoirs into a cloud backup or veterinary service.
+- Third-Party Services & External Links: Integrated third-party services (including RevenueCat, app store billing, Google AdMob, Google UMP, and Firebase services when enabled) and optional links to https://limanexstudio.com or other LIMANEX apps (such as VitaCase) operate independently under their own terms and policies outside the Publisher's direct operational control.
+- Limitation of Liability, Indemnification & Mandatory Rights: Terms governing limitation of liability, third-party services, user responsibility, and proportionate indemnification are set out in the Meowoirs Terms of Service (https://limanexstudio.com/terms/meowoirs). Nothing in this Disclaimer limits or excludes any mandatory consumer protection rights or non-excludable liabilities under Turkish law (including Law No. 6502 and Law No. 6098), EU/EEA law, or UK law, and the Publisher makes no claim of immunity from lawful claims.
+- No Legal Advice: This documentation describes the technical operation of the Application and does not constitute individualized legal advice or an independent regulatory compliance certification.
+
+Legal Publisher: Hakkı Burak Özkan (Independent Individual Developer; LIMANEX)
+Country: Türkiye | Email: limanexsoftware@outlook.com | Web: https://limanexstudio.com

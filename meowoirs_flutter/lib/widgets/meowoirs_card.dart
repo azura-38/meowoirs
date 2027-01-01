@@ -55,7 +55,7 @@ class MeowoirsCard extends StatelessWidget {
       child: onTap != null
           ? InkWell(
               onTap: onTap,
-              borderRadius: resolvedRadius as BorderRadius?,
+              borderRadius: resolvedRadius.resolve(Directionality.of(context)),
               child: cardChild,
             )
           : cardChild,

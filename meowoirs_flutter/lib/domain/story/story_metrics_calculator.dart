@@ -19,10 +19,13 @@ class StoryMetricsCalculator {
         ? null
         : memories.reduce((a, b) => a.createdAt < b.createdAt ? a : b);
 
-    // Group memories by catId
+    // Group memories by active catId
+    final activeCatIds = cats.map((c) => c.id).toSet();
     final memoryCountsByCat = <String, int>{};
     for (final m in memories) {
-      memoryCountsByCat[m.catId] = (memoryCountsByCat[m.catId] ?? 0) + 1;
+      if (activeCatIds.contains(m.catId)) {
+        memoryCountsByCat[m.catId] = (memoryCountsByCat[m.catId] ?? 0) + 1;
+      }
     }
 
     MapEntry<String, int>? topEntry;

@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -7,6 +6,8 @@ import '../../core/theme/meowoirs_theme.dart';
 import '../../core/utils/turkish_suffix.dart';
 import '../../data/models/cat.dart';
 import '../../data/providers/database_provider.dart';
+import '../../services/ads/meowoirs_banner_ad.dart';
+import '../../services/photo_picker/local_photo_storage.dart';
 import '../../widgets/memory_card.dart';
 import '../../widgets/meowoirs_button.dart';
 import '../../widgets/meowoirs_card.dart';
@@ -36,31 +37,42 @@ class CatDetailScreen extends ConsumerStatefulWidget {
 }
 
 class _CatDetailScreenState extends ConsumerState<CatDetailScreen> {
-  Future<void> _deleteCat(BuildContext context, AppLocalizations l10n) async {
-    final messenger = ScaffoldMessenger.of(context);
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(l10n.deleteCatTitle),
-        content: Text(l10n.deleteCatMessage),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(l10n.actionCancel),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFD32F2F),
-              foregroundColor: Colors.white,
-            ),
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text(l10n.actionDelete),
-          ),
-        ],
-      ),
-    );
+  bool _isDeleting = false;
+  bool _isDeleteDialogOpen = false;
 
-    if (confirmed == true && mounted) {
+  Future<void> _deleteCat(BuildContext context, AppLocalizations l10n) async {
+    if (_isDeleting || _isDeleteDialogOpen) return;
+    _isDeleteDialogOpen = true;
+    final messenger = ScaffoldMessenger.of(context);
+    bool? confirmed;
+    try {
+      confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(l10n.deleteCatTitle),
+          content: Text(l10n.deleteCatMessage),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(l10n.actionCancel),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFFD32F2F),
+                foregroundColor: Colors.white,
+              ),
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: Text(l10n.actionDelete),
+            ),
+          ],
+        ),
+      );
+    } finally {
+      _isDeleteDialogOpen = false;
+    }
+
+    if (confirmed == true && mounted && !_isDeleting) {
+      setState(() => _isDeleting = true);
       try {
         final repo = ref.read(repositoryProvider);
         await repo.deleteCat(widget.catId);
@@ -69,9 +81,8 @@ class _CatDetailScreenState extends ConsumerState<CatDetailScreen> {
         }
       } catch (e) {
         if (mounted) {
-          messenger.showSnackBar(
-            SnackBar(content: Text(l10n.catDeleteError)),
-          );
+          setState(() => _isDeleting = false);
+          messenger.showSnackBar(SnackBar(content: Text(l10n.catDeleteError)));
         }
       }
     }
@@ -86,7 +97,7 @@ class _CatDetailScreenState extends ConsumerState<CatDetailScreen> {
     final l10n = AppLocalizations.of(context);
 
     // 1. Loading state
-    if (catAsync.isLoading || memoriesAsync.isLoading) {
+    if (catAsync.isLoading || memoriesAsync.isLoading || _isDeleting) {
       return Scaffold(
         backgroundColor: colors.cream,
         body: Center(
@@ -129,17 +140,17 @@ class _CatDetailScreenState extends ConsumerState<CatDetailScreen> {
                     Text(
                       l10n.catNotFoundTitle,
                       style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                            fontWeight: FontWeight.bold,
-                            color: colors.textPrimary,
-                          ),
+                        fontWeight: FontWeight.bold,
+                        color: colors.textPrimary,
+                      ),
                       textAlign: TextAlign.center,
                     ),
                     SizedBox(height: spacing.small),
                     Text(
                       l10n.catNotFoundDesc,
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                            color: colors.textSecondary,
-                          ),
+                        color: colors.textSecondary,
+                      ),
                       textAlign: TextAlign.center,
                     ),
                     SizedBox(height: spacing.large),
@@ -167,8 +178,8 @@ class _CatDetailScreenState extends ConsumerState<CatDetailScreen> {
     final memoryCountText = memories.isEmpty
         ? l10n.catDetailMemoryCountZero
         : memories.length == 1
-            ? l10n.catDetailMemoryCountSingle
-            : l10n.catDetailMemoryCountMultiple(memories.length);
+        ? l10n.catDetailMemoryCountSingle
+        : l10n.catDetailMemoryCountMultiple(memories.length);
 
     return Scaffold(
       backgroundColor: colors.cream,
@@ -193,7 +204,10 @@ class _CatDetailScreenState extends ConsumerState<CatDetailScreen> {
                           label: l10n.catDetailBackSemantic,
                           button: true,
                           child: IconButton(
-                            icon: Icon(Icons.arrow_back, color: colors.textPrimary),
+                            icon: Icon(
+                              Icons.arrow_back,
+                              color: colors.textPrimary,
+                            ),
                             tooltip: l10n.actionBack,
                             onPressed: widget.onBack,
                           ),
@@ -205,9 +219,13 @@ class _CatDetailScreenState extends ConsumerState<CatDetailScreen> {
                               label: l10n.catDetailEditSemantic,
                               button: true,
                               child: IconButton(
-                                icon: Icon(Icons.edit_outlined, color: colors.textPrimary),
+                                icon: Icon(
+                                  Icons.edit_outlined,
+                                  color: colors.textPrimary,
+                                ),
                                 tooltip: l10n.actionEdit,
-                                onPressed: () => widget.onNavigateToEditCat(cat.id),
+                                onPressed: () =>
+                                    widget.onNavigateToEditCat(cat.id),
                               ),
                             ),
                             Semantics(
@@ -227,6 +245,8 @@ class _CatDetailScreenState extends ConsumerState<CatDetailScreen> {
                       ],
                     ),
                   ),
+
+                  const MeowoirsBannerAd(),
 
                   // Scrollable Editorial Content
                   Expanded(
@@ -253,7 +273,8 @@ class _CatDetailScreenState extends ConsumerState<CatDetailScreen> {
                         SizedBox(height: spacing.medium),
 
                         // 3. Optional Cat Note (Editorial personal note)
-                        if (cat.note != null && cat.note!.trim().isNotEmpty) ...[
+                        if (cat.note != null &&
+                            cat.note!.trim().isNotEmpty) ...[
                           _CatNoteSection(note: cat.note!.trim()),
                           SizedBox(height: spacing.medium),
                         ],
@@ -262,7 +283,9 @@ class _CatDetailScreenState extends ConsumerState<CatDetailScreen> {
                         if (memories.isNotEmpty) ...[
                           MeowoirsSectionHeader(
                             title: l10n.catDetailMemoriesSectionTitle,
-                            subtitle: l10n.catDetailMemoriesSectionSubtitle(memories.length),
+                            subtitle: l10n.catDetailMemoriesSectionSubtitle(
+                              memories.length,
+                            ),
                           ),
                           SizedBox(height: spacing.small),
 
@@ -326,19 +349,26 @@ class _CatHeroPhoto extends StatelessWidget {
           clipBehavior: Clip.antiAlias,
           child: cat.photoUri != null && cat.photoUri!.isNotEmpty
               ? _buildCatImage(
+                  context,
                   cat.photoUri!,
                   cat.name,
                   accentContainerColor,
                   accentColor,
                   colors,
                 )
-              : _buildFallback(accentContainerColor, accentColor, cat.name, colors),
+              : _buildFallback(
+                  accentContainerColor,
+                  accentColor,
+                  cat.name,
+                  colors,
+                ),
         ),
       ),
     );
   }
 
   Widget _buildCatImage(
+    BuildContext context,
     String uri,
     String catName,
     Color accentContainerColor,
@@ -359,11 +389,17 @@ class _CatHeroPhoto extends StatelessWidget {
           ),
         );
       }
-      final file = File(uri);
-      if (file.existsSync()) {
+      final file = LocalPhotoStorage.resolveExistingFileSync(uri);
+      if (file != null) {
+        final dpr = MediaQuery.devicePixelRatioOf(context).clamp(1.0, 3.0);
+        final displayWidth = MediaQuery.sizeOf(
+          context,
+        ).width.clamp(320.0, 720.0);
+        final targetCacheWidth = (displayWidth * dpr).round();
         return Image.file(
           file,
           fit: BoxFit.cover,
+          cacheWidth: targetCacheWidth,
           semanticLabel: catName,
           errorBuilder: (_, __, ___) => _buildFallback(
             accentContainerColor,
@@ -396,11 +432,7 @@ class _CatHeroPhoto extends StatelessWidget {
               color: accentContainerColor,
               shape: BoxShape.circle,
             ),
-            child: Icon(
-              Icons.pets_outlined,
-              size: 40,
-              color: accentColor,
-            ),
+            child: Icon(Icons.pets_outlined, size: 40, color: accentColor),
           ),
           const SizedBox(height: 12),
           Text(
@@ -470,9 +502,9 @@ class _CatIdentitySection extends StatelessWidget {
                   Text(
                     typeLabel,
                     style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                          color: badgeColor,
-                          fontWeight: FontWeight.w600,
-                        ),
+                      color: badgeColor,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ],
               ),
@@ -492,18 +524,18 @@ class _CatIdentitySection extends StatelessWidget {
         Text(
           storyTitle,
           style: Theme.of(context).textTheme.headlineLarge?.copyWith(
-                fontWeight: FontWeight.bold,
-                color: colors.textPrimary,
-              ),
+            fontWeight: FontWeight.bold,
+            color: colors.textPrimary,
+          ),
         ),
         SizedBox(height: spacing.xxSmall),
 
         // Supporting line
         Text(
           l10n.catDetailStorySubtitle(memoryCountText),
-          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: colors.textSecondary,
-              ),
+          style: Theme.of(
+            context,
+          ).textTheme.bodyMedium?.copyWith(color: colors.textSecondary),
         ),
       ],
     );
@@ -537,9 +569,9 @@ class _CatNoteSection extends StatelessWidget {
             child: Text(
               note,
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: colors.textPrimary,
-                    fontStyle: FontStyle.italic,
-                  ),
+                color: colors.textPrimary,
+                fontStyle: FontStyle.italic,
+              ),
             ),
           ),
         ],
@@ -583,17 +615,17 @@ class _EmptyMemoriesForCatCard extends StatelessWidget {
           Text(
             l10n.catDetailEmptyMemoriesTitle,
             style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w600,
-                  color: colors.textPrimary,
-                ),
+              fontWeight: FontWeight.w600,
+              color: colors.textPrimary,
+            ),
             textAlign: TextAlign.center,
           ),
           SizedBox(height: spacing.small),
           Text(
             l10n.catDetailEmptyMemoriesDesc,
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: colors.textSecondary,
-                ),
+            style: Theme.of(
+              context,
+            ).textTheme.bodyMedium?.copyWith(color: colors.textSecondary),
             textAlign: TextAlign.center,
           ),
           SizedBox(height: spacing.large),

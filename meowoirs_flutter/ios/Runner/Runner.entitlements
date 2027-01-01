@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!--
+		StoreKit In-App Purchase capability is granted by Apple Developer App ID
+		configuration and the matching Provisioning Profile without requiring extra
+		custom entitlement keys here. Keep unused capabilities absent.
+	-->
+</dict>
+</plist>

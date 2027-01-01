@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
@@ -8,6 +10,8 @@ import '../../core/localization/app_localizations.dart';
 import '../../core/theme/meowoirs_theme.dart';
 import '../../data/models/cat.dart';
 import '../../data/providers/database_provider.dart';
+import '../../data/repositories/meowoirs_repository.dart';
+import '../../services/photo_picker/local_photo_storage.dart';
 import '../../widgets/meowoirs_button.dart';
 import '../../widgets/meowoirs_card.dart';
 
@@ -19,11 +23,13 @@ class AddCatScreen extends ConsumerStatefulWidget {
     this.catId,
     required this.onBack,
     this.imagePicker,
+    this.documentsDirProvider,
   });
 
   final String? catId;
   final VoidCallback onBack;
   final ImagePicker? imagePicker;
+  final Future<Directory> Function()? documentsDirProvider;
 
   @override
   ConsumerState<AddCatScreen> createState() => _AddCatScreenState();
@@ -33,6 +39,8 @@ class _AddCatScreenState extends ConsumerState<AddCatScreen> {
   final _nameController = TextEditingController();
   final _noteController = TextEditingController();
   late final ImagePicker _imagePicker;
+  late final MeowoirsRepository _repository;
+  late final FormPhotoSessionTracker _photoTracker;
 
   CatType _type = CatType.home;
   String? _photoUri;
@@ -48,11 +56,40 @@ class _AddCatScreenState extends ConsumerState<AddCatScreen> {
   void initState() {
     super.initState();
     _imagePicker = widget.imagePicker ?? ImagePicker();
+    _repository = ref.read(repositoryProvider);
+    _photoTracker = FormPhotoSessionTracker(
+      documentsDirProvider: widget.documentsDirProvider,
+    );
     _isEditMode = widget.catId != null && widget.catId!.isNotEmpty;
+  }
+
+  Future<bool> _isPhotoReferencedElsewhere(String normalizedPath) {
+    return LocalPhotoStorage.isPhotoReferencedInRepository(
+      _repository,
+      normalizedPath,
+    );
+  }
+
+  void _handleBack() {
+    widget.onBack();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      unawaited(
+        _photoTracker.cleanupUnsaved(
+          isReferencedElsewhere: _isPhotoReferencedElsewhere,
+        ),
+      );
+    });
   }
 
   @override
   void dispose() {
+    Future<void>.microtask(() {
+      unawaited(
+        _photoTracker.cleanupUnsaved(
+          isReferencedElsewhere: _isPhotoReferencedElsewhere,
+        ),
+      );
+    });
     _nameController.dispose();
     _noteController.dispose();
     super.dispose();
@@ -64,9 +101,27 @@ class _AddCatScreenState extends ConsumerState<AddCatScreen> {
         source: ImageSource.gallery,
         imageQuality: 85,
       );
-      if (xfile != null && mounted) {
+      if (xfile != null) {
+        final persistedPath = await LocalPhotoStorage.persistPickedPhoto(
+          xfile,
+          documentsDirProvider: widget.documentsDirProvider,
+        );
+        if (!mounted || _photoTracker.isDisposed) {
+          unawaited(
+            _photoTracker.cleanupOrphanedCopy(
+              sourcePath: xfile.path,
+              persistedPath: persistedPath,
+              isReferencedElsewhere: _isPhotoReferencedElsewhere,
+            ),
+          );
+          return;
+        }
+        _photoTracker.trackPersistedCopy(
+          sourcePath: xfile.path,
+          persistedPath: persistedPath,
+        );
         setState(() {
-          _photoUri = xfile.path;
+          _photoUri = persistedPath;
           _saveError = null;
         });
       }
@@ -119,6 +174,10 @@ class _AddCatScreenState extends ConsumerState<AddCatScreen> {
       }
 
       _isSaved = true;
+      await _photoTracker.markSavedAndCleanupUnused(
+        finalSavedPhotoUri: _photoUri,
+        isReferencedElsewhere: _isPhotoReferencedElsewhere,
+      );
       if (mounted) {
         widget.onBack();
       }
@@ -153,7 +212,7 @@ class _AddCatScreenState extends ConsumerState<AddCatScreen> {
             leading: IconButton(
               icon: Icon(Icons.arrow_back, color: colors.textPrimary),
               tooltip: l10n.actionBack,
-              onPressed: widget.onBack,
+              onPressed: _handleBack,
             ),
           ),
           body: Center(
@@ -172,7 +231,7 @@ class _AddCatScreenState extends ConsumerState<AddCatScreen> {
             leading: IconButton(
               icon: Icon(Icons.arrow_back, color: colors.textPrimary),
               tooltip: l10n.actionBack,
-              onPressed: widget.onBack,
+              onPressed: _handleBack,
             ),
           ),
           body: Center(
@@ -204,7 +263,7 @@ class _AddCatScreenState extends ConsumerState<AddCatScreen> {
                       SizedBox(height: spacing.large),
                       MeowoirsSecondaryButton(
                         text: l10n.actionBack,
-                        onPressed: widget.onBack,
+                        onPressed: _handleBack,
                       ),
                     ],
                   ),
@@ -237,7 +296,7 @@ class _AddCatScreenState extends ConsumerState<AddCatScreen> {
         leading: IconButton(
           icon: Icon(Icons.arrow_back, color: colors.textPrimary),
           tooltip: l10n.actionBack,
-          onPressed: widget.onBack,
+          onPressed: _handleBack,
         ),
       ),
       body: SafeArea(
@@ -545,11 +604,14 @@ class _AddCatScreenState extends ConsumerState<AddCatScreen> {
         errorBuilder: (_, __, ___) => _buildFallbackPhoto(colors),
       );
     }
-    final file = File(uri);
-    if (file.existsSync()) {
+    final file = LocalPhotoStorage.resolveExistingFileSync(uri);
+    if (file != null) {
+      final dpr = MediaQuery.devicePixelRatioOf(context).clamp(1.0, 3.0);
+      final targetWidth = (130 * dpr).round();
       return Image.file(
         file,
         fit: BoxFit.cover,
+        cacheWidth: targetWidth,
         errorBuilder: (_, __, ___) => _buildFallbackPhoto(colors),
       );
     }

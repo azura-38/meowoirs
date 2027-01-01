@@ -1,12 +1,22 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 /// Meowoirs Typography System.
 ///
-/// Ported directly from the Kotlin reference implementation's Type.kt.
-/// Uses Plus Jakarta Sans with exact weights, sizes, line heights, and letter spacings.
+/// Aligned with the AI Studio design reference:
+/// - Display & headline roles use **EB Garamond** (serif) — the reference
+///   `--font-display-*` / `--font-headline-*` tokens.
+/// - Title, body & label roles use **Plus Jakarta Sans** (sans-serif) — the
+///   reference `--font-title-*` / `--font-body-*` / `--font-label-*` tokens.
+///
+/// Both families are bundled as offline-first variable font assets, so
+/// [FontWeight] maps onto the variable `wght` axis without any runtime font
+/// fetching. Exact weights, sizes, line heights, and letter spacings are
+/// preserved from the Kotlin production reference.
 class MeowoirsTypography {
   MeowoirsTypography._();
+
+  static const String _serifFamily = 'EB Garamond';
+  static const String _sansFamily = 'Plus Jakarta Sans';
 
   static TextStyle _baseStyle({
     required double fontSize,
@@ -14,25 +24,16 @@ class MeowoirsTypography {
     required FontWeight fontWeight,
     required double letterSpacing,
     Color? color,
+    String? fontFamily,
   }) {
-    try {
-      return GoogleFonts.plusJakartaSans(
-        fontSize: fontSize,
-        height: lineHeight / fontSize,
-        fontWeight: fontWeight,
-        letterSpacing: letterSpacing,
-        color: color,
-      );
-    } catch (_) {
-      return TextStyle(
-        fontFamily: 'sans-serif',
-        fontSize: fontSize,
-        height: lineHeight / fontSize,
-        fontWeight: fontWeight,
-        letterSpacing: letterSpacing,
-        color: color,
-      );
-    }
+    return TextStyle(
+      fontFamily: fontFamily ?? _sansFamily,
+      fontSize: fontSize,
+      height: lineHeight / fontSize,
+      fontWeight: fontWeight,
+      letterSpacing: letterSpacing,
+      color: color,
+    );
   }
 
   static TextTheme createTextTheme([Color? textColor]) {
@@ -42,6 +43,7 @@ class MeowoirsTypography {
         lineHeight: 42,
         fontWeight: FontWeight.w700,
         letterSpacing: -0.5,
+        fontFamily: _serifFamily,
         color: textColor,
       ),
       displayMedium: _baseStyle(
@@ -49,6 +51,7 @@ class MeowoirsTypography {
         lineHeight: 36,
         fontWeight: FontWeight.w600,
         letterSpacing: -0.25,
+        fontFamily: _serifFamily,
         color: textColor,
       ),
       displaySmall: _baseStyle(
@@ -56,6 +59,7 @@ class MeowoirsTypography {
         lineHeight: 32,
         fontWeight: FontWeight.w500,
         letterSpacing: 0,
+        fontFamily: _serifFamily,
         color: textColor,
       ),
       headlineLarge: _baseStyle(
@@ -63,6 +67,7 @@ class MeowoirsTypography {
         lineHeight: 30,
         fontWeight: FontWeight.w600,
         letterSpacing: 0,
+        fontFamily: _serifFamily,
         color: textColor,
       ),
       headlineMedium: _baseStyle(
@@ -70,6 +75,7 @@ class MeowoirsTypography {
         lineHeight: 28,
         fontWeight: FontWeight.w500,
         letterSpacing: 0.15,
+        fontFamily: _serifFamily,
         color: textColor,
       ),
       headlineSmall: _baseStyle(
@@ -77,6 +83,7 @@ class MeowoirsTypography {
         lineHeight: 26,
         fontWeight: FontWeight.w500,
         letterSpacing: 0.15,
+        fontFamily: _serifFamily,
         color: textColor,
       ),
       titleLarge: _baseStyle(

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -6,6 +7,9 @@ import 'package:intl/intl.dart';
 
 import '../../core/localization/app_localizations.dart';
 import '../../core/theme/meowoirs_theme.dart';
+import '../../data/providers/database_provider.dart';
+import '../../data/repositories/meowoirs_repository.dart';
+import '../../services/photo_picker/local_photo_storage.dart';
 import '../../widgets/meowoirs_button.dart';
 import 'add_memory_view_model.dart';
 import 'widgets/dual_mood_selector.dart';
@@ -16,6 +20,7 @@ class AddMemoryScreen extends ConsumerStatefulWidget {
   final VoidCallback onBack;
   final VoidCallback onNavigateToAddCat;
   final ImagePicker? imagePicker;
+  final Future<Directory> Function()? documentsDirProvider;
 
   const AddMemoryScreen({
     super.key,
@@ -24,6 +29,7 @@ class AddMemoryScreen extends ConsumerStatefulWidget {
     required this.onBack,
     required this.onNavigateToAddCat,
     this.imagePicker,
+    this.documentsDirProvider,
   });
 
   @override
@@ -33,27 +39,83 @@ class AddMemoryScreen extends ConsumerStatefulWidget {
 class _AddMemoryScreenState extends ConsumerState<AddMemoryScreen> {
   late final ImagePicker _imagePicker;
   late final TextEditingController _noteController;
+  late final MeowoirsRepository _repository;
+  late final FormPhotoSessionTracker _photoTracker;
+  String? _lastObservedPhotoUri;
   bool _isNoteInitialized = false;
-  late final provider = addMemoryViewModelProvider((initialCatId: widget.initialCatId, memoryId: widget.memoryId));
+  late final provider = addMemoryViewModelProvider((
+    initialCatId: widget.initialCatId,
+    memoryId: widget.memoryId,
+  ));
 
   @override
   void initState() {
     super.initState();
     _imagePicker = widget.imagePicker ?? ImagePicker();
     _noteController = TextEditingController();
+    _repository = ref.read(repositoryProvider);
+    _photoTracker = FormPhotoSessionTracker(
+      documentsDirProvider: widget.documentsDirProvider,
+    );
+  }
+
+  Future<bool> _isPhotoReferencedElsewhere(String normalizedPath) {
+    return LocalPhotoStorage.isPhotoReferencedInRepository(
+      _repository,
+      normalizedPath,
+    );
+  }
+
+  void _handleBack() {
+    widget.onBack();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      unawaited(
+        _photoTracker.cleanupUnsaved(
+          isReferencedElsewhere: _isPhotoReferencedElsewhere,
+        ),
+      );
+    });
   }
 
   @override
   void dispose() {
+    Future<void>.microtask(() {
+      unawaited(
+        _photoTracker.cleanupUnsaved(
+          isReferencedElsewhere: _isPhotoReferencedElsewhere,
+        ),
+      );
+    });
     _noteController.dispose();
     super.dispose();
   }
 
   Future<void> _pickPhoto() async {
     try {
-      final XFile? image = await _imagePicker.pickImage(source: ImageSource.gallery);
+      final XFile? image = await _imagePicker.pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 85,
+      );
       if (image != null) {
-        ref.read(provider.notifier).onPhotoSelected(image.path);
+        final persistedPath = await LocalPhotoStorage.persistPickedPhoto(
+          image,
+          documentsDirProvider: widget.documentsDirProvider,
+        );
+        if (!mounted || _photoTracker.isDisposed) {
+          unawaited(
+            _photoTracker.cleanupOrphanedCopy(
+              sourcePath: image.path,
+              persistedPath: persistedPath,
+              isReferencedElsewhere: _isPhotoReferencedElsewhere,
+            ),
+          );
+          return;
+        }
+        _photoTracker.trackPersistedCopy(
+          sourcePath: image.path,
+          persistedPath: persistedPath,
+        );
+        ref.read(provider.notifier).onPhotoSelected(persistedPath);
       }
     } catch (_) {
       // Ignore picker errors (e.g. permission denied)
@@ -61,11 +123,18 @@ class _AddMemoryScreenState extends ConsumerState<AddMemoryScreen> {
   }
 
   Future<void> _selectDate(BuildContext context, int currentMillis) async {
+    final firstDate = DateTime(2000);
+    final lastDate = DateTime.now().add(const Duration(days: 365));
+    final rawInitialDate = DateTime.fromMillisecondsSinceEpoch(currentMillis);
+    final initialDate = rawInitialDate.isBefore(firstDate)
+        ? firstDate
+        : (rawInitialDate.isAfter(lastDate) ? lastDate : rawInitialDate);
+
     final selectedDate = await showDatePicker(
       context: context,
-      initialDate: DateTime.fromMillisecondsSinceEpoch(currentMillis),
-      firstDate: DateTime(2000),
-      lastDate: DateTime.now().add(const Duration(days: 365)), // allow future? Kotlin V0.1 doesn't specify limit, standard is fine
+      initialDate: initialDate,
+      firstDate: firstDate,
+      lastDate: lastDate,
       builder: (context, child) {
         final colors = context.meowoirsColors;
         return Theme(
@@ -82,8 +151,10 @@ class _AddMemoryScreenState extends ConsumerState<AddMemoryScreen> {
       },
     );
 
-    if (selectedDate != null) {
-      ref.read(provider.notifier).onDateSelected(selectedDate.millisecondsSinceEpoch);
+    if (selectedDate != null && mounted) {
+      ref
+          .read(provider.notifier)
+          .onDateSelected(selectedDate.millisecondsSinceEpoch);
     }
   }
 
@@ -91,6 +162,7 @@ class _AddMemoryScreenState extends ConsumerState<AddMemoryScreen> {
   Widget build(BuildContext context) {
     final uiState = ref.watch(provider);
     final viewModel = ref.read(provider.notifier);
+    _lastObservedPhotoUri = uiState.photoUri;
 
     if (!_isNoteInitialized && uiState.note.isNotEmpty) {
       _noteController.text = uiState.note;
@@ -110,7 +182,7 @@ class _AddMemoryScreenState extends ConsumerState<AddMemoryScreen> {
 
     return _AddMemoryContent(
       uiState: uiState,
-      onBack: widget.onBack,
+      onBack: _handleBack,
       onSelectCat: viewModel.selectCat,
       onPickPhotoClick: _pickPhoto,
       onRemovePhotoClick: () => viewModel.onPhotoSelected(null),
@@ -119,7 +191,17 @@ class _AddMemoryScreenState extends ConsumerState<AddMemoryScreen> {
       onCatMoodSelected: viewModel.onCatMoodSelected,
       onUserMoodSelected: viewModel.onUserMoodSelected,
       onDateSelectClick: () => _selectDate(context, uiState.selectedDateMillis),
-      onSaveClick: () => viewModel.saveMemory(() {}),
+      onSaveClick: () => viewModel.saveMemory(() {
+        final savedUri = mounted
+            ? ref.read(provider).photoUri
+            : _lastObservedPhotoUri;
+        unawaited(
+          _photoTracker.markSavedAndCleanupUnused(
+            finalSavedPhotoUri: savedUri,
+            isReferencedElsewhere: _isPhotoReferencedElsewhere,
+          ),
+        );
+      }),
       onNavigateToAddCat: widget.onNavigateToAddCat,
     );
   }
@@ -162,8 +244,21 @@ class _AddMemoryContent extends StatelessWidget {
     final spacing = context.meowoirsSpacing;
     final shapes = context.meowoirsShapes;
 
-    final dateFormat = DateFormat("d MMMM yyyy", Localizations.localeOf(context).languageCode == 'tr' ? 'tr_TR' : 'en_US');
-    final formattedDate = dateFormat.format(DateTime.fromMillisecondsSinceEpoch(uiState.selectedDateMillis));
+    final selectedDate = DateTime.fromMillisecondsSinceEpoch(
+      uiState.selectedDateMillis,
+    );
+    String formattedDate;
+    try {
+      final locale = Localizations.localeOf(context).languageCode;
+      formattedDate = DateFormat('d MMMM yyyy', locale).format(selectedDate);
+    } catch (_) {
+      try {
+        formattedDate = DateFormat('d MMMM yyyy').format(selectedDate);
+      } catch (_) {
+        formattedDate =
+            '${selectedDate.day}.${selectedDate.month}.${selectedDate.year}';
+      }
+    }
 
     return Scaffold(
       backgroundColor: colors.cream,
@@ -186,7 +281,10 @@ class _AddMemoryContent extends StatelessWidget {
                     icon: Icon(Icons.arrow_back, color: colors.textPrimary),
                     tooltip: l10n.actionBack,
                     padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+                    constraints: const BoxConstraints(
+                      minWidth: 40,
+                      minHeight: 40,
+                    ),
                   ),
                 ],
               ),
@@ -202,8 +300,12 @@ class _AddMemoryContent extends StatelessWidget {
               ),
               SizedBox(height: spacing.extraSmall),
               Text(
-                uiState.isEditMode ? l10n.editMemorySubtitle : l10n.addMemorySubtitle,
-                style: typography.bodyLarge?.copyWith(color: colors.textSecondary),
+                uiState.isEditMode
+                    ? l10n.editMemorySubtitle
+                    : l10n.addMemorySubtitle,
+                style: typography.bodyLarge?.copyWith(
+                  color: colors.textSecondary,
+                ),
               ),
 
               SizedBox(height: spacing.large),
@@ -233,7 +335,7 @@ class _AddMemoryContent extends StatelessWidget {
                             onTap: () => onSelectCat(cat.id),
                           ),
                         ),
-                    ]
+                    ],
                   ],
                 ),
               ),
@@ -260,7 +362,9 @@ class _AddMemoryContent extends StatelessWidget {
 
               Semantics(
                 button: true,
-                label: uiState.photoUri != null ? l10n.selectedPhotoSemantic : l10n.addPhotoSemantic,
+                label: uiState.photoUri != null
+                    ? l10n.selectedPhotoSemantic
+                    : l10n.addPhotoSemantic,
                 child: GestureDetector(
                   onTap: onPickPhotoClick,
                   child: AspectRatio(
@@ -272,10 +376,22 @@ class _AddMemoryContent extends StatelessWidget {
                         border: Border.all(color: colors.cardBorder),
                       ),
                       clipBehavior: Clip.antiAlias,
-                      child: uiState.photoUri != null
+                      child: uiState.photoUri != null &&
+                              uiState.photoUri!.trim().isNotEmpty
                           ? Image.file(
-                              File(uiState.photoUri!),
+                              LocalPhotoStorage.resolveExistingFileSync(
+                                    uiState.photoUri,
+                                  ) ??
+                                  File(uiState.photoUri!),
                               fit: BoxFit.cover,
+                              cacheWidth:
+                                  (MediaQuery.sizeOf(
+                                            context,
+                                          ).width.clamp(320.0, 720.0) *
+                                          MediaQuery.devicePixelRatioOf(
+                                            context,
+                                          ).clamp(1.0, 3.0))
+                                      .round(),
                               errorBuilder: (context, error, stackTrace) =>
                                   _EmptyPhotoPlaceholder(),
                             )
@@ -294,14 +410,18 @@ class _AddMemoryContent extends StatelessWidget {
                       onPressed: onPickPhotoClick,
                       child: Text(
                         l10n.changePhoto,
-                        style: typography.labelMedium?.copyWith(color: colors.orange),
+                        style: typography.labelMedium?.copyWith(
+                          color: colors.orange,
+                        ),
                       ),
                     ),
                     TextButton(
                       onPressed: onRemovePhotoClick,
                       child: Text(
                         l10n.removePhoto,
-                        style: typography.labelMedium?.copyWith(color: colors.textTertiary),
+                        style: typography.labelMedium?.copyWith(
+                          color: colors.textTertiary,
+                        ),
                       ),
                     ),
                   ],
@@ -326,7 +446,9 @@ class _AddMemoryContent extends StatelessWidget {
                 maxLines: null,
                 decoration: InputDecoration(
                   hintText: l10n.memoryNoteHintLong,
-                  hintStyle: typography.bodyMedium?.copyWith(color: colors.textTertiary),
+                  hintStyle: typography.bodyMedium?.copyWith(
+                    color: colors.textTertiary,
+                  ),
                   filled: true,
                   fillColor: colors.cardBackground,
                   enabledBorder: OutlineInputBorder(
@@ -338,7 +460,9 @@ class _AddMemoryContent extends StatelessWidget {
                     borderSide: BorderSide(color: colors.orange),
                   ),
                 ),
-                style: typography.bodyMedium?.copyWith(color: colors.textPrimary),
+                style: typography.bodyMedium?.copyWith(
+                  color: colors.textPrimary,
+                ),
               ),
 
               SizedBox(height: spacing.large),
@@ -382,7 +506,11 @@ class _AddMemoryContent extends StatelessWidget {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(Icons.calendar_today_outlined, size: 20, color: colors.orange),
+                          Icon(
+                            Icons.calendar_today_outlined,
+                            size: 20,
+                            color: colors.orange,
+                          ),
                           SizedBox(width: spacing.small),
                           Flexible(
                             child: Text(
@@ -405,7 +533,9 @@ class _AddMemoryContent extends StatelessWidget {
                 SizedBox(height: spacing.medium),
                 Text(
                   l10n.memorySaveError,
-                  style: typography.bodyMedium?.copyWith(color: Theme.of(context).colorScheme.error),
+                  style: typography.bodyMedium?.copyWith(
+                    color: Theme.of(context).colorScheme.error,
+                  ),
                   textAlign: TextAlign.center,
                 ),
               ],
@@ -416,26 +546,35 @@ class _AddMemoryContent extends StatelessWidget {
               MeowoirsPrimaryButton(
                 width: double.infinity,
                 height: 56,
-                text: uiState.isSaved 
-                  ? l10n.memorySaved 
-                  : uiState.isSaving 
-                    ? l10n.loading 
-                    : uiState.isEditMode 
-                      ? l10n.actionSaveChanges 
-                      : l10n.actionSave,
+                text: uiState.isSaved
+                    ? l10n.memorySaved
+                    : uiState.isSaving
+                    ? l10n.loading
+                    : uiState.isEditMode
+                    ? l10n.actionSaveChanges
+                    : l10n.actionSave,
                 leadingIcon: uiState.isSaving
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                      ),
-                    )
-                  : (uiState.isSaved ? const Icon(Icons.check, size: 20, color: Colors.white) : null),
-                onPressed: (uiState.isSaving || uiState.isSaved || !uiState.hasCats) 
-                  ? null 
-                  : onSaveClick,
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          valueColor: AlwaysStoppedAnimation<Color>(
+                            Colors.white,
+                          ),
+                        ),
+                      )
+                    : (uiState.isSaved
+                          ? const Icon(
+                              Icons.check,
+                              size: 20,
+                              color: Colors.white,
+                            )
+                          : null),
+                onPressed:
+                    (uiState.isSaving || uiState.isSaved || !uiState.hasCats)
+                    ? null
+                    : onSaveClick,
               ),
             ],
           ),
@@ -482,14 +621,15 @@ class _AddCatShortcut extends StatelessWidget {
 
     return Material(
       color: colors.accentOrangeContainer,
-      shape: shapes.fullShape.copyWith(
-        side: BorderSide(color: colors.orange),
-      ),
+      shape: shapes.fullShape.copyWith(side: BorderSide(color: colors.orange)),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: spacing.mediumSmall, vertical: spacing.small),
+          padding: EdgeInsets.symmetric(
+            horizontal: spacing.mediumSmall,
+            vertical: spacing.small,
+          ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -533,28 +673,37 @@ class _CatSelectionChip extends StatelessWidget {
       selected: isSelected,
       label: name,
       child: Material(
-        color: isSelected ? colors.accentOrangeContainer : colors.cardBackground,
+        color: isSelected
+            ? colors.accentOrangeContainer
+            : colors.cardBackground,
         shape: shapes.fullShape.copyWith(
-          side: BorderSide(color: isSelected ? colors.orange : colors.cardBorder),
+          side: BorderSide(
+            color: isSelected ? colors.orange : colors.cardBorder,
+          ),
         ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
           child: Padding(
-            padding: EdgeInsets.symmetric(horizontal: spacing.mediumSmall, vertical: spacing.small),
+            padding: EdgeInsets.symmetric(
+              horizontal: spacing.mediumSmall,
+              vertical: spacing.small,
+            ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Icon(
-                  isSelected ? Icons.pets : Icons.pets_outlined, 
-                  size: 16, 
-                  color: isSelected ? colors.orange : colors.textSecondary
+                  isSelected ? Icons.pets : Icons.pets_outlined,
+                  size: 16,
+                  color: isSelected ? colors.orange : colors.textSecondary,
                 ),
                 SizedBox(width: spacing.extraSmall),
                 Text(
                   name,
                   style: typography.labelMedium?.copyWith(
-                    fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
+                    fontWeight: isSelected
+                        ? FontWeight.w600
+                        : FontWeight.normal,
                     color: isSelected ? colors.orange : colors.textSecondary,
                   ),
                 ),

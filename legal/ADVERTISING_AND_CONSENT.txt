@@ -1,0 +1,21 @@
+MEOWOIRS - ADVERTISING, CONSENT & PRIVACY CHOICES
+(Consolidated into Meowoirs Privacy Policy — Legal Version 1.2)
+
+Publisher: Hakkı Burak Özkan (Independent Individual Developer; LIMANEX brand/studio)
+Official Support Contact: limanexsoftware@outlook.com
+Website: https://limanexstudio.com
+Consolidated Privacy Policy URL: https://limanexstudio.com/privacy/meowoirs
+
+Version: 1.2
+Effective Date: 9 December 2026
+Last Updated: 9 December 2026
+
+NOTICE OF CONSOLIDATION:
+As of Legal Version 1.2, Meowoirs' Advertising, Consent & Privacy Choices disclosures are consolidated directly into the Meowoirs Privacy Policy (available at https://limanexstudio.com/privacy/meowoirs).
+
+In summary:
+- Premium Ad-Free Entitlement: Users with an active Meowoirs Premium subscription receive an ad-free experience; Google Mobile Ads initialization and all banner and interstitial requests are suppressed.
+- Free-Tier Advertising & Pacing: Free users see banner advertisements on designated browsing views and occasional interstitial advertisements paced strictly on-device via 5-to-7 launch counters in local settings storage (never shown on launches 1-4). Rewarded video ads are not implemented.
+- Consent & Platform Controls: Free-tier ad initialization requires both mandatory Legal Consent acceptance and Google UMP confirmation that ads are permitted. While subscription entitlement state is unknown, loading, or errored at cold start, ads remain blocked (fail-closed). On iOS, Meowoirs does not request Apple App Tracking Transparency (ATT) permission or access the iOS advertising identifier (IDFA) for cross-app tracking.
+- Separate Optional Diagnostics Control: Optional technical error and crash reporting (off by default) is completely separate from mandatory legal acceptance and advertising consent, and may be toggled independently during setup, in the Legal Consent gate, or in Settings -> Diagnostics & Crash Reports.
+- Managing Preferences: Where required for your region/session, you may adjust ad privacy choices from the Privacy Policy viewer (accessible via Settings -> Privacy Policy), toggle optional technical diagnostics in Settings -> Diagnostics & Crash Reports, or reset/limit advertising identifiers in Android Settings (Google -> Ads) or iOS Settings. Meowoirs does not currently implement an in-app age verification screen or child-specific advertising controls.

@@ -43,3 +43,9 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+/android/app/bin/
+
+# Firebase platform configs (keep out of Git)
+/android/app/google-services.json
+/ios/Runner/GoogleService-Info.plist
+

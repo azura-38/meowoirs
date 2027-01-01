@@ -34,28 +34,35 @@ class OnboardingHeader extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           // Brand Logo & Title
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Image.asset(
-                'assets/images/onboarding_logo.png',
-                width: 30,
-                height: 30,
-                fit: BoxFit.contain,
-              ),
-              const SizedBox(width: 10),
-              Text(
-                'MEOWOIRS',
-                style: TextStyle(
-                  fontFamily: 'sans-serif',
-                  fontWeight: FontWeight.w600,
-                  fontSize: 18,
-                  letterSpacing: 3,
-                  color: colors.textPrimary,
+          Flexible(
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Image.asset(
+                  'assets/images/onboarding_logo.png',
+                  width: 30,
+                  height: 30,
+                  fit: BoxFit.contain,
                 ),
-              ),
-            ],
+                const SizedBox(width: 10),
+                Flexible(
+                  child: Text(
+                    'MEOWOIRS',
+                    style: TextStyle(
+                      fontFamily: 'sans-serif',
+                      fontWeight: FontWeight.w600,
+                      fontSize: 18,
+                      letterSpacing: 3,
+                      color: colors.textPrimary,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
+            ),
           ),
+          const SizedBox(width: 8),
 
           // Language Selector and Skip CTA
           Row(

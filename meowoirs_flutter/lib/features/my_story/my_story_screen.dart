@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -10,6 +9,8 @@ import '../../data/models/memory.dart';
 import '../../data/providers/database_provider.dart';
 import '../../domain/story/story_metrics.dart';
 import '../../domain/story/story_metrics_calculator.dart';
+import '../../services/ads/meowoirs_banner_ad.dart';
+import '../../services/photo_picker/local_photo_storage.dart';
 import '../../widgets/cat_preview_card.dart';
 import '../../widgets/memory_card.dart';
 import '../../widgets/meowoirs_button.dart';
@@ -26,12 +27,24 @@ class MyStoryScreen extends ConsumerWidget {
     required this.onNavigateToCatDetail,
     required this.onNavigateToAddMemory,
     required this.onNavigateToAddCat,
+    this.onBack,
   });
 
   final VoidCallback onNavigateToCats;
   final ValueChanged<String> onNavigateToCatDetail;
   final VoidCallback onNavigateToAddMemory;
   final VoidCallback onNavigateToAddCat;
+  final VoidCallback? onBack;
+
+  void _handleBack(BuildContext context) {
+    if (onBack != null) {
+      onBack!();
+      return;
+    }
+    if (Navigator.of(context).canPop()) {
+      Navigator.of(context).pop();
+    }
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -45,9 +58,7 @@ class MyStoryScreen extends ConsumerWidget {
     if (catsAsync.isLoading || memoriesAsync.isLoading) {
       return Scaffold(
         backgroundColor: colors.cream,
-        body: Center(
-          child: CircularProgressIndicator(color: colors.orange),
-        ),
+        body: Center(child: CircularProgressIndicator(color: colors.orange)),
       );
     }
 
@@ -59,7 +70,7 @@ class MyStoryScreen extends ConsumerWidget {
           elevation: 0,
           leading: IconButton(
             icon: Icon(Icons.arrow_back, color: colors.textPrimary),
-            onPressed: () => Navigator.of(context).pop(),
+            onPressed: () => _handleBack(context),
           ),
         ),
         body: Center(
@@ -73,17 +84,17 @@ class MyStoryScreen extends ConsumerWidget {
                 Text(
                   l10n.myStoryErrorTitle,
                   style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: colors.textPrimary,
-                      ),
+                    fontWeight: FontWeight.bold,
+                    color: colors.textPrimary,
+                  ),
                   textAlign: TextAlign.center,
                 ),
                 SizedBox(height: spacing.small),
                 Text(
                   l10n.myStoryErrorDesc,
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: colors.textSecondary,
-                      ),
+                  style: Theme.of(
+                    context,
+                  ).textTheme.bodyMedium?.copyWith(color: colors.textSecondary),
                   textAlign: TextAlign.center,
                 ),
                 SizedBox(height: spacing.large),
@@ -115,115 +126,129 @@ class MyStoryScreen extends ConsumerWidget {
         elevation: 0,
         leading: IconButton(
           icon: Icon(Icons.arrow_back, color: colors.textPrimary),
-          onPressed: () => Navigator.of(context).pop(),
+          onPressed: () => _handleBack(context),
         ),
       ),
       body: SafeArea(
-        child: SubtleContentEntrance(
-          child: ListView(
-            padding: EdgeInsets.only(
-              left: spacing.medium,
-              right: spacing.medium,
-              top: spacing.extraSmall,
-              bottom: 100, // Clearance
-            ),
-            children: [
-              // 1. Editorial Header
-              Semantics(
-                header: true,
-                child: Text(
-                  l10n.myStoryTitle,
-                  style: Theme.of(context).textTheme.displaySmall?.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: colors.textPrimary,
+        child: Column(
+          children: [
+            const MeowoirsBannerAd(),
+            Expanded(
+              child: SubtleContentEntrance(
+                child: ListView(
+                  padding: EdgeInsets.only(
+                    left: spacing.medium,
+                    right: spacing.medium,
+                    top: spacing.extraSmall,
+                    bottom: 100, // Clearance
+                  ),
+                  children: [
+                    // 1. Editorial Header
+                    Semantics(
+                      header: true,
+                      child: Text(
+                        l10n.myStoryTitle,
+                        style: Theme.of(context).textTheme.displaySmall
+                            ?.copyWith(
+                              fontWeight: FontWeight.bold,
+                              color: colors.textPrimary,
+                            ),
                       ),
-                ),
-              ),
-              SizedBox(height: spacing.xxSmall),
-              Text(
-                l10n.myStorySubtitle,
-                style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                      color: colors.textSecondary,
                     ),
+                    SizedBox(height: spacing.xxSmall),
+                    Text(
+                      l10n.myStorySubtitle,
+                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                        color: colors.textSecondary,
+                      ),
+                    ),
+                    SizedBox(height: spacing.large),
+
+                    // 2. Content States
+                    if (isCompletelyEmpty) ...[
+                      _CompletelyEmptyStoryCard(
+                        onNavigateToAddMemory: onNavigateToAddMemory,
+                        onNavigateToAddCat: onNavigateToAddCat,
+                      ),
+                    ] else if (hasCatsWithoutMemories) ...[
+                      // Story Hero Narrative
+                      _StoryHeroCard(
+                        summary: metrics.getLocalizedNarrative(l10n),
+                      ),
+                      SizedBox(height: spacing.large),
+
+                      // Statistics
+                      _StoryStatsRow(metrics: metrics),
+                      SizedBox(height: spacing.large),
+
+                      // Cats Section
+                      _CatsHorizontalSection(
+                        cats: cats,
+                        onNavigateToCats: onNavigateToCats,
+                        onNavigateToCatDetail: onNavigateToCatDetail,
+                      ),
+                      SizedBox(height: spacing.large),
+
+                      // Partial Empty
+                      _CatsWithoutMemoriesCard(
+                        onAddMemoryClick: onNavigateToAddMemory,
+                      ),
+                    ] else ...[
+                      // Full Populated State
+                      _StoryHeroCard(
+                        summary: metrics.getLocalizedNarrative(l10n),
+                      ),
+                      SizedBox(height: spacing.large),
+
+                      _StoryStatsRow(metrics: metrics),
+                      SizedBox(height: spacing.large),
+
+                      if (cats.isNotEmpty) ...[
+                        _CatsHorizontalSection(
+                          cats: cats,
+                          onNavigateToCats: onNavigateToCats,
+                          onNavigateToCatDetail: onNavigateToCatDetail,
+                        ),
+                        SizedBox(height: spacing.large),
+                      ],
+
+                      // Most Remembered Cat
+                      if (metrics.mostRememberedCat != null &&
+                          metrics.mostRememberedCount > 0) ...[
+                        _MostRememberedCatCard(
+                          cat: metrics.mostRememberedCat!,
+                          memoryCount: metrics.mostRememberedCount,
+                          onTap: () => onNavigateToCatDetail(
+                            metrics.mostRememberedCat!.id,
+                          ),
+                        ),
+                        SizedBox(height: spacing.large),
+                      ],
+
+                      // Recent Moment (Son Anın)
+                      if (metrics.latestMemory != null) ...[
+                        MeowoirsSectionHeader(title: l10n.myStoryRecentMoment),
+                        SizedBox(height: spacing.small),
+                        MemoryCard(
+                          memory: metrics.latestMemory!,
+                          showCatName: true,
+                          onTap: () => onNavigateToCatDetail(
+                            metrics.latestMemory!.catId,
+                          ),
+                        ),
+                        SizedBox(height: spacing.large),
+                      ],
+
+                      // Story Beginning (İlk Anın)
+                      if (metrics.earliestMemory != null) ...[
+                        _StoryBeginningCard(memory: metrics.earliestMemory!),
+                      ],
+                    ],
+                  ],
+                ),
               ),
-              SizedBox(height: spacing.large),
-
-              // 2. Content States
-              if (isCompletelyEmpty) ...[
-                _CompletelyEmptyStoryCard(
-                  onNavigateToAddMemory: onNavigateToAddMemory,
-                  onNavigateToAddCat: onNavigateToAddCat,
-                ),
-              ] else if (hasCatsWithoutMemories) ...[
-                // Story Hero Narrative
-                _StoryHeroCard(summary: metrics.getLocalizedNarrative(l10n)),
-                SizedBox(height: spacing.large),
-
-                // Statistics
-                _StoryStatsRow(metrics: metrics),
-                SizedBox(height: spacing.large),
-
-                // Cats Section
-                _CatsHorizontalSection(
-                  cats: cats,
-                  onNavigateToCats: onNavigateToCats,
-                  onNavigateToCatDetail: onNavigateToCatDetail,
-                ),
-                SizedBox(height: spacing.large),
-
-                // Partial Empty
-                _CatsWithoutMemoriesCard(
-                  onAddMemoryClick: onNavigateToAddMemory,
-                ),
-              ] else ...[
-                // Full Populated State
-                _StoryHeroCard(summary: metrics.getLocalizedNarrative(l10n)),
-                SizedBox(height: spacing.large),
-
-                _StoryStatsRow(metrics: metrics),
-                SizedBox(height: spacing.large),
-
-                if (cats.isNotEmpty) ...[
-                  _CatsHorizontalSection(
-                    cats: cats,
-                    onNavigateToCats: onNavigateToCats,
-                    onNavigateToCatDetail: onNavigateToCatDetail,
-                  ),
-                  SizedBox(height: spacing.large),
-                ],
-
-                // Most Remembered Cat
-                if (metrics.mostRememberedCat != null &&
-                    metrics.mostRememberedCount > 0) ...[
-                  _MostRememberedCatCard(
-                    cat: metrics.mostRememberedCat!,
-                    memoryCount: metrics.mostRememberedCount,
-                    onTap: () =>
-                        onNavigateToCatDetail(metrics.mostRememberedCat!.id),
-                  ),
-                  SizedBox(height: spacing.large),
-                ],
-
-                // Recent Moment (Son Anın)
-                if (metrics.latestMemory != null) ...[
-                  MeowoirsSectionHeader(title: l10n.myStoryRecentMoment),
-                  SizedBox(height: spacing.small),
-                  MemoryCard(
-                    memory: metrics.latestMemory!,
-                    showCatName: true,
-                    onTap: () =>
-                        onNavigateToCatDetail(metrics.latestMemory!.catId),
-                  ),
-                  SizedBox(height: spacing.large),
-                ],
-
-                // Story Beginning (İlk Anın)
-                if (metrics.earliestMemory != null) ...[
-                  _StoryBeginningCard(memory: metrics.earliestMemory!),
-                ],
-              ],
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -250,15 +275,14 @@ class _StoryHeroCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(Icons.auto_awesome_outlined,
-                  size: 20, color: colors.orange),
+              Icon(Icons.auto_awesome_outlined, size: 20, color: colors.orange),
               SizedBox(width: spacing.small),
               Text(
                 l10n.myStoryYourStory,
                 style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                      color: colors.textPrimary,
-                    ),
+                  fontWeight: FontWeight.bold,
+                  color: colors.textPrimary,
+                ),
               ),
             ],
           ),
@@ -266,9 +290,9 @@ class _StoryHeroCard extends StatelessWidget {
           Text(
             summary,
             style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                  color: colors.textSecondary,
-                  height: 1.5,
-                ),
+              color: colors.textSecondary,
+              height: 1.5,
+            ),
           ),
         ],
       ),
@@ -293,7 +317,10 @@ class _StoryStatsRow extends StatelessWidget {
         ),
         SizedBox(width: spacing.small),
         Expanded(
-          child: _StatPill(count: metrics.totalMemories, label: l10n.statMemories),
+          child: _StatPill(
+            count: metrics.totalMemories,
+            label: l10n.statMemories,
+          ),
         ),
         SizedBox(width: spacing.small),
         Expanded(
@@ -301,7 +328,10 @@ class _StoryStatsRow extends StatelessWidget {
         ),
         SizedBox(width: spacing.small),
         Expanded(
-          child: _StatPill(count: metrics.streetCatsCount, label: l10n.statStreet),
+          child: _StatPill(
+            count: metrics.streetCatsCount,
+            label: l10n.statStreet,
+          ),
         ),
       ],
     );
@@ -327,16 +357,16 @@ class _StatPill extends StatelessWidget {
           Text(
             count.toString(),
             style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: colors.textPrimary,
-                ),
+              fontWeight: FontWeight.bold,
+              color: colors.textPrimary,
+            ),
           ),
           const SizedBox(height: 2),
           Text(
             label,
-            style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  color: colors.textSecondary,
-                ),
+            style: Theme.of(
+              context,
+            ).textTheme.labelSmall?.copyWith(color: colors.textSecondary),
           ),
         ],
       ),
@@ -423,9 +453,9 @@ class _MostRememberedCatCard extends StatelessWidget {
             Text(
               l10n.myStoryMostRememberedTitle,
               style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
-                    color: colors.textPrimary,
-                  ),
+                fontWeight: FontWeight.w600,
+                color: colors.textPrimary,
+              ),
             ),
           ],
         ),
@@ -451,9 +481,12 @@ class _MostRememberedCatCard extends StatelessWidget {
                     ),
                     clipBehavior: Clip.antiAlias,
                     child: cat.photoUri != null && cat.photoUri!.isNotEmpty
-                        ? _buildCatImage(cat.photoUri!)
-                        : Icon(Icons.pets_outlined,
-                            size: 28, color: accentColor),
+                        ? _buildCatImage(context, cat.photoUri!)
+                        : Icon(
+                            Icons.pets_outlined,
+                            size: 28,
+                            color: accentColor,
+                          ),
                   ),
                   SizedBox(width: spacing.medium),
 
@@ -463,27 +496,30 @@ class _MostRememberedCatCard extends StatelessWidget {
                       children: [
                         Text(
                           cat.name,
-                          style:
-                              Theme.of(context).textTheme.titleLarge?.copyWith(
-                                    fontWeight: FontWeight.bold,
-                                    color: colors.textPrimary,
-                                  ),
+                          style: Theme.of(context).textTheme.titleLarge
+                              ?.copyWith(
+                                fontWeight: FontWeight.bold,
+                                color: colors.textPrimary,
+                              ),
                         ),
                         const SizedBox(height: 2),
                         Text(
                           l10n.myStoryMostRememberedSubtitle(memoryCount),
-                          style:
-                              Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                    color: accentColor,
-                                    fontWeight: FontWeight.w500,
-                                  ),
+                          style: Theme.of(context).textTheme.bodyMedium
+                              ?.copyWith(
+                                color: accentColor,
+                                fontWeight: FontWeight.w500,
+                              ),
                         ),
                       ],
                     ),
                   ),
 
-                  Icon(Icons.chevron_right,
-                      size: 24, color: colors.textTertiary),
+                  Icon(
+                    Icons.chevron_right,
+                    size: 24,
+                    color: colors.textTertiary,
+                  ),
                 ],
               ),
             ),
@@ -493,7 +529,7 @@ class _MostRememberedCatCard extends StatelessWidget {
     );
   }
 
-  Widget _buildCatImage(String uri) {
+  Widget _buildCatImage(BuildContext context, String uri) {
     try {
       if (uri.startsWith('http://') || uri.startsWith('https://')) {
         return Image.network(
@@ -503,11 +539,14 @@ class _MostRememberedCatCard extends StatelessWidget {
               const Icon(Icons.pets_outlined, size: 28),
         );
       }
-      final file = File(uri);
-      if (file.existsSync()) {
+      final file = LocalPhotoStorage.resolveExistingFileSync(uri);
+      if (file != null) {
+        final dpr = MediaQuery.devicePixelRatioOf(context).clamp(1.0, 3.0);
+        final targetWidth = (60 * dpr).round();
         return Image.file(
           file,
           fit: BoxFit.cover,
+          cacheWidth: targetWidth,
           errorBuilder: (_, __, ___) =>
               const Icon(Icons.pets_outlined, size: 28),
         );
@@ -564,24 +603,26 @@ class _StoryBeginningCard extends StatelessWidget {
             ),
             SizedBox(width: spacing.medium),
 
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  l10n.myStoryBeginningTitle,
-                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                        color: colors.textSecondary,
-                      ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  formattedDate,
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: colors.textPrimary,
-                      ),
-                ),
-              ],
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    l10n.myStoryBeginningTitle,
+                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                      color: colors.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    formattedDate,
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                      color: colors.textPrimary,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ],
         ),
@@ -629,17 +670,17 @@ class _CompletelyEmptyStoryCard extends StatelessWidget {
           Text(
             l10n.myStoryCompletelyEmptyTitle,
             style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w600,
-                  color: colors.textPrimary,
-                ),
+              fontWeight: FontWeight.w600,
+              color: colors.textPrimary,
+            ),
             textAlign: TextAlign.center,
           ),
           SizedBox(height: spacing.small),
           Text(
             l10n.myStoryCompletelyEmptySubtitle,
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: colors.textSecondary,
-                ),
+            style: Theme.of(
+              context,
+            ).textTheme.bodyMedium?.copyWith(color: colors.textSecondary),
             textAlign: TextAlign.center,
           ),
           SizedBox(height: spacing.large),
@@ -685,17 +726,17 @@ class _CatsWithoutMemoriesCard extends StatelessWidget {
           Text(
             l10n.myStoryPartialEmptyTitle,
             style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w600,
-                  color: colors.textPrimary,
-                ),
+              fontWeight: FontWeight.w600,
+              color: colors.textPrimary,
+            ),
             textAlign: TextAlign.center,
           ),
           SizedBox(height: spacing.small),
           Text(
             l10n.myStoryPartialEmptySubtitle,
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: colors.textSecondary,
-                ),
+            style: Theme.of(
+              context,
+            ).textTheme.bodyMedium?.copyWith(color: colors.textSecondary),
             textAlign: TextAlign.center,
           ),
           SizedBox(height: spacing.large),
@@ -711,4 +752,3 @@ class _CatsWithoutMemoriesCard extends StatelessWidget {
     );
   }
 }
-

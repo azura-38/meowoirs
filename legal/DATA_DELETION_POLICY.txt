@@ -1,0 +1,20 @@
+MEOWOIRS - DATA DELETION AND RETENTION POLICY
+(Consolidated into Meowoirs Privacy Policy — Legal Version 1.2)
+
+Publisher: Hakkı Burak Özkan (Independent Individual Developer; LIMANEX brand/studio)
+Official Support Contact: limanexsoftware@outlook.com
+Website: https://limanexstudio.com
+Consolidated Privacy Policy URL: https://limanexstudio.com/privacy/meowoirs
+
+Version: 1.2
+Effective Date: 9 December 2026
+Last Updated: 9 December 2026
+
+NOTICE OF CONSOLIDATION:
+As of Legal Version 1.2, Meowoirs' Data Deletion and Retention disclosures are consolidated directly into the Meowoirs Privacy Policy (available at https://limanexstudio.com/privacy/meowoirs).
+
+In summary:
+- Local Storage Only: Meowoirs stores cat profiles, journal entries, private local photo copies, and app settings strictly on your Device with no publisher-operated user accounts, cloud sync, or remote journal server. Because no user accounts or cloud journal storage exist, there is no remote journal account deletion mechanism.
+- In-App Deletion & Subscriptions: Deleting a memory removes its local database record (and cleans up unreferenced app-private photo copies) without deleting gallery originals; deleting a cat profile preserves associated memories with the recorded cat name snapshot. Ending or canceling a Meowoirs Premium subscription never deletes your local cat profiles, memories, or photos.
+- Optional Diagnostics Opt-Out: Disabling optional technical error and crash reporting in Settings -> Diagnostics & Crash Reports immediately stops new app-level report forwarding and, when Firebase was already initialized during the active session, disables Crashlytics collection and requests deletion of pending local Crashlytics reports (without claiming verified cancellation of in-flight network transfers).
+- OS Backups, Support Emails & Provider Retention: Uninstalling or clearing app storage removes local files per operating-system rules. On Android, automatic cloud backup and device-to-device data transfer are disabled in the app configuration; on iOS, OS backups depend on device settings. Voluntary support emails sent to limanexsoftware@outlook.com are deleted upon request. Store billing, RevenueCat, and Google/Firebase retention durations are not fixed by the Publisher and remain governed by those providers' policies and subject to legal review.

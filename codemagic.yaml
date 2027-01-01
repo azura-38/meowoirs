@@ -1,0 +1,752 @@
+# MEOWOIRS iOS Release Cloud Build Workflow (Codemagic)
+#
+# Status: CONFIG-READY WORKFLOW / NOT YET EXECUTED ON MACOS RUNNER.
+# Configure the Codemagic Environment Group `meowoirs_ios_release_secrets`
+# and App Store Connect integration before running this workflow.
+# Never commit API keys, `.p8` private keys, certificates, or `GoogleService-Info.plist`.
+
+workflows:
+  meowoirs-ios-release:
+    name: MEOWOIRS iOS Release (IPA & Archive)
+    max_build_duration: 60
+    working_directory: meowoirs_flutter
+    integrations:
+      app_store_connect: MEOWOIRS Codemagic
+    # App Store Connect API credentials live in Codemagic's `MEOWOIRS Codemagic`
+    # integration above (Issuer ID, Key ID, `.p8` private key) and are consumed by
+    # `environment.ios_signing` + `xcode-project use-profiles`.
+    #
+    # Required encrypted variables in Codemagic Environment Group `meowoirs_ios_release_secrets`:
+    #   REVENUECAT_IOS_API_KEY (Public iOS SDK key starting with appl_...)
+    #   FIREBASE_IOS_CONFIG (base64-encoded ios/Runner/GoogleService-Info.plist)
+    #   ADMOB_IOS_APP_ID (ca-app-pub-...)
+    #   ADMOB_IOS_BANNER_ID (ca-app-pub-.../...)
+    #   ADMOB_IOS_INTERSTITIAL_ID (ca-app-pub-.../...)
+    environment:
+      flutter: 3.50.1
+      xcode: latest
+      cocoapods: default
+      groups:
+        - meowoirs_ios_release_secrets
+      vars:
+        BUNDLE_ID: com.limanex.meowoirs
+        XCODE_WORKSPACE: ios/Runner.xcworkspace
+        XCODE_SCHEME: Runner
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.limanex.meowoirs
+    scripts:
+      - name: 1. Validate required environment variables & signing prerequisites
+        script: |
+          set -euo pipefail
+          for var_name in \
+            REVENUECAT_IOS_API_KEY \
+            FIREBASE_IOS_CONFIG \
+            ADMOB_IOS_APP_ID \
+            ADMOB_IOS_BANNER_ID \
+            ADMOB_IOS_INTERSTITIAL_ID; do
+            if [ -z "${!var_name:-}" ]; then
+              echo "ERROR: Missing required Codemagic environment variable: $var_name"
+              exit 1
+            fi
+          done
+          case "$REVENUECAT_IOS_API_KEY" in
+            appl_*) ;;
+            *)
+              echo "ERROR: REVENUECAT_IOS_API_KEY must be an iOS Public SDK key (appl_...)"
+              exit 1
+              ;;
+          esac
+
+      - name: 2. Flutter setup & dependency installation (Flutter pub get)
+        script: |
+          set -euo pipefail
+          flutter --version
+          flutter pub get
+
+      - name: 3. Static analysis (Dart & Flutter analyze)
+        script: |
+          set -euo pipefail
+          dart analyze --no-fatal-warnings lib test
+          flutter analyze --no-pub --no-fatal-infos --no-fatal-warnings lib test
+
+      - name: 4. Run Flutter unit & widget test suite
+        script: |
+          set -euo pipefail
+          flutter test --no-pub
+
+      - name: 5. Generate Firebase iOS Dart options (consent-gated init)
+        script: |
+          set -euo pipefail
+          # Privacy architecture: GoogleService-Info.plist is NEVER bundled
+          # into the iOS app (a bundled plist would make the FlutterFire
+          # firebase_core plugin call FirebaseApp.configure() during plugin
+          # registration, before Dart main() and before user consent).
+          # Instead, the plist from the FIREBASE_IOS_CONFIG secret is decoded
+          # here and its option values OVERWRITE the committed placeholder
+          # firebase_ios_options.dart in this CI workspace — consumed strictly
+          # AFTER consent, never committed, never logged.
+          # Values are never logged.
+          PLIST_TMP="$(mktemp)"
+          trap 'rm -f "$PLIST_TMP"' EXIT
+          echo "$FIREBASE_IOS_CONFIG" | base64 --decode > "$PLIST_TMP"
+          if [ ! -s "$PLIST_TMP" ]; then
+            echo "ERROR: Failed to decode GoogleService-Info.plist from FIREBASE_IOS_CONFIG"
+            exit 1
+          fi
+          if ! grep -q "com.limanex.meowoirs" "$PLIST_TMP"; then
+            echo "ERROR: Decoded Firebase configuration does not match com.limanex.meowoirs"
+            exit 1
+          fi
+          FIREBASE_API_KEY="$(/usr/libexec/PlistBuddy -c 'Print :API_KEY' "$PLIST_TMP")"
+          FIREBASE_APP_ID="$(/usr/libexec/PlistBuddy -c 'Print :GOOGLE_APP_ID' "$PLIST_TMP")"
+          FIREBASE_PROJECT_ID="$(/usr/libexec/PlistBuddy -c 'Print :PROJECT_ID' "$PLIST_TMP")"
+          FIREBASE_SENDER_ID="$(/usr/libexec/PlistBuddy -c 'Print :GCM_SENDER_ID' "$PLIST_TMP")"
+          FIREBASE_STORAGE_BUCKET="$(/usr/libexec/PlistBuddy -c 'Print :STORAGE_BUCKET' "$PLIST_TMP" 2>/dev/null || true)"
+          for var_name in \
+            FIREBASE_API_KEY \
+            FIREBASE_APP_ID \
+            FIREBASE_PROJECT_ID \
+            FIREBASE_SENDER_ID; do
+            if [ -z "$(eval "echo \$$var_name")" ]; then
+              echo "ERROR: Required Firebase option $var_name is missing"
+              exit 1
+            fi
+          done
+          cat > lib/services/crashlytics/firebase_ios_options.dart <<DART_EOF
+          // GENERATED DURING CI BUILD from FIREBASE_IOS_CONFIG - DO NOT EDIT OR COMMIT.
+          // iOS initializes Firebase strictly after Legal + diagnostics consent.
+          import 'package:firebase_core/firebase_core.dart';
+
+          class FirebaseIOSOptions {
+            FirebaseIOSOptions._();
+
+            static const String apiKey = '$FIREBASE_API_KEY';
+            static const String appId = '$FIREBASE_APP_ID';
+            static const String projectId = '$FIREBASE_PROJECT_ID';
+            static const String messagingSenderId = '$FIREBASE_SENDER_ID';
+            static const String storageBucket = '$FIREBASE_STORAGE_BUCKET';
+
+            static bool get isConfigured =>
+                apiKey.isNotEmpty &&
+                appId.isNotEmpty &&
+                projectId.isNotEmpty &&
+                messagingSenderId.isNotEmpty;
+
+            static FirebaseOptions get current {
+              if (!isConfigured) {
+                throw StateError(
+                  'Firebase iOS options are not configured.',
+                );
+              }
+              return FirebaseOptions(
+                apiKey: apiKey,
+                appId: appId,
+                messagingSenderId: messagingSenderId,
+                projectId: projectId,
+                storageBucket: storageBucket.isEmpty ? null : storageBucket,
+              );
+            }
+          }
+          DART_EOF
+          test -s lib/services/crashlytics/firebase_ios_options.dart
+          echo "Firebase iOS Dart options generated (values redacted)."
+
+      - name: 6. Inject iOS AdMob App ID & Google SKAdNetworkItems into Info.plist for CI build
+        script: |
+          set -euo pipefail
+          PLIST="ios/Runner/Info.plist"
+          /usr/libexec/PlistBuddy -c "Delete :GADApplicationIdentifier" "$PLIST" 2>/dev/null || true
+          /usr/libexec/PlistBuddy -c "Add :GADApplicationIdentifier string $ADMOB_IOS_APP_ID" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Delete :SKAdNetworkItems" "$PLIST" 2>/dev/null || true
+          /usr/libexec/PlistBuddy -c "Add :SKAdNetworkItems array" "$PLIST"
+          # Google official primary SKAdNetwork identifier per Google Mobile Ads iOS SDK docs
+          /usr/libexec/PlistBuddy -c "Add :SKAdNetworkItems:0 dict" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Add :SKAdNetworkItems:0:SKAdNetworkIdentifier string cstr6suwn9.skadnetwork" "$PLIST"
+          # Additional recommended SKAdNetwork identifiers (Google AdMob iOS SDK buyers)
+          SKAD_IDS=(
+            "4fzdc2evr5.skadnetwork"
+            "2fnua5tdw4.skadnetwork"
+            "ydx93a7ass.skadnetwork"
+            "p78axxw29g.skadnetwork"
+            "v72qych5uu.skadnetwork"
+            "ludvb6z3bs.skadnetwork"
+            "cp8zw746q7.skadnetwork"
+            "3sh42y64q3.skadnetwork"
+            "c6k4g5qg8m.skadnetwork"
+            "s39g8k73mm.skadnetwork"
+            "3qy4746246.skadnetwork"
+            "hs6bdukanm.skadnetwork"
+            "mlmmfzh3r3.skadnetwork"
+            "v4nxqhlyqp.skadnetwork"
+            "wzmmz9fp6w.skadnetwork"
+            "su67r6k2v3.skadnetwork"
+            "yclnxrl5pm.skadnetwork"
+            "t38b2kh725.skadnetwork"
+            "7ug5zh24hu.skadnetwork"
+            "gta9lk7p23.skadnetwork"
+            "vutu7akeur.skadnetwork"
+            "y5ghdn5j9k.skadnetwork"
+            "v9wttpbfk9.skadnetwork"
+            "n38lu8286q.skadnetwork"
+            "47vhws6wlr.skadnetwork"
+            "kbd757ywx3.skadnetwork"
+            "9t245vhmpl.skadnetwork"
+            "a2p9lx4jpn.skadnetwork"
+            "22mmun2rn5.skadnetwork"
+            "44jx6755aq.skadnetwork"
+            "tl55sbb4fm.skadnetwork"
+            "2u9pt9hc89.skadnetwork"
+            "8s468mfl3y.skadnetwork"
+            "ppxm28t8ap.skadnetwork"
+            "uw77j35x4d.skadnetwork"
+            "pwa73g5rt2.skadnetwork"
+            "578prtvx9j.skadnetwork"
+            "4dzt52r2t5.skadnetwork"
+            "e5fvkxwrpn.skadnetwork"
+            "8c4e2ghe7u.skadnetwork"
+            "3rd42ekr43.skadnetwork"
+            "3qcr597p9d.skadnetwork"
+          )
+          idx=1
+          for skad in "${SKAD_IDS[@]}"; do
+            /usr/libexec/PlistBuddy -c "Add :SKAdNetworkItems:$idx dict" "$PLIST"
+            /usr/libexec/PlistBuddy -c "Add :SKAdNetworkItems:$idx:SKAdNetworkIdentifier string $skad" "$PLIST"
+            idx=$((idx + 1))
+          done
+
+      - name: 7. iOS SwiftPM & CocoaPods dependency resolution
+        script: |
+          set -euo pipefail
+          flutter build ios --release --config-only --no-codesign \
+            --dart-define=REVENUECAT_IOS_API_KEY="$REVENUECAT_IOS_API_KEY" \
+            --dart-define=ADMOB_IOS_APP_ID="$ADMOB_IOS_APP_ID" \
+            --dart-define=ADMOB_IOS_BANNER_ID="$ADMOB_IOS_BANNER_ID" \
+            --dart-define=ADMOB_IOS_INTERSTITIAL_ID="$ADMOB_IOS_INTERSTITIAL_ID"
+          if [ -f ios/Podfile ]; then
+            cd ios
+            pod install --repo-update
+          fi
+
+      - name: 8. Configure Xcode code signing & provisioning profiles
+        script: |
+          set -euo pipefail
+          xcode-project use-profiles
+
+      - name: 9. Build & export signed iOS Release IPA + dSYMs
+        script: |
+          set -euo pipefail
+          flutter build ipa --release \
+            --dart-define=REVENUECAT_IOS_API_KEY="$REVENUECAT_IOS_API_KEY" \
+            --dart-define=ADMOB_IOS_APP_ID="$ADMOB_IOS_APP_ID" \
+            --dart-define=ADMOB_IOS_BANNER_ID="$ADMOB_IOS_BANNER_ID" \
+            --dart-define=ADMOB_IOS_INTERSTITIAL_ID="$ADMOB_IOS_INTERSTITIAL_ID" \
+            --export-options-plist=/Users/builder/export_options.plist
+          # Privacy guard (matches the Simulator Preview bundle check):
+          # GoogleService-Info.plist must NOT be bundled in the iOS app.
+          ARCHIVE_APP="build/ios/archive/Runner.xcarchive/Products/Applications/Runner.app"
+          if [ -f "$ARCHIVE_APP/GoogleService-Info.plist" ]; then
+            echo "ERROR: GoogleService-Info.plist must not be bundled in the iOS app"
+            exit 1
+          fi
+
+    artifacts:
+      - meowoirs_flutter/build/ios/ipa/*.ipa
+      - meowoirs_flutter/build/ios/archive/Runner.xcarchive/dSYMs/*.dSYM
+      - build/ios/ipa/*.ipa
+      - build/ios/archive/Runner.xcarchive/dSYMs/*.dSYM
+      - /tmp/xcodebuild_logs/*.log
+      - meowoirs_flutter/flutter_drive.log
+      - flutter_drive.log
+
+    publishing:
+      email:
+        recipients:
+          - limanexsoftware@outlook.com
+        notify:
+          success: true
+          failure: true
+      # TestFlight upload MUST stay disabled until the first IPA archive succeeds
+      # and the user explicitly approves TestFlight / App Store Connect distribution:
+      # app_store_connect:
+      #   auth: integration
+      #   submit_to_testflight: true
+
+  meowoirs-android-internal:
+    name: MEOWOIRS Android Internal Testing (Release AAB)
+    max_build_duration: 60
+    working_directory: meowoirs_flutter
+    environment:
+      flutter: stable
+      java: 17
+      groups:
+        # Required encrypted variables in Codemagic Environment Group `meowoirs_android_release_secrets`:
+        #   - ANDROID_KEYSTORE_BASE64 (base64-encoded existing Android upload keystore; NEVER commit)
+        #   - KEYSTORE_PASSWORD
+        #   - KEY_ALIAS
+        #   - KEY_PASSWORD
+        #   - FIREBASE_ANDROID_CONFIG (base64-encoded android/app/google-services.json)
+        #   - REVENUECAT_ANDROID_API_KEY (Public Android SDK key starting with goog_...)
+        - meowoirs_android_release_secrets
+    scripts:
+      - name: 1. Validate required Android signing & SDK environment variables
+        script: |
+          set -euo pipefail
+          for var_name in \
+            ANDROID_KEYSTORE_BASE64 \
+            KEYSTORE_PASSWORD \
+            KEY_ALIAS \
+            KEY_PASSWORD \
+            FIREBASE_ANDROID_CONFIG \
+            REVENUECAT_ANDROID_API_KEY; do
+            if [ -z "${!var_name:-}" ]; then
+              echo "ERROR: Missing required Codemagic environment variable: $var_name"
+              exit 1
+            fi
+          done
+          case "$REVENUECAT_ANDROID_API_KEY" in
+            goog_*) ;;
+            *)
+              echo "ERROR: REVENUECAT_ANDROID_API_KEY must be an Android Public SDK key (goog_...)"
+              exit 1
+              ;;
+          esac
+
+      - name: 2. Flutter setup & dependency installation (Flutter pub get)
+        script: |
+          set -euo pipefail
+          flutter --version
+          flutter pub get
+
+      - name: 3. Static analysis (Dart & Flutter analyze)
+        script: |
+          set -euo pipefail
+          dart analyze lib test
+          flutter analyze --no-pub lib test
+
+      - name: 4. Run Flutter unit & widget test suite
+        script: |
+          set -euo pipefail
+          flutter test --no-pub
+
+      - name: 5. Restore Android Firebase configuration & existing release keystore
+        script: |
+          set -euo pipefail
+          echo "$FIREBASE_ANDROID_CONFIG" | base64 --decode > android/app/google-services.json
+          if [ ! -s android/app/google-services.json ]; then
+            echo "ERROR: Failed to decode non-empty android/app/google-services.json"
+            exit 1
+          fi
+          if ! grep -q "com.limanex.meowoirs" android/app/google-services.json; then
+            echo "ERROR: Decoded android/app/google-services.json does not match com.limanex.meowoirs"
+            exit 1
+          fi
+
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > /tmp/meowoirs-release.keystore
+          chmod 600 /tmp/meowoirs-release.keystore
+          if [ ! -s /tmp/meowoirs-release.keystore ]; then
+            echo "ERROR: Failed to decode non-empty Android release keystore"
+            exit 1
+          fi
+          echo "KEYSTORE_FILE=/tmp/meowoirs-release.keystore" >> "$CM_ENV"
+
+      - name: 6. Build signed Android Release AAB
+        script: |
+          set -euo pipefail
+          test -s "$KEYSTORE_FILE"
+          test -s android/app/google-services.json
+          flutter build appbundle --release \
+            --dart-define=REVENUECAT_ANDROID_API_KEY="$REVENUECAT_ANDROID_API_KEY"
+
+      - name: 7. Verify merged Release manifest Firebase privacy guards
+        script: |
+          set -euo pipefail
+          # The manifest merger must keep FirebaseInitProvider removed so
+          # FirebaseApp cannot exist before user consent (G1 CI guard).
+          MERGED="$(find build/app/intermediates -name 'AndroidManifest.xml' -ipath '*merged*' -ipath '*release*' | head -n 1)"
+          if [ -z "$MERGED" ] || [ ! -f "$MERGED" ]; then
+            echo "ERROR: Merged Release manifest not found"
+            exit 1
+          fi
+          echo "Inspecting merged manifest: $MERGED"
+          if grep -q "FirebaseInitProvider" "$MERGED"; then
+            echo "ERROR: FirebaseInitProvider is present in the merged Release manifest"
+            exit 1
+          fi
+          grep -q 'android:name="firebase_data_collection_default_enabled"' "$MERGED"
+          grep -q 'android:name="firebase_crashlytics_collection_enabled"' "$MERGED"
+          echo "Merged Release manifest Firebase privacy guards verified."
+
+    artifacts:
+      - meowoirs_flutter/build/app/outputs/bundle/release/app-release.aab
+      - build/app/outputs/bundle/release/app-release.aab
+      - meowoirs_flutter/build/app/outputs/mapping/release/mapping.txt
+      - build/app/outputs/mapping/release/mapping.txt
+
+    publishing:
+      email:
+        recipients:
+          - limanexsoftware@outlook.com
+        notify:
+          success: true
+          failure: true
+      # Google Play Internal Testing upload MUST stay disabled until the first AAB
+      # succeeds, is verified, and the user explicitly approves store upload:
+      # google_play:
+      #   credentials: $GCLOUD_SERVICE_ACCOUNT_CREDENTIALS
+      #   track: internal
+      #   submit_as_draft: true
+
+  meowoirs-ios-simulator-preview:
+    name: MEOWOIRS iOS Simulator App Preview
+    max_build_duration: 60
+    working_directory: meowoirs_flutter
+    environment:
+      # Pinned to the project SDK (matches meowoirs-ios-release) so the new
+      # FlutterImplicitEngineDelegate AppDelegate API and plugin set resolve
+      # identically on every build.
+      flutter: 3.50.1
+      xcode: latest
+      cocoapods: default
+      groups:
+        - meowoirs_ios_release_secrets
+      vars:
+        BUNDLE_ID: com.limanex.meowoirs
+    scripts:
+      - name: 1. Environment versions & secret validation
+        script: |
+          set -euo pipefail
+          flutter --version
+          xcodebuild -version
+          xcrun simctl list runtimes
+          for var_name in \
+            REVENUECAT_IOS_API_KEY \
+            FIREBASE_IOS_CONFIG; do
+            if [ -z "${!var_name:-}" ]; then
+              echo "ERROR: Missing required Codemagic environment variable: $var_name"
+              exit 1
+            fi
+          done
+          case "$REVENUECAT_IOS_API_KEY" in
+            appl_*) ;;
+            *)
+              echo "ERROR: REVENUECAT_IOS_API_KEY must be an iOS Public SDK key (appl_...)"
+              exit 1
+              ;;
+          esac
+
+      - name: 2. Dependency installation (Flutter pub get)
+        script: |
+          set -euo pipefail
+          flutter pub get
+
+      - name: 3. Static analysis (Dart & Flutter analyze)
+        script: |
+          set -euo pipefail
+          dart analyze --no-fatal-warnings lib test
+          flutter analyze --no-pub --no-fatal-infos --no-fatal-warnings lib test
+
+      - name: 4. Run Flutter unit & widget test suite
+        script: |
+          set -euo pipefail
+          flutter test --no-pub
+
+      - name: 5. Generate Firebase iOS Dart options (consent-gated init)
+        script: |
+          set -euo pipefail
+          # Privacy architecture (same as meowoirs-ios-release): the iOS
+          # bundle carries NO GoogleService-Info.plist; option values from
+          # the FIREBASE_IOS_CONFIG secret OVERWRITE the committed
+          # placeholder firebase_ios_options.dart in this CI workspace —
+          # consumed strictly AFTER consent, never committed, never logged.
+          # Values are never logged.
+          PLIST_TMP="$(mktemp)"
+          trap 'rm -f "$PLIST_TMP"' EXIT
+          echo "$FIREBASE_IOS_CONFIG" | base64 --decode > "$PLIST_TMP"
+          if [ ! -s "$PLIST_TMP" ]; then
+            echo "ERROR: Failed to decode GoogleService-Info.plist from FIREBASE_IOS_CONFIG"
+            exit 1
+          fi
+          if ! grep -q "com.limanex.meowoirs" "$PLIST_TMP"; then
+            echo "ERROR: Decoded Firebase configuration does not match com.limanex.meowoirs"
+            exit 1
+          fi
+          FIREBASE_API_KEY="$(/usr/libexec/PlistBuddy -c 'Print :API_KEY' "$PLIST_TMP")"
+          FIREBASE_APP_ID="$(/usr/libexec/PlistBuddy -c 'Print :GOOGLE_APP_ID' "$PLIST_TMP")"
+          FIREBASE_PROJECT_ID="$(/usr/libexec/PlistBuddy -c 'Print :PROJECT_ID' "$PLIST_TMP")"
+          FIREBASE_SENDER_ID="$(/usr/libexec/PlistBuddy -c 'Print :GCM_SENDER_ID' "$PLIST_TMP")"
+          FIREBASE_STORAGE_BUCKET="$(/usr/libexec/PlistBuddy -c 'Print :STORAGE_BUCKET' "$PLIST_TMP" 2>/dev/null || true)"
+          for var_name in \
+            FIREBASE_API_KEY \
+            FIREBASE_APP_ID \
+            FIREBASE_PROJECT_ID \
+            FIREBASE_SENDER_ID; do
+            if [ -z "$(eval "echo \$$var_name")" ]; then
+              echo "ERROR: Required Firebase option $var_name is missing"
+              exit 1
+            fi
+          done
+          cat > lib/services/crashlytics/firebase_ios_options.dart <<DART_EOF
+          // GENERATED DURING CI BUILD from FIREBASE_IOS_CONFIG - DO NOT EDIT OR COMMIT.
+          // iOS initializes Firebase strictly after Legal + diagnostics consent.
+          import 'package:firebase_core/firebase_core.dart';
+
+          class FirebaseIOSOptions {
+            FirebaseIOSOptions._();
+
+            static const String apiKey = '$FIREBASE_API_KEY';
+            static const String appId = '$FIREBASE_APP_ID';
+            static const String projectId = '$FIREBASE_PROJECT_ID';
+            static const String messagingSenderId = '$FIREBASE_SENDER_ID';
+            static const String storageBucket = '$FIREBASE_STORAGE_BUCKET';
+
+            static bool get isConfigured =>
+                apiKey.isNotEmpty &&
+                appId.isNotEmpty &&
+                projectId.isNotEmpty &&
+                messagingSenderId.isNotEmpty;
+
+            static FirebaseOptions get current {
+              if (!isConfigured) {
+                throw StateError(
+                  'Firebase iOS options are not configured.',
+                );
+              }
+              return FirebaseOptions(
+                apiKey: apiKey,
+                appId: appId,
+                messagingSenderId: messagingSenderId,
+                projectId: projectId,
+                storageBucket: storageBucket.isEmpty ? null : storageBucket,
+              );
+            }
+          }
+          DART_EOF
+          test -s lib/services/crashlytics/firebase_ios_options.dart
+          echo "Firebase iOS Dart options generated (values redacted)."
+
+      - name: 6. Inject Simulator AdMob test App ID
+        script: |
+          set -euo pipefail
+          # Official Google AdMob iOS test App ID for Simulator execution
+          # (matches AdConfig.iosTestAppId; the build also passes
+          # MEOWOIRS_INTERNAL_TEST=true so the Dart side resolves the same
+          # test ad units instead of unconfigured production IDs).
+          PLIST="ios/Runner/Info.plist"
+          /usr/libexec/PlistBuddy -c "Delete :GADApplicationIdentifier" "$PLIST" 2>/dev/null || true
+          /usr/libexec/PlistBuddy -c "Add :GADApplicationIdentifier string ca-app-pub-3940256099942544~1458002511" "$PLIST"
+
+      - name: 7. CocoaPods installation
+        script: |
+          set -euo pipefail
+          cd ios
+          pod install
+
+      - name: 8. Build unsigned iOS Simulator app (Debug, .app)
+        script: |
+          set -euo pipefail
+          # Flutter rejects Release mode for simulator targets
+          # ("Release mode is not supported for simulators."), so the
+          # Simulator Preview uses a Debug, unsigned build. Debug mode also
+          # resolves AdConfig.iosDebugConfig (Google test ad units), matching
+          # the test GADApplicationIdentifier injected in step 5;
+          # MEOWOIRS_INTERNAL_TEST=true is kept for explicitness.
+          flutter build ios --simulator --debug --no-codesign \
+            --dart-define=REVENUECAT_IOS_API_KEY="$REVENUECAT_IOS_API_KEY" \
+            --dart-define=MEOWOIRS_INTERNAL_TEST=true
+          test -d build/ios/iphonesimulator/Runner.app
+
+      - name: 8b. Verify StoreKit preview configuration (scheme-bound)
+        script: |
+          set -euo pipefail
+          # The .storekit file backs Xcode-scheme StoreKit testing for the
+          # three premium subscription products...
+          STOREKIT_FILE="ios/Runner/MeowoirsStoreKitPreview.storekit"
+          test -f "$STOREKIT_FILE"
+          for product_id in \
+            com.limanex.meowoirs.premium.monthly \
+            com.limanex.meowoirs.premium.3months \
+            com.limanex.meowoirs.premium.6months; do
+            if ! grep -q "$product_id" "$STOREKIT_FILE"; then
+              echo "ERROR: StoreKit preview config is missing product $product_id"
+              exit 1
+            fi
+          done
+          # ...and the Runner scheme must reference it so Xcode runs use it.
+          SCHEME="ios/Runner.xcodeproj/xcshareddata/xcschemes/Runner.xcscheme"
+          test -f "$SCHEME"
+          if ! grep -q "MeowoirsStoreKitPreview.storekit" "$SCHEME"; then
+            echo "ERROR: Runner.xcscheme does not reference the StoreKit preview configuration"
+            exit 1
+          fi
+          # The build also carries MEOWOIRS_INTERNAL_TEST=true so the in-app
+          # preview catalog fallback (simctl-launched ZIP preview) is active.
+          echo "StoreKit preview configuration verified."
+
+      - name: 9. Verify Runner.app & package Simulator Preview ZIP
+        script: |
+          set -euo pipefail
+          APP="build/ios/iphonesimulator/Runner.app"
+
+          # 1. Bundle structure & Info.plist
+          test -d "$APP"
+          test -f "$APP/Info.plist"
+
+          # 2. Executable present & executable bit set
+          EXEC_NAME=$(/usr/libexec/PlistBuddy -c "Print :CFBundleExecutable" "$APP/Info.plist")
+          test -n "$EXEC_NAME"
+          test -x "$APP/$EXEC_NAME"
+
+          # 3. Bundle identifier matches the registered app
+          BUNDLE_ID_ACTUAL=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$APP/Info.plist")
+          if [ "$BUNDLE_ID_ACTUAL" != "$BUNDLE_ID" ]; then
+            echo "ERROR: Unexpected bundle identifier: $BUNDLE_ID_ACTUAL (expected $BUNDLE_ID)"
+            exit 1
+          fi
+
+          # 4. Flutter engine & app frameworks embedded
+          test -d "$APP/Frameworks/Flutter.framework"
+          test -d "$APP/Frameworks/App.framework"
+
+          # 5. Compiled asset catalog & bundled Flutter assets (fonts, photos)
+          test -f "$APP/Assets.car"
+          FLUTTER_ASSETS="$APP/Frameworks/App.framework/flutter_assets"
+          test -d "$FLUTTER_ASSETS"
+          test -d "$FLUTTER_ASSETS/assets/fonts"
+          FONT_COUNT=$(ls "$FLUTTER_ASSETS/assets/fonts" | grep -c '\.ttf$' || true)
+          if [ "$FONT_COUNT" -lt 6 ]; then
+            echo "ERROR: Expected 6 bundled font files, found $FONT_COUNT"
+            exit 1
+          fi
+          SAMPLE_DIR="$FLUTTER_ASSETS/assets/images/showcase_cats"
+          test -d "$SAMPLE_DIR"
+          SAMPLE_COUNT=$(ls "$SAMPLE_DIR" | grep -c '\.jpg$' || true)
+          if [ "$SAMPLE_COUNT" -ne 10 ]; then
+            echo "ERROR: Expected 10 bundled sample cat photos, found $SAMPLE_COUNT"
+            exit 1
+          fi
+
+          # 6. Privacy: GoogleService-Info.plist must NOT be bundled (Firebase
+          #    initializes only after consent via CI-generated Dart options);
+          #    AdMob test App ID stays injected in Info.plist.
+          if [ -f "$APP/GoogleService-Info.plist" ]; then
+            echo "ERROR: GoogleService-Info.plist must not be bundled in the iOS app"
+            exit 1
+          fi
+          GAD_ID=$(/usr/libexec/PlistBuddy -c "Print :GADApplicationIdentifier" "$APP/Info.plist")
+          case "$GAD_ID" in
+            ca-app-pub-*) ;;
+            *)
+              echo "ERROR: GADApplicationIdentifier missing/invalid in bundled Info.plist"
+              exit 1
+              ;;
+          esac
+
+          # 7. Simulator architecture (arm64 / x86_64 slice, not device-only)
+          LIPO_INFO=$(lipo -info "$APP/$EXEC_NAME")
+          echo "$LIPO_INFO"
+          if ! echo "$LIPO_INFO" | grep -qE 'arm64|x86_64'; then
+            echo "ERROR: Runner executable has no simulator architecture slice"
+            exit 1
+          fi
+
+          # 8. Package the downloadable Simulator Preview ZIP
+          cd build/ios/iphonesimulator
+          rm -f MEOWOIRS-iOS-Simulator-Preview.zip
+          zip -r --symlinks MEOWOIRS-iOS-Simulator-Preview.zip Runner.app
+          test -s MEOWOIRS-iOS-Simulator-Preview.zip
+          echo "ZIP_SIZE=$(du -h MEOWOIRS-iOS-Simulator-Preview.zip | cut -f1)"
+
+      - name: 10. Capture single IAP review screenshot (internal-test simulator)
+        script: |
+          set -euo pipefail
+          SHOT_DIR="build/iap_review_screenshots"
+          rm -rf "$SHOT_DIR"
+          mkdir -p "$SHOT_DIR"
+          RAW_PNG="$SHOT_DIR/.meowoirs_iap_review_raw.png"
+          OUT_PNG="$SHOT_DIR/meowoirs_iap_review.png"
+          APP_LOG="$SHOT_DIR/iap_capture_app.log"
+          PREVIEW_APP_COPY="$SHOT_DIR/.Runner-preview.app"
+
+          # Preserve the preview app: `flutter test integration_test -d`
+          # rebuilds build/ios/iphonesimulator/Runner.app with the test
+          # entrypoint, so the capture must re-install this preserved copy.
+          cp -R build/ios/iphonesimulator/Runner.app "$PREVIEW_APP_COPY"
+
+          # 1. Pick an iPhone 16 Pro simulator (fallback: 17 Pro): native 1206x2622 @3x
+          UDID="$(xcrun simctl list devices available | grep -E 'iPhone 16 Pro \(' | head -n 1 | grep -oE '[0-9A-F-]{36}' || true)"
+          if [ -z "$UDID" ]; then
+            UDID="$(xcrun simctl list devices available | grep -E 'iPhone 1[67] Pro \(' | head -n 1 | grep -oE '[0-9A-F-]{36}' || true)"
+          fi
+          if [ -z "$UDID" ]; then
+            echo "ERROR: No supported iPhone Pro simulator found"
+            xcrun simctl list devices available | head -n 40 || true
+            exit 1
+          fi
+          echo "Using simulator UDID: $UDID"
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl status_bar "$UDID" override \
+            --time "9:41" --batteryState charged --batteryLevel 100 \
+            --wifiBars 3 --cellularBars 4 || true
+
+          # 2. Real widget-interaction verification on the simulator: drives the
+          #    real app + PremiumPaywallScreen and taps each plan (monthly ->
+          #    3 months -> 6 months -> monthly). Fails the build if the paywall
+          #    does not render or the selection does not switch.
+          flutter test integration_test/iap_review_paywall_flow_test.dart -d "$UDID" --no-pub \
+            --dart-define=REVENUECAT_IOS_API_KEY="$REVENUECAT_IOS_API_KEY" \
+            --dart-define=MEOWOIRS_INTERNAL_TEST=true \
+            --dart-define=MEOWOIRS_PREVIEW_PAYWALL_PLAN=monthly
+
+          # 3. Re-install the preserved preview app and launch it in capture
+          #    mode (monthly preselected) with console logging so any Dart
+          #    exception is visible in the build log.
+          xcrun simctl terminate "$UDID" "$BUNDLE_ID" 2>/dev/null || true
+          xcrun simctl install "$UDID" "$PREVIEW_APP_COPY"
+          SIMCTL_CHILD_MEOWOIRS_PREVIEW_PAYWALL_PLAN=monthly \
+            xcrun simctl launch --console-pty "$UDID" "$BUNDLE_ID" > "$APP_LOG" 2>&1 &
+          CONSOLE_PID=$!
+          sleep 15
+          if ! xcrun simctl spawn "$UDID" launchctl list 2>/dev/null | grep -qi "$BUNDLE_ID"; then
+            echo "ERROR: App is not running in the simulator after launch"
+            tail -n 120 "$APP_LOG" || true
+            exit 1
+          fi
+          xcrun simctl io "$UDID" screenshot "$RAW_PNG"
+          xcrun simctl terminate "$UDID" "$BUNDLE_ID" 2>/dev/null || true
+          wait "$CONSOLE_PID" 2>/dev/null || true
+          echo "---- app console (capture launch) ----"
+          tail -n 80 "$APP_LOG" || true
+          xcrun simctl shutdown "$UDID" || true
+
+          # 4. Validate the real screenshot: native dimensions (1206x2622),
+          #    RGB (alpha flattened), non-white content, and OCR of the paywall
+          #    (Premium title, three plans + prices, 3-day trial, renewal
+          #    notice, Terms, Privacy, purchase CTA, preview warning hidden).
+          #    A white/blank or incomplete screen fails the build.
+          if ! xcrun swift tool/iap_screenshot_validator.swift "$RAW_PNG" "$OUT_PNG" 1206 2622; then
+            echo "ERROR: IAP review screenshot validation failed"
+            exit 1
+          fi
+          rm -f "$RAW_PNG"
+          rm -rf "$PREVIEW_APP_COPY"
+          ls -la "$SHOT_DIR"
+          echo "CAPTURED meowoirs_iap_review.png ($(du -h "$OUT_PNG" | cut -f1))"
+
+    artifacts:
+      - build/ios/iphonesimulator/MEOWOIRS-iOS-Simulator-Preview.zip
+      - meowoirs_flutter/build/ios/iphonesimulator/MEOWOIRS-iOS-Simulator-Preview.zip
+      - build/ios/iphonesimulator/Runner.app
+      - meowoirs_flutter/build/ios/iphonesimulator/Runner.app
+      - build/iap_review_screenshots/meowoirs_iap_review.png
+      - meowoirs_flutter/build/iap_review_screenshots/meowoirs_iap_review.png
+      - /tmp/xcodebuild_logs/*.log
+
+    publishing:
+      email:
+        recipients:
+          - limanexsoftware@outlook.com
+        notify:
+          success: true
+          failure: true

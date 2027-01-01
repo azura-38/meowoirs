@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/legacy.dart';
 import '../../data/providers/database_provider.dart';
 import '../../data/repositories/preferences_repository.dart';
 import 'memories_state.dart';
@@ -58,12 +59,16 @@ final memoriesUiStateProvider = Provider<MemoriesUiState>((ref) {
 
   final memories = memoriesAsync.value ?? [];
   final cats = catsAsync.value ?? [];
+  final effectiveFilterCatId = (filterCatId != null &&
+          cats.any((c) => c.id == filterCatId))
+      ? filterCatId
+      : null;
 
   return MemoriesUiState(
     isLoading: false,
     allMemories: memories,
     availableCats: cats,
-    selectedCatFilterId: filterCatId,
+    selectedCatFilterId: effectiveFilterCatId,
     viewMode: viewMode,
   );
 });

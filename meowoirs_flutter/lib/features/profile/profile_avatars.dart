@@ -48,7 +48,7 @@ class ProfileAvatars {
       id: 'avatar_warm_cat',
       name: 'Sıcak Kedi',
       backgroundColor: Color(0xFFFCEEE3),
-      iconColor: Color(0xFFE8753D),
+      iconColor: Color(0xFFC05C3A),
       icon: Icons.pets,
       assetPath: 'assets/images/avatars/01_cat_happy.png',
     ),

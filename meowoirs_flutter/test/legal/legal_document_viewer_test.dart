@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:meowoirs/core/localization/app_localizations.dart';
 import 'package:meowoirs/core/localization/locale_resolver.dart';
 import 'package:meowoirs/core/theme/meowoirs_theme.dart';
 import 'package:meowoirs/features/legal/legal_document.dart';
 import 'package:meowoirs/features/legal/legal_document_viewer.dart';
+import 'package:meowoirs/services/ads/ad_manager.dart';
 
 class FailingAssetBundle extends Fake implements AssetBundle {
   @override
@@ -266,5 +268,212 @@ void main() {
       // Verify brand name remains
       expect(find.text('LIMANEX Studio Legal'), findsOneWidget);
     });
+  });
+
+  group('UMP Privacy Options UI Synchronization (AdManager Single Source of Truth)', () {
+    setUp(() => AdManager.instance.resetForTesting());
+    tearDown(() => AdManager.instance.resetForTesting());
+
+    testWidgets(
+      '1. Shows UMP Privacy Options card on Privacy Policy when AdManager status is required',
+      (tester) async {
+        AdManager.instance.configureForTesting(
+          isSupportedPlatform: true,
+          canRequestAdsFetcher: () async => true,
+          consentStatusFetcher: () async => ConsentStatus.obtained,
+          privacyOptionsStatusFetcher: () async =>
+              PrivacyOptionsRequirementStatus.required,
+        );
+        await AdManager.instance.refreshConsentDiagnostics();
+
+        await tester.pumpWidget(
+          MaterialApp(
+            locale: const Locale('en'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            theme: MeowoirsTheme.lightTheme,
+            home: Scaffold(
+              body: DefaultAssetBundle(
+                bundle: SuccessfulAssetBundle('SAMPLE PRIVACY POLICY'),
+                child: const LegalDocumentViewerDialog(
+                  document: LegalDocument.privacyPolicy,
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.byKey(const Key('ump_privacy_options_card')), findsOneWidget);
+        expect(find.text('Ad Privacy Options'), findsOneWidget);
+        expect(find.text('Manage ad preferences and permissions'), findsOneWidget);
+        expect(find.text('Edit'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      '2. Hides UMP Privacy Options card on Privacy Policy when status is unknown or notRequired',
+      (tester) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            locale: const Locale('en'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            theme: MeowoirsTheme.lightTheme,
+            home: Scaffold(
+              body: DefaultAssetBundle(
+                bundle: SuccessfulAssetBundle('SAMPLE PRIVACY POLICY'),
+                child: const LegalDocumentViewerDialog(
+                  document: LegalDocument.privacyPolicy,
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.byKey(const Key('ump_privacy_options_card')), findsNothing);
+
+        AdManager.instance.configureForTesting(
+          isSupportedPlatform: true,
+          canRequestAdsFetcher: () async => true,
+          consentStatusFetcher: () async => ConsentStatus.notRequired,
+          privacyOptionsStatusFetcher: () async =>
+              PrivacyOptionsRequirementStatus.notRequired,
+        );
+        await AdManager.instance.refreshConsentDiagnostics();
+        await tester.pump();
+
+        expect(find.byKey(const Key('ump_privacy_options_card')), findsNothing);
+      },
+    );
+
+    testWidgets(
+      '3. Hides UMP Privacy Options card on non-Privacy documents even when required',
+      (tester) async {
+        AdManager.instance.configureForTesting(
+          isSupportedPlatform: true,
+          canRequestAdsFetcher: () async => true,
+          consentStatusFetcher: () async => ConsentStatus.obtained,
+          privacyOptionsStatusFetcher: () async =>
+              PrivacyOptionsRequirementStatus.required,
+        );
+        await AdManager.instance.refreshConsentDiagnostics();
+
+        await tester.pumpWidget(
+          MaterialApp(
+            locale: const Locale('en'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            theme: MeowoirsTheme.lightTheme,
+            home: Scaffold(
+              body: DefaultAssetBundle(
+                bundle: SuccessfulAssetBundle('SAMPLE TERMS'),
+                child: const LegalDocumentViewerDialog(
+                  document: LegalDocument.termsOfService,
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.byKey(const Key('ump_privacy_options_card')), findsNothing);
+      },
+    );
+
+    testWidgets(
+      '4. Rebuilds open Privacy Policy dialog live when diagnosticsRevisionNotifier updates',
+      (tester) async {
+        var currentPrivacyStatus = PrivacyOptionsRequirementStatus.unknown;
+        AdManager.instance.configureForTesting(
+          isSupportedPlatform: true,
+          canRequestAdsFetcher: () async => true,
+          consentStatusFetcher: () async => ConsentStatus.obtained,
+          privacyOptionsStatusFetcher: () async => currentPrivacyStatus,
+        );
+
+        await tester.pumpWidget(
+          MaterialApp(
+            locale: const Locale('en'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            theme: MeowoirsTheme.lightTheme,
+            home: Scaffold(
+              body: DefaultAssetBundle(
+                bundle: SuccessfulAssetBundle('SAMPLE PRIVACY POLICY'),
+                child: const LegalDocumentViewerDialog(
+                  document: LegalDocument.privacyPolicy,
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.byKey(const Key('ump_privacy_options_card')), findsNothing);
+
+        currentPrivacyStatus = PrivacyOptionsRequirementStatus.required;
+        await AdManager.instance.refreshConsentDiagnostics();
+        await tester.pump();
+
+        expect(find.byKey(const Key('ump_privacy_options_card')), findsOneWidget);
+
+        currentPrivacyStatus = PrivacyOptionsRequirementStatus.notRequired;
+        await AdManager.instance.refreshConsentDiagnostics();
+        await tester.pump();
+
+        expect(find.byKey(const Key('ump_privacy_options_card')), findsNothing);
+      },
+    );
+
+    testWidgets(
+      '5. Tapping Edit invokes AdManager.showPrivacyOptions() and shows error SnackBar on failure',
+      (tester) async {
+        var showFormCalls = 0;
+        AdManager.instance.configureForTesting(
+          isSupportedPlatform: true,
+          canRequestAdsFetcher: () async => true,
+          consentStatusFetcher: () async => ConsentStatus.obtained,
+          privacyOptionsStatusFetcher: () async =>
+              PrivacyOptionsRequirementStatus.required,
+          mobileAdsInitializer: () async => InitializationStatus({}),
+          bannerLoadExecutor: () {},
+          interstitialLoadExecutor: () {},
+          showPrivacyOptionsFormRunner: (onDismissed) async {
+            showFormCalls++;
+            onDismissed(FormError(errorCode: 77, message: 'Form unavailable'));
+          },
+        );
+        await AdManager.instance.refreshConsentDiagnostics();
+
+        await tester.pumpWidget(
+          MaterialApp(
+            locale: const Locale('en'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            theme: MeowoirsTheme.lightTheme,
+            home: Scaffold(
+              body: DefaultAssetBundle(
+                bundle: SuccessfulAssetBundle('SAMPLE PRIVACY POLICY'),
+                child: const LegalDocumentViewerDialog(
+                  document: LegalDocument.privacyPolicy,
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('Edit'));
+        await tester.pumpAndSettle();
+
+        expect(showFormCalls, 1);
+        expect(
+          find.byKey(const Key('ump_privacy_options_error_snackbar')),
+          findsOneWidget,
+        );
+      },
+    );
   });
 }

@@ -1,0 +1,119 @@
+MEOWOIRS — KİŞİSEL VERİLERİN KORUNMASI KANUNU (KVKK) KAPSAMINDA AYDINLATMA METNİ
+
+Yayıncı: Hakkı Burak Özkan
+Hukuki Statü: Bireysel Geliştirici (Marka / Stüdyo Adı: LIMANEX; kayıtlı şirket veya tüzel kişilik bulunmamaktadır)
+Ülke: Türkiye Cumhuriyeti
+Yazışma / Tebligat Kanalı: Güncel elektronik iletişim kanalı: limanexsoftware@outlook.com (yazılı başvuru adresi talep üzerine paylaşılır)
+E-posta İletişim Kanalı: limanexsoftware@outlook.com
+Web Sitesi: https://limanexstudio.com
+Kamuya Açık Gizlilik URL'si: https://limanexstudio.com/privacy/meowoirs
+Kamuya Açık KVKK URL'si: https://limanexstudio.com/kvkk/meowoirs
+Avrupa Birliği / AEA / BK GDPR URL'si: https://limanexstudio.com/gdpr/meowoirs
+
+Yasal Sürüm: 1.2
+Yürürlük Tarihi: 9 Aralık 2026
+Son Güncelleme: 9 Aralık 2026
+
+================================================================================
+1. UYGULAMA KAPSAMI, HUKUKİ NİTELİK VE VERİ İŞLEME MİMARİSİ
+================================================================================
+Meowoirs; kedilere ait anıları ve yaşam öykülerini kaydetmeye yarayan, yerel öncelikli (local-first) kişisel bir kedi anı günlüğüdür (com.limanex.meowoirs). Veterinerlik, tıbbi tanı, sosyal ağ veya evcil hayvan klinik yönetimi uygulaması değildir.
+
+Bu aydınlatma metni, 6698 sayılı Kişisel Verilerin Korunması Kanunu ("KVKK") Madde 10 uyarınca Türkiye'de bulunan veya KVKK kapsamına giren ilgili kişilerin bilgilendirilmesi amacıyla hazırlanmıştır. Avrupa Birliği, Avrupa Ekonomik Alanı ve Birleşik Krallık kapsamındaki şeffaflık bildirimleri için ayrı GDPR Gizlilik Bildirimi (https://limanexstudio.com/gdpr/meowoirs) yayımlanmıştır. KVKK'nın hukuki uygulanabilirliği 6698 sayılı Kanun hükümlerine tabidir ve salt IP adresi, uygulama arayüz dili veya teknik cihaz bölge ayarlarıyla belirlenmez.
+
+Uygulama iki farklı veri katmanını birbirinden ayırır:
+1. Yalnızca Cihazda Kalan Yerel Veriler: Kullanıcı hesabı, oturum açma veya yayıncı bulut senkronizasyonu yoktur. Kedi profilleri, anı metinleri, ruh hâlleri, yerel fotoğraf referansları ve uygulama içi özel kopyaları, uygulama tercihleri, yerel reklam sıklık sayaçları, isteğe bağlı tanılama tercihi (varsayılan olarak kapalı), aktif yasal onay kayıtları ve önceki onay geçmişi yalnızca kullanıcının cihazında kalır; yayıncı sunucularına, Firebase'e, AdMob'a veya RevenueCat'e aktarılmaz.
+2. Harici İletim / Üçüncü Taraf SDK Verileri:
+   - Kullanıcı isteğine bağlı olarak limanexsoftware@outlook.com adresine gönderilen destek/hata bildirim e-postaları (yalnızca teknik teşhis taslağı içerir, günlük içeriği eklenmez).
+   - İsteğe bağlı Meowoirs Premium aboneliklerinin ve hak sahipliği (premium) durumunun yönetilmesi için RevenueCat ile Google Play Faturalandırma (desteklenen iOS sürümlerinde Apple Uygulama İçi Satın Alma / StoreKit) hizmetleri tarafından yasal onay sonrası işlenen abonelik ve işlem üst verileri.
+   - Google Mobile Ads (AdMob — yalnızca ücretsiz kullanımda; Premium aktifken başlatılmaz), Google User Messaging Platform (UMP), Firebase Crashlytics ve Firebase Installations bileşenleri tarafından (yasal onay, UMP izin durumu, abonelik durumu, yayın sürümü ve Crashlytics için ayrıca isteğe bağlı tanılama tercihine bağlı olarak) Google altyapısına iletilen teknik, reklamcılık ve çökme teşhis verileri.
+
+================================================================================
+2. VERİ İŞLEME ENVANTERİ VE HUKUKİ SEBEP ÇERÇEVESİ (KVKK MADDE 5 / 6)
+================================================================================
+Tüm işleme faaliyetleri otomatik olarak açık rızaya dayandırılmaz; gerçek cihaz içi işlemler ile üçüncü taraf aktarımlarının niteliği ayrı ayrı değerlendirilir. Aşağıdaki hukuki sebep açıklamaları uygulamanın mevcut teknik işleyişine göre hazırlanmış bilgilendirme amaçlı bir ön değerlendirmedir; her veri işleme faaliyeti bakımından kesin ve bağlayıcı bir hukuki görüş veya mevzuata uygunluk garantisi değildir. Özellikle üçüncü taraf hizmetler, reklam teknolojileri ve yurt dışına veri aktarımları için veri sorumlusu sıfatı, tarafların rolleri, güncel sözleşmeler ve fiilî veri akışları esas alınarak ayrıca hukuki değerlendirme yapılmalıdır:
+
+1. Kedi profilleri, isimleri ve profil notları:
+   - Veri Kategorisi: Kedi kimliği, kedi adı, ev veya sokak kedisi kategorisi, profil notu, oluşturma zamanı.
+   - Amaç: Cihazda kedi profili oluşturulması ve anı kartlarında gösterilmesi.
+   - İlgili Hukuki Dayanak Çerçevesi (KVKK m.5 / m.6): Yalnızca cihaz içi yerel işlem; uzak aktarım yapılmaz. Uygulanabilir hukuki sebep somut işleme faaliyetine göre değerlendirilir.
+   - Alıcı / Aktarım Durumu: Yalnızca kullanıcının cihazı. Dışarı aktarılmaz.
+
+2. Günlük anıları ve ruh hâli seçimleri:
+   - Veri Kategorisi: Anı metni, kedi/kullanıcı ruh hâli etiketleri, tarih.
+   - Amaç: Kişisel anı günlüğü ve "Hikâyem" özetlerinin cihazda hesaplanması.
+   - İlgili Hukuki Dayanak Çerçevesi (KVKK m.5 / m.6): Yalnızca cihaz içi yerel işlem; uzak aktarım yapılmaz. Uygulanabilir hukuki sebep somut işleme faaliyetine göre değerlendirilir.
+   - Alıcı / Aktarım Durumu: Yalnızca kullanıcının cihazı. Dışarı aktarılmaz.
+
+3. Fotoğraflar ve fotoğraf referansları:
+   - Veri Kategorisi: Sistem fotoğraf seçicisinden seçilen yerel fotoğraf bağlantısı ve uygulamanın cihaz içi özel fotoğraf kopyası.
+   - Amaç: Seçilen fotoğrafın cihaz içinde saklanması ve sistem önbelleği temizliğine karşı korunması.
+   - İlgili Hukuki Dayanak Çerçevesi (KVKK m.5 / m.6): Yalnızca cihaz içi yerel işlem; kamera izni istenmez, buluta yüklenmez.
+   - Alıcı / Aktarım Durumu: Yalnızca kullanıcının cihazı. Yayıncıya, Firebase'e, AdMob'a veya RevenueCat'e gönderilmez.
+
+4. Yerel tercihler, yasal onaylar, tanılama tercihi ve reklam sıklık sayaçları:
+   - Veri Kategorisi: Takma ad, avatar seçimi, favori kedi seçimi, tema, dil, yasal onay sürümü/zaman damgası/geçmişi, isteğe bağlı tanılama tercihi (varsayılan olarak kapalı), yerel açılış sayaçları.
+   - Amaç: Uygulama ayarlarının, yasal onay kilidinin, isteğe bağlı tanılama tercihinin ve 5-7 açılış aralığındaki ara reklam dengesinin cihazda yürütülmesi.
+   - İlgili Hukuki Dayanak Çerçevesi (KVKK m.5 / m.6): Yalnızca cihaz içi yerel işlem; uygulanabilir hukuki sebep somut işleme faaliyetine göre hukuk incelemesine tabidir.
+   - Alıcı / Aktarım Durumu: Yalnızca kullanıcının cihazı. Uzak sunucuya iletilmez.
+
+5. Gönüllü gönderilen destek ve hata e-postaları:
+   - Veri Kategorisi: Gönderici e-posta adresi, mesaj, teknik teşhis özeti (uygulama sürümü, cihaz modeli/işletim sistemi, ayıklanmış son hata özeti, reklam/izin durumu — kedi adı, günlük metni ve fotoğraf içermez).
+   - Amaç: Kullanıcının başlattığı destek talebini incelemek ve yanıtlamak.
+   - İlgili Hukuki Dayanak Çerçevesi (KVKK m.5 / m.6): Hukuki sebep (KVKK m.5 kapsamındaki olası dayanaklar) somut destek talebine göre hukuk incelemesine tabidir.
+   - Alıcı / Aktarım Durumu: Alıcı Hakkı Burak Özkan (limanexsoftware@outlook.com). Yalnızca kullanıcı e-postayı gönderirse iletilir.
+
+6. Firebase Crashlytics ve Firebase Installations:
+   - Veri Kategorisi: Yalnızca yayınlanmış üretim sürümü, geçerli yasal onay ve ayrı isteğe bağlı tanılama izni (varsayılan olarak kapalı) sonrasında: yığın izi, ayıklanmış teknik hata özeti (kedi adı, günlük metni, dosya yolu ve sorgu değerleri hariç tutulur), Firebase Kurulum Kimliği (FID), cihaz modeli, işletim sistemi ve uygulama sürümü.
+   - Amaç: İsteğe bağlı teknik hata ve çökme tespiti. FID teknik kurulum kimliğidir; anonim veri olduğu garanti edilmez, takma adlı veya kişisel veri niteliği hukuki incelemeye tabidir.
+   - İlgili Hukuki Dayanak Çerçevesi (KVKK m.5 / m.6): Açık rıza (KVKK m.5/1) veya meşru menfaat (KVKK m.5/2-f) ile KVKK Madde 9 yurt dışı aktarım şartlarının uygulanabilirliği hukuki değerlendirmeye tabidir.
+   - Alıcı / Aktarım Durumu: Alıcı Google LLC. Android'de otomatik Firebase başlatma ve varsayılan veri/çökme toplama ayarları uygulama yapılandırmasında kapalıdır (iOS'ta da otomatik çökme toplama varsayılan olarak kapalıdır); kapatıldığında çökme raporlaması durdurulur ve gönderilmemiş yerel raporların silinmesi istenir (etkin oturumda başlatılmış Firebase örneği uygulama yeniden başlayana kadar süreçten tamamen kaldırılamaz ve devam eden ağ aktarımlarının iptali fiziksel cihaz testi olmadan garanti edilmez).
+
+7. Google AdMob ve Google UMP:
+   - Veri Kategorisi: Ücretsiz kullanımda: Android Reklam Kimliği (rıza ve cihaz ayarlarına bağlı), IP adresi, cihaz ve ağ üst verisi, UMP rıza sorgusu ve reklam etkileşim metrikleri (iOS'ta ATT/IDFA izni istenmez; Premium aktifken veya abonelik durumu belirsizken başlatılmaz).
+   - Amaç: Bölgesel ve yasal izin koşulları elverdiğinde reklam gösterimi ve rıza yönetimi.
+   - İlgili Hukuki Dayanak Çerçevesi (KVKK m.5 / m.6): KVKK m.5/1 açık rıza veya m.5/2-f meşru menfaat ile KVKK Madde 9 şartlarının uygulanabilirliği hukuki değerlendirmeye tabidir.
+   - Alıcı / Aktarım Durumu: Alıcı Google LLC ve Google Ireland Limited. Yasal onay ve UMP reklam izni doğrulanmadan başlatılmaz; Premium kullanıcılar için devre dışıdır.
+
+8. RevenueCat ve Mağaza Faturalandırması (Google Play Billing / App Store):
+   - Veri Kategorisi: Uygulama kapsamlı teknik RevenueCat müşteri kimliği (anonimlik garantisi verilmez; takma adlı veya kişisel veri niteliği hukuki incelemeye tabidir), mağaza makbuz ve işlem doğrulama verisi, aktif premium hak sahipliği durumu, ürün kimliği (aylık 4,99 USD referans planında uygun aboneler için 3 günlük ücretsiz deneme; 3 aylık 13,50 USD ve 6 aylık 26,00 USD planlarında ücretsiz deneme yoktur), platform ve uygulama sürümü (ödeme kartı bilgisi ve günlük verisi işlenmez).
+   - Amaç: İsteğe bağlı Meowoirs Premium abonelik planlarının sunulması, satın alma/geri yükleme işlemlerinin doğrulanması, reklamsız deneyimin ve yakında çıkacak Premium özelliklere (ör. Anı Kolajı) erken veya anında erişimin senkronize edilmesi.
+   - İlgili Hukuki Dayanak Çerçevesi (KVKK m.5 / m.6): KVKK m.5 kapsamındaki hukuki sebep (örneğin sözleşmenin kurulması/ifası veya diğer şartlar) ve KVKK Madde 9 şartları hukuki değerlendirmeye tabidir.
+   - Alıcı / Aktarım Durumu: Alıcı RevenueCat Inc. ve Google LLC / Apple Inc. Yasal onay olmadan başlatılmaz.
+
+================================================================================
+3. YURT DIŞINA VERİ AKTARIMI (KVKK MADDE 9)
+================================================================================
+Kullanıcının cihazdaki kedi profilleri, notları ve fotoğrafları yayıncı tarafından yurt içinde veya yurt dışında bir sunucuya yüklenmez. Ancak RevenueCat, Google Play / Apple Uygulama İçi Satın Alma, Google Mobile Ads (AdMob), Google UMP, Firebase Crashlytics ve Firebase Installations hizmetleri etkinleştiğinde teknik, abonelik doğrulama, reklamcılık ve teşhis verileri Türkiye dışındaki sunuculara aktarılabilir.
+
+Yayıncı, bu aşamada KVKK Madde 9 kapsamında yurt dışına veri aktarımına ilişkin genel bir uygunluk sertifikasyonu veya tamamlanmış standart sözleşme tescili iddiasında bulunmaz; ilgili sağlayıcıların veri işleme şartları ve güncel KVKK Madde 9 düzenlemeleri kapsamındaki yurt dışı aktarım mekanizmaları ve hukuki güvenceler ayrıca takip edilmekte olup kesinleştirilmesi için bağımsız hukuk değerlendirmesine tabidir.
+
+================================================================================
+4. SİLME, SAKLAMA VE İŞLETİM SİSTEMİ YEDEKLEME DAVRANIŞI
+================================================================================
+- Uygulama İçi Silme ve Hesap Yokluğu: Meowoirs'te kullanıcı hesabı veya bulut günlük deposu bulunmadığından uzaktan hesap silme mekanizması yoktur. Bir anı silindiğinde yerel veri tabanı kaydı silinir ve yalnızca bu anıya özgü uygulama içi fotoğraf kopyası temizlenir; galerideki orijinal fotoğraf silinmez. Bir kedi profili silindiğinde kedi kaydı ve başka bir kayıtta kullanılmayan profil fotoğrafı kopyası silinir (eşleşen favori kedi seçimi temizlenir); ilişkili anılar saklanır. Bir Meowoirs Premium aboneliğinin iptal edilmesi veya sona ermesi cihazdaki yerel anıları ve fotoğrafları asla silmez.
+- Android Yedekleme: Android uygulama yapılandırmasında yerel veri tabanı ve ayar dosyalarının Android Auto Backup bulut yedeklemesinden ve cihazdan cihaza veri aktarımından hariç tutulması sağlanmıştır.
+- iOS Yedekleme: iOS cihazlarda uygulama sandbox verilerinin iCloud veya yerel bilgisayar yedeklerine dâhil edilip edilmemesi kullanıcının kendi iOS sistem ayarlarına bağlıdır.
+- Destek E-postaları ve Üçüncü Taraf Süreleri: Destek e-postaları yanıt/çözüm süresi boyunca tutulur ve talep hâlinde silinir. İsteğe bağlı tanılama tercihi Ayarlar -> Tanılama ve Çökme Raporları bölümünden kapatıldığında gönderilmemiş yerel Crashlytics raporlarının silinmesi talep edilir (devam eden ağ aktarımlarının iptali fiziksel cihaz testi olmadan garanti edilmez). Mağaza abonelik/fatura kayıtları ile Google/Firebase ve RevenueCat tarafındaki kesin saklama süreleri yayıncı tarafından doğrulanmamıştır ve ilgili sağlayıcıların politikalarına/sözleşmelerine göre hukuki incelemeye tabidir.
+
+================================================================================
+5. GENEL KİTLE VE YAŞ POLİTİKASI
+================================================================================
+Meowoirs; ailelerin kullanımına uygun, genel kitleye yönelik kişisel bir kedi anı günlüğüdür ve özel olarak 13 yaş altındaki çocuklara yönelik tasarlanmamıştır. Uygulamada sosyal ağ, sohbet, kullanıcılar arası mesajlaşma veya kullanıcı hesabı bulunmamaktadır.
+
+Teknik şeffaflık gereği şu hususlar açıkça belirtilir:
+- Mevcut uygulama sürümünde uygulama içi yaş doğrulama ekranı, 13 yaş altındaki kullanıcıları teknik olarak engelleyen bir filtre, doğrulanabilir ebeveyn rızası mekanizması veya çocuklara özgü ayrı reklam kısıtlama kontrolü bulunmamaktadır.
+- Uygulamanın küçükler tarafından kullanımı, yürürlükteki yerel hukukun gerektirdiği ölçüde ebeveyn veya yasal vasi gözetiminde gerçekleşmelidir.
+- Ebeveynler, yasal vasiler veya kullanıcılar her türlü gizlilik sorusu ve gönüllü gönderilen destek e-postalarının silinmesi talebi için limanexsoftware@outlook.com adresiyle iletişime geçebilir.
+
+================================================================================
+6. İLGİLİ KİŞİ HAKLARI (KVKK MADDE 11) VE BAŞVURU KANALLARI
+================================================================================
+İlgili kişiler KVKK Madde 11 uyarınca kişisel verilerinin işlenip işlenmediğini öğrenme, bilgi talep etme, işlenme amacını öğrenme, yurt içi/yurt dışı aktarılan üçüncü kişileri bilme, eksik/yanlış verilerin düzeltilmesini ve KVKK m.7 kapsamında silinmesini/yok edilmesini isteme, aktarılan üçüncü kişilere bildirilmesini talep etme, otomatik analiz sonuçlarına itiraz etme ve kanuna aykırı işleme nedeniyle zararın giderilmesini isteme haklarına sahiptir.
+
+Başvuru Kanalları:
+- Cihazdaki yerel kayıtlar doğrudan Meowoirs arayüzünden düzenlenebilir veya silinebilir.
+- İsteğe bağlı teknik hata ve çökme raporları tercihi Ayarlar -> Tanılama ve Çökme Raporları bölümünden her zaman açılıp kapatılabilir (varsayılan olarak kapalı).
+- Aktif abonelikler Google Play veya Apple App Store hesap ayarlarından yönetilebilir veya iptal edilebilir.
+- Elektronik iletişim adresi: limanexsoftware@outlook.com.
+- Veri Sorumlusuna Başvuru Usul ve Esasları Hakkında Tebliğ kapsamındaki başvuru kanallarının (fiziksel tebligat/yazılı başvuru adresi ve varsa KEP gereksinimi) mevzuata tam uygunluğu ayrıca hukuki incelemeye tabidir; yazılı başvuru adresi talep üzerine paylaşılır.
