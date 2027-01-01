@@ -1,0 +1,142 @@
+
+name: Upload MEOWOIRS IPA to TestFlight
+
+on:
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  upload:
+    name: Upload Build 21 to App Store Connect
+    runs-on: macos-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Verify release branch
+        shell: bash
+        run: |
+          if [[ "$GITHUB_REF" != "refs/heads/release/ios-0.2.0-build21" ]]; then
+            echo "::error::This workflow must run from release/ios-0.2.0-build21"
+            exit 1
+          fi
+
+      - name: Download verified Build 21 artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: meowoirs-ios-release-0.2.0+21
+          path: downloaded-artifact
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: 53051063200
+
+      - name: Locate and verify IPA
+        id: ipa
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          mapfile -t IPAS < <(find downloaded-artifact -type f -name "*.ipa")
+
+          if [[ "${#IPAS[@]}" -ne 1 ]]; then
+            echo "::error::Expected exactly one IPA, found ${#IPAS[@]}"
+            find downloaded-artifact -maxdepth 4 -type f
+            exit 1
+          fi
+
+          IPA_PATH="${IPAS[0]}"
+          INFO_PLIST="$(mktemp)"
+          unzip -p "$IPA_PATH" Payload/Runner.app/Info.plist > "$INFO_PLIST"
+
+          BUNDLE_ID=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$INFO_PLIST")
+          VERSION=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$INFO_PLIST")
+          BUILD=$(/usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "$INFO_PLIST")
+
+          echo "Bundle ID: $BUNDLE_ID"
+          echo "Version: $VERSION"
+          echo "Build: $BUILD"
+
+          if [[ "$BUNDLE_ID" != "com.limanex.meowoirs" ]]; then
+            echo "::error::Unexpected bundle ID"
+            exit 1
+          fi
+
+          if [[ "$VERSION" != "0.2.0" || "$BUILD" != "21" ]]; then
+            echo "::error::Unexpected app version or build number"
+            exit 1
+          fi
+
+          echo "path=$IPA_PATH" >> "$GITHUB_OUTPUT"
+          rm -f "$INFO_PLIST"
+
+      - name: Install Fastlane
+        shell: bash
+        run: |
+          gem install fastlane --no-document
+
+      - name: Prepare App Store Connect API key
+        shell: bash
+        env:
+          ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          ASC_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+
+          if [[ -z "$ASC_KEY_ID" || -z "$ASC_ISSUER_ID" || -z "$ASC_PRIVATE_KEY" ]]; then
+            echo "::error::App Store Connect API secrets are missing"
+            exit 1
+          fi
+
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          data = {
+              "key_id": os.environ["ASC_KEY_ID"],
+              "issuer_id": os.environ["ASC_ISSUER_ID"],
+              "key": os.environ["ASC_PRIVATE_KEY"],
+              "in_house": False
+          }
+
+          path = Path(os.environ["RUNNER_TEMP"]) / "asc-api-key.json"
+          path.write_text(json.dumps(data), encoding="utf-8")
+          path.chmod(0o600)
+          print("API key configuration prepared.")
+          PY
+
+      - name: Upload IPA to TestFlight
+        shell: bash
+        env:
+          IPA_PATH: ${{ steps.ipa.outputs.path }}
+        run: |
+          set -euo pipefail
+
+          fastlane pilot upload \
+            --ipa "$IPA_PATH" \
+            --api_key_path "$RUNNER_TEMP/asc-api-key.json" \
+            --skip_waiting_for_build_processing true
+
+      - name: Cleanup API credentials
+        if: always()
+        shell: bash
+        run: |
+          rm -f "$RUNNER_TEMP/asc-api-key.json"
+
+      - name: Upload summary
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo "## MEOWOIRS TestFlight Upload"
+            echo ""
+            echo "- Version: 0.2.0"
+            echo "- Build: 21"
+            echo "- Bundle ID: com.limanex.meowoirs"
+            echo "- Upload job result: ${{ job.status }}"
+            echo ""
+            echo "Apple processing must be checked in App Store Connect."
+          } >> "$GITHUB_STEP_SUMMARY"
