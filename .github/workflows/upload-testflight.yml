@@ -38,16 +38,23 @@ jobs:
         run: |
           set -euo pipefail
 
-          mapfile -t IPAS < <(find downloaded-artifact -type f -name "*.ipa")
+          IPA_COUNT="$(find downloaded-artifact -type f -name '*.ipa' -print | awk 'END { print NR+0 }')"
 
-          if [[ "${#IPAS[@]}" -ne 1 ]]; then
-            echo "::error::Expected exactly one IPA, found ${#IPAS[@]}"
-            find downloaded-artifact -maxdepth 4 -type f
+          if [[ "$IPA_COUNT" != "1" ]]; then
+            echo "::error::Expected exactly one IPA, found $IPA_COUNT"
+            find downloaded-artifact -maxdepth 4 -type f -print
             exit 1
           fi
 
-          IPA_PATH="${IPAS[0]}"
+          IPA_PATH="$(find downloaded-artifact -type f -name '*.ipa' -print -quit)"
+
+          if [[ -z "$IPA_PATH" || ! -f "$IPA_PATH" ]]; then
+            echo "::error::IPA file not found"
+            exit 1
+          fi
+
           INFO_PLIST="$(mktemp)"
+          trap 'rm -f "$INFO_PLIST"' EXIT
           unzip -p "$IPA_PATH" Payload/Runner.app/Info.plist > "$INFO_PLIST"
 
           BUNDLE_ID=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$INFO_PLIST")
@@ -69,7 +76,6 @@ jobs:
           fi
 
           echo "path=$IPA_PATH" >> "$GITHUB_OUTPUT"
-          rm -f "$INFO_PLIST"
 
       - name: Install Fastlane
         shell: bash
